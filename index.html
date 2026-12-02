@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Tower RPG – Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0d14;--panel:#1a1724;--panel2:#262036;--line:#3d3354;--tx:#ece6f5;--mut:#b8b0cc;--gold:#e6b85c;--red:#d9534f;--grn:#5cc08a;--blu:#5c9ce6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,Segoe UI,sans-serif}
+.pix{font-family:'Pixelify Sans',system-ui,sans-serif}
+#app{max-width:520px;margin:0 auto;padding:10px;min-height:100dvh}
+.screen{display:none}.screen.on{display:block}
+button{font:inherit;color:var(--tx);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 8px;min-height:44px;cursor:pointer}
+button:active:not(:disabled){background:#35294d}
+button:disabled{opacity:1;color:#c4bdd4;background:#1d1929;border-color:#34294a;cursor:default}
+button:disabled small,button:disabled .mut{color:#a69fba}
+button:disabled.poor{color:#ff9a93;border-color:#6a2f33}
+button:disabled.poor .mut{color:#ffb4ae}
+button small{display:block;color:var(--mut);font-size:11px}
+button.primary{background:linear-gradient(#7a4fd0,#5a36a8);border-color:#9a78e8;font-weight:700;font-size:16px}
+button.ghost{background:none;border-color:transparent;color:var(--mut);font-size:12px;min-height:32px}
+.mut{color:var(--mut)}.sm{font-size:12px}.big{font-size:24px}
+.hdr{text-align:center;margin:6px 0 10px}
+.prog{text-align:center;letter-spacing:3px;color:var(--gold);margin-bottom:10px;font-size:13px}
+.tapc{cursor:pointer}.tapc:active{border-color:#9a78e8}
+.sheethead{display:flex;gap:12px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.sheethead .big2{font-size:20px;font-weight:700}
+.statg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 0}
+.statg div{background:#1b1730;border:1px solid var(--line);border-radius:7px;text-align:center;padding:4px 0;font-size:12px}.statg b{display:block;font-size:16px}
+.hc{display:flex;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px;margin-bottom:7px}
+.hi{font-size:34px;width:46px;text-align:center;display:flex;align-items:center;justify-content:center}
+.hb{flex:1;min-width:0}.rp{float:right;color:var(--gold);font-weight:700}
+.lv{color:#9ad;font-size:12px;margin-left:4px}
+.row{margin:10px 0}.row button{width:100%}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+/* shop */
+.tabs{display:flex;gap:5px;overflow-x:auto;margin:8px 0;padding-bottom:3px}
+.tabs button{white-space:nowrap;min-height:38px;padding:6px 10px;font-size:13px}
+.tabs button.sel{background:#4a3a78;border-color:#9a78e8}
+.ri{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:6px}
+.ri>div{flex:1;min-width:0}.ri button{min-width:96px;font-size:13px}
+.ri2{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:6px}
+.ri2 button{width:100%;margin-top:6px;font-size:13px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:6px}
+.g3 button{margin:0;padding:6px 2px;min-height:40px;font-size:12px}
+/* battle */
+#top{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+#order{display:flex;gap:4px;margin:5px 0;overflow-x:auto;min-height:34px}
+#turnbar{text-align:center;font-weight:700;padding:5px 8px;border-radius:8px;margin:3px 0 5px;background:#2d2447;border:1px solid var(--gold);color:var(--gold);min-height:30px}
+#turnbar.foe{background:#3a1f2a;border-color:var(--red);color:#ff9a95}
+.chip{min-width:30px;height:30px;border-radius:6px;background:var(--panel2);display:grid;place-items:center;font-size:17px;border:1px solid var(--line)}
+.chip.foe{background:#3a1f2a}.chip.cur{border-color:var(--gold);box-shadow:0 0 7px var(--gold)}.chip.dead{opacity:.45}
+#field{position:relative;height:340px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(#0f0c19,#1d1730 10%,#2a2238 11%,#1b1626);display:flex;flex-direction:column;justify-content:space-between;padding:10px 8px 6px;overflow:hidden}
+#field.hasbg{background-size:cover;background-position:center 88%;padding-top:8px}
+#field.hasbg::before{display:none}
+#bgswap{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #ffffff55;background:#000000a0;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#bgswap svg{width:20px;height:20px}
+#field::before{content:'';position:absolute;left:50%;top:60%;width:300%;height:300%;margin:-150% 0 0 -150%;background:repeating-linear-gradient(90deg,#ffffff24 0 2px,transparent 2px 56px),repeating-linear-gradient(0deg,#ffffff24 0 2px,transparent 2px 56px);transform:perspective(520px) rotateX(62deg) rotateZ(45deg);transform-origin:50% 50%;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);mask-image:radial-gradient(closest-side,#000 55%,transparent 100%)}
+.row3{position:relative;z-index:1;display:flex;justify-content:space-around;align-items:flex-end}
+#foes{align-items:flex-start;width:78%;margin-left:auto}
+.unit{position:relative;text-align:center;width:80px;transition:transform .28s ease;transform-origin:50% 100%}
+.unit.foe{width:62px}
+.unit.foe .spr{font-size:30px}
+.unit.hero .spr img{display:block;margin:0 auto}
+.spr{font-size:36px;line-height:1.15}
+.nm{font-size:10px;color:#cfc6e0;white-space:nowrap}
+.tag{font-size:9px;color:var(--gold);min-height:11px;white-space:nowrap}
+.bar{height:5px;background:#000;border-radius:3px;overflow:hidden;margin-top:1px}
+.bar i{display:block;height:100%;background:var(--grn);width:100%;transition:width .3s}
+.foe .bar i{background:var(--red)}
+.unit.active .spr{filter:drop-shadow(0 0 8px var(--gold))}
+.unit.active::before{position:absolute;font-size:20px;color:var(--gold);text-shadow:0 0 6px #000;z-index:8}
+.unit.hero.active::before{content:'▼';top:-20px;left:50%;margin-left:-9px;animation:bobY .5s infinite alternate}
+.unit.foe.active::before{content:'▶';left:-13px;top:6px;color:var(--red);animation:bob .5s infinite alternate}
+.unit.stealth .spr{opacity:.4}
+.unit.cast .spr{filter:drop-shadow(0 0 12px #8cf)}
+.unit.targetable{cursor:pointer;outline:2px dashed var(--gold);outline-offset:2px;border-radius:8px;animation:pulse .7s infinite alternate}
+.unit.hit .spr{animation:shake .3s}
+.unit.down .spr{filter:grayscale(1);opacity:.35}
+.unit.down{transform:rotate(80deg)}
+.unit.down2 .spr{filter:grayscale(.7);opacity:.6}
+.rig{position:relative;margin:0 -10px;z-index:0}
+.rigarrow{transition:transform .42s linear;pointer-events:none}
+.unit.hero .rig img{max-width:none;display:block}
+.unit.gone{opacity:0;pointer-events:none;transition:opacity .5s}
+.unit.burrowed .spr,.unit.burrowed .nm{opacity:.3}
+.unit.burrowed{transform:translateY(14px)}
+.spr{position:relative}
+.crown{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:22px;line-height:1;z-index:2}
+.kwrap{position:relative;display:block;width:fit-content;margin:0 auto;transform-origin:50% 100%;animation:squish 1.7s ease-in-out infinite}
+.kwrap img{display:block;animation:none!important}
+.foeimg{display:block;margin:0 auto;transform-origin:50% 100%;animation:breathe 2.2s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.02)}}
+.slimeimg{display:block;margin:0 auto;transform-origin:50% 100%;animation:squish 1.7s ease-in-out infinite}
+@keyframes squish{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,.92)}}
+.fx{position:absolute;left:50%;top:14px;font-size:34px;transform:translateX(-50%);animation:pop .7s ease-out forwards;pointer-events:none;z-index:6}
+.float{position:absolute;font-weight:800;font-size:17px;text-shadow:0 1px 3px #000;pointer-events:none;animation:floatUp .95s ease-out forwards;z-index:9;white-space:nowrap}
+.float.dmg{color:#ff8a80}.float.heal{color:var(--grn)}.float.miss{color:#bbb}.float.crit{color:var(--gold);font-size:21px}.float.poison{color:#9be05a}
+.proj{position:absolute;font-size:22px;transition:transform .36s linear;pointer-events:none;z-index:7;margin:-12px 0 0 -8px}
+@keyframes bobY{from{transform:translateY(0)}to{transform:translateY(5px)}}
+@keyframes bob{from{transform:translateX(0)}to{transform:translateX(5px)}}
+@keyframes pulse{from{outline-color:#e6b85c55}to{outline-color:#e6b85c}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.3)}40%{opacity:1;transform:translateX(-50%) scale(1.3)}100%{opacity:0;transform:translateX(-50%) scale(1)}}
+@keyframes floatUp{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-38px)}}
+#party{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:7px 0}
+.pc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 5px;font-size:11px}
+.pc.act{border-color:var(--gold);box-shadow:0 0 6px var(--gold)}.pc.ko{opacity:.6}
+.pc .bar{height:6px}.pc .mp i{background:var(--blu)}
+#log{height:54px;overflow:hidden;font-size:12px;color:var(--mut);margin:4px 0;display:flex;flex-direction:column;justify-content:flex-end}
+.mt{font-size:12px;color:var(--gold);margin:2px 0 5px}
+.mg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+#menu{min-height:140px}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+#modal.on{display:flex}
+.box{background:var(--panel);border:1px solid #9a78e8;border-radius:12px;padding:16px;max-width:380px;width:100%;max-height:90dvh;overflow:auto}
+.box .mb{display:flex;gap:8px;margin-top:12px}.box .mb button{flex:1}
+.foot{text-align:center;margin-top:12px}
+.cls4{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0}
+.clsb{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding:6px 2px;min-height:100px;font-size:11px}
+.clsb img{height:64px;width:auto}
+.wpick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+.wb{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;min-height:52px}
+.wb span{font-size:11px;color:#b9c0d8}
+.toons{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:4px 0 8px}
+.toonb{min-height:86px;padding:4px 1px}.toonb img{height:76px;max-width:100%;object-fit:contain}
+.clsb.sel{background:#4a3a78;border-color:#9a78e8}
+.clsb:disabled img{opacity:.4}
+.nameinp{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:#120f1b;color:var(--tx);font:inherit;margin-top:8px}
+.ri2 .ghost{width:auto;float:right;margin:0}
+.nav{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.nav>div{flex:1;text-align:center}.nav button{width:48px;min-height:44px}
+
+.unit.foe.big{width:auto;min-width:62px}
+.unit.foe.big .spr{display:block;width:fit-content;margin:0 auto}
+@media (orientation:landscape) and (max-height:620px){
+ #app:has(#battle.on){max-width:none;padding:0}
+ #battle.on{position:fixed;inset:0;z-index:5;background:#000;overflow:hidden;display:block}
+ #battle #field{position:absolute;inset:0;height:auto;border:0;border-radius:0;flex-direction:row-reverse;justify-content:space-between;align-items:flex-end;padding:46px 3% 114px}
+ #battle #field.hasbg{padding-top:46px;background-position:center center}
+ #battle #field .row3{width:46%;margin:0;flex-wrap:nowrap;justify-content:center!important;padding:0!important;gap:8px!important;align-items:flex-end}
+ #battle #top{position:absolute;top:6px;left:10px;z-index:4;gap:12px;font-size:12px;color:#fff;text-shadow:0 1px 3px #000;justify-content:flex-start}
+ #battle #order{position:absolute;top:4px;right:8px;z-index:4;margin:0;min-height:0;max-width:40%}
+ #battle #turnbar{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:4;margin:0;min-height:0;padding:3px 12px;font-size:13px;white-space:nowrap}
+ #battle #log{position:absolute;top:30px;left:10px;width:34%;height:46px;z-index:4;margin:0;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
+ #battle #party{position:absolute;right:8px;bottom:8px;width:34%;z-index:4;margin:0}
+ #battle #menu{position:absolute;left:8px;bottom:8px;width:60%;max-height:72vh;overflow-y:auto;z-index:4;min-height:0;background:#0c0916d0;border:1px solid var(--line);border-radius:10px;padding:6px}
+ #battle #menu:empty{display:none}
+ #battle #menu .mg{grid-template-columns:repeat(4,1fr);gap:5px}
+ #battle #menu button{min-height:34px;padding:4px 6px;font-size:12px}
+ #battle #menu .mt{margin:0 0 4px}
+}
+
+#fsbtn{position:fixed;top:6px;right:6px;z-index:40;width:34px;height:34px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
+body.inbattle #fsbtn{display:none}
+#rot{position:fixed;inset:0;z-index:100;background:#0f0d14;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
+#rot .ph{font-size:64px;animation:rotph 2s ease-in-out infinite}
+@keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait) and (max-width:700px){#rot.show{display:flex}}
+@media (orientation:landscape) and (max-height:620px){
+ #app{max-width:980px;padding:8px 14px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hub" class="screen on"></div>
+  <div id="setup" class="screen"></div>
+  <div id="slots" class="screen"></div>
+  <div id="shop" class="screen"></div>
+  <div id="sheet" class="screen"></div>
+  <div id="battle" class="screen">
+    <div id="top"><span id="floorname"></span><span id="roundno"></span></div>
+    <div id="order"></div>
+    <div id="turnbar"></div>
+    <div id="field"><button id="bgswap" data-a="bgswap" title="Swap background" aria-label="Swap background" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c0-5 4-8 9-8h5"/><path d="M15 3l3 3-3 3"/><path d="M20 10c0 5-4 8-9 8H6"/><path d="M9 21l-3-3 3-3"/></svg></button><div class="row3" id="foes"></div><div class="row3" id="heroes"></div></div>
+    <div id="party"></div>
+    <div id="log"></div>
+    <div id="menu"></div>
+  </div>
+</div>
+<div id="modal"></div>
+<button id="fsbtn" title="Full screen" aria-label="Full screen">⛶</button>
+<div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower RPG plays in landscape.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ICON={dark:'🌑',fire:'🔥',lightning:'⚡',ice:'❄️',blade:'🗡️',pierce:'🏹',blunt:'🔨',poison:'☠️'};
+
+/* ---------------- TUNING ---------------- */
+const LEVEL_AT=[0,100,300,650,1000],LEVEL_STEP=500;   // total RP spent on permanent purchases needed for levels 1-5; each level after 5 needs LEVEL_STEP more
+const FOE_HP_MULT=1.25;   // foe HP boost (weapon damage now uses full Agility/Strength)
+const ZERO_RP_GAP=3;       // heroes this many levels above a foe earn no RP from it
+const POISON_TURNS=4;
+const HERO_POISON_DMG=2,HERO_POISON_END=.2,HERO_POISON_MAX=6;   // venom on heroes: dmg/round, chance to end each round, hard cap in rounds
+const TONGUE_CHANCE=.6;   // King Frog: share of attacks that are tongue lashes
+
+/* ---------------- DATA ---------------- */
+const STATS=[['agi','Agility','Dodge · light weapons'],['spd','Speed','Turn order · Dodge'],['str','Strength','HP · heavy weapons · heavy armor'],['wil','Willpower','HP'],['int','Intelligence','Aptitude → MP & spell power'],['wis','Wisdom','Aptitude → MP · healing']];
+
+const WEAPONS={
+  ratty_sword:{n:'Rusty Sword',t:'blade',min:2,max:4,light:false,cost:0},
+  ratty_dirk:{n:'Rusty Short Sword',t:'blade',min:1,max:3,light:true,cost:0},
+  ratty_bow:{n:'Weak Bow',t:'pierce',min:1,max:3,light:true,ranged:true,cost:0},
+  ratty_staff:{n:'Simple Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'simplestaff'},
+  dagger:{n:'Dagger',t:'blade',min:2,max:4,light:true,cost:45},
+  short_sword:{n:'Short Sword',t:'blade',min:3,max:5,light:true,cost:60},
+  short_bow:{n:'Short Bow',t:'pierce',min:3,max:6,light:true,ranged:true,cost:60},
+  staff:{n:'Oak Staff',t:'blunt',min:2,max:4,light:false,magic:1,cost:60},
+  iron_sword:{n:'Iron Sword',t:'blade',min:4,max:7,light:false,cost:105},
+  mace:{n:'Iron Mace',t:'blunt',min:5,max:8,light:false,cost:135,art:'lighthammer',rig:'oneh'},
+  light_hammer:{n:'Light Hammer',t:'blunt',min:4,max:6,light:false,cost:90,art:'lighthammer',rig:'oneh'},
+  hand_axe:{n:'Hand Axe',t:'blade',min:4,max:7,light:false,cost:120,art:'handaxe',rig:'oneh'},
+  war_hammer:{n:'War Hammer',t:'blunt',min:7,max:11,light:false,cost:330,art:'warhammer',rig:'twoh'},
+  war_axe:{n:'War Axe',t:'blade',min:8,max:12,light:false,cost:400,art:'waraxe',rig:'twoh'},
+  steel_sword:{n:'Steel Sword',t:'blade',min:6,max:10,light:false,cost:270},
+  long_bow:{n:'Longbow',t:'pierce',min:5,max:9,light:true,ranged:true,cost:270,art:'longbow'}
+};
+const ARMORS={
+  ratty_rags:{n:'Cloth Shirt',def:0,pen:0,str:0,cost:0},
+  ratty_chain:{n:'Ratty Chain Shirt',def:1,pen:0,str:0,cost:0},
+  leather:{n:'Leather Vest',def:1,pen:0,str:0,cost:45},
+  robe:{n:'Cloth Robe',def:0,pen:0,str:0,spb:1,intd:1,cost:90},
+  robe2:{n:"Adept's Robe",def:1,pen:0,str:0,spb:2,intd:2,cost:300},
+  chain:{n:'Chain Mail',def:3,pen:1,str:3,cost:330},
+  scale:{n:'Scale Mail',def:4,pen:2,str:4,cost:540},
+  plate:{n:'Plate Mail',def:6,pen:3,str:5,cost:800}
+};
+const SPELLS={
+  ember:{n:'Ember',cantrip:true,mp:0,el:'fire',base:[3,5],minApt:0,cost:18},
+  chill:{n:'Chill',cantrip:true,mp:0,el:'ice',base:[3,5],minApt:0,cost:18},
+  static:{n:'Static',cantrip:true,mp:0,el:'lightning',base:[3,5],minApt:0,cost:18},
+  mend:{n:'Mend',mp:3,type:'heal',base:[4,6],minApt:0,cost:18},
+  shock:{n:'Electric Shock',mp:5,el:'lightning',base:[8,12],minApt:6,cost:72},
+  icicle:{n:'Icicle',mp:5,el:'ice',base:[8,12],minApt:6,cost:72},
+  heal:{n:'Heal',mp:6,type:'heal',base:[16,22],minApt:6,cost:72},
+  firelance:{n:'Firelance',mp:6,el:'fire',base:[11,16],minApt:8,cost:145},
+  bless:{n:'Bless',mp:3,type:'bless',minApt:0,cost:30,d:'🙏 All allies +5% to hit'},
+  slow:{n:'Slow',mp:5,type:'slow',minApt:6,cost:72,d:'🐌 60% chance the target skips a turn'},
+  blind:{n:'Blind',mp:5,type:'blind',minApt:6,cost:72,d:'🌫️ 45% chance: target’s hit chance −30% for 1-3 rounds'},
+  shield:{n:'Shield',mp:6,type:'shield',minApt:6,cost:90,d:'🔰 Ally takes 2 less magic damage for 2 rounds'},
+  drain:{n:'Drain',mp:6,type:'drain',el:'dark',base:[7,10],minApt:8,cost:145}
+};
+const spellTag=s=>s.type==='heal'?'💚 heal '+s.base[0]+'-'+s.base[1]:s.type==='drain'?ICON[s.el]+' '+s.base[0]+'-'+s.base[1]+' · heals you for half':s.type?s.d:ICON[s.el]+' '+s.base[0]+'-'+s.base[1];
+const SKILLS={
+  trip:{n:'Trip',mp:2,cost:45,d:'Chance to make a foe lose its next turn (Agility)'},
+  identify:{n:'Identify',mp:1,cost:35,d:'Reveals one enemy’s weaknesses & resistances'},
+  cover:{n:'Cover',mp:2,cost:45,d:'Take hits aimed at an ally until your next turn'},
+  hide:{n:'Hide',mp:2,cost:60,d:'Chance to vanish: foes can’t hit you and your next attack always lands'}
+};
+const TECHLINES={
+  sword:{n:'Swordsmanship',d:'Swords & daggers',tiers:[{cost:120,dmg:2},{cost:360,dmg:4,hit:10},{cost:720,dmg:6,hit:5},{cost:1800,dmg:8,hit:5,crit:5}]},
+  bow:{n:'Archery',d:'Bows',tiers:[{cost:120,dmg:2,hit:5},{cost:360,dmg:4,hit:10},{cost:720,dmg:6,hit:5},{cost:1800,dmg:8,hit:5}]},
+  magic:{n:'Arcane Mastery',d:'Spell damage & splash',tiers:[{cost:120,dmg:2,splash:10},{cost:360,dmg:4,splash:10},{cost:720,dmg:6,splash:10},{cost:1800,dmg:8,splash:10}]},
+  defense:{n:'Defensive Training',d:'Damage reduction, then dodge',tiers:[{cost:120,dr:1},{cost:360,dr:1,dodge:5},{cost:720,dr:1,dodge:5},{cost:1800,dr:2,dodge:5}]}
+};
+const SPECIALS={
+  power:{n:'Power Attack',cls:'brute',mp:6,d:'A heavy blow: more damage, less accuracy'},
+  twin:{n:'Twin Strike',cls:'lithe',mp:7,d:'Strike the same foe several times'},
+  burst:{n:'Burst',cls:'caster',d:'Cast a spell on every ally or foe at once'},
+  steal:{n:'Steal',cls:'slate',mp:3,d:'Try to snatch an item from a foe'}
+};
+const SPEC_COST=[120,360,720,1800];   // learn, then tiers 2-4
+const STEAL_ONCE=true;                // a foe can only be robbed once
+const specName=(k,t)=>k==='twin'?(t>=4?'Flurry':t>=3?'Triple Strike':'Twin Strike'):SPECIALS[k].n;
+const burstSpells=h=>h.spells.filter(x=>!SPELLS[x].cantrip&&SPELLS[x].type!=='bless');
+const burstMul=t=>t>=4?1.5:t>=3?2:2.5;
+const specMin=(h,k)=>{const t=h.specials[k]||1;if(k==='burst'){const l=burstSpells(h);return l.length?Math.min(...l.map(x=>Math.floor(SPELLS[x].mp*burstMul(t)))):999}return SPECIALS[k].mp};
+const specMpTxt=(h,k)=>k==='burst'?'from '+(specMin(h,k)<999?specMin(h,k):'?')+' MP':SPECIALS[k].mp+' MP';
+const tierText=(k,i)=>k==='power'?`×${1.5+.5*i} damage, −25% hit chance, can't crit`
+  :k==='twin'?(['2 strikes, no damage bonus','2 strikes at ×1.2 damage','Triple Strike: 3 strikes at ×1.2','Flurry: 4 strikes at ×1.2'][i-1])
+  :k==='burst'?(['Spell cost ×2.5, hits everyone at 80%','Full 100% effect','Spell cost ×2','Spell cost ×1.5'][i-1])
+  :(['30% chance of a Lo item','40% chance','Success may give a Mid item (20%)','Success may give a Hi item (10%)'][i-1]);
+const TIERS=[['lo','Lo-',1,1],['mid','Mid-',2,3],['hi','Hi-',3,5]]; // key, prefix, power x, price x
+const FAMS={
+  potion:{n:'Potion',kind:'heal',base:15,price:5,d:v=>`Restore ${v} HP`},
+  ether:{n:'Ether',kind:'mp',base:5,price:6,d:v=>`Restore ${v} MP`},
+  bomb:{n:'Bomb',kind:'bomb',el:'fire',base:8,price:8,d:v=>`🔥 ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
+  chillbomb:{n:'Chillbomb',kind:'bomb',el:'ice',base:8,price:9,d:v=>`❄️ ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
+  shockvile:{n:'Shockvile',kind:'bomb',el:'lightning',base:8,price:9,d:v=>`⚡ ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
+  antidote:{n:'Antidote',kind:'cure',base:1,price:6,single:1,d:()=>'🧪 Cures one hero of poison'},
+  poison:{n:'Poison Pouch',kind:'poison',base:2,price:10,d:(v,m)=>`☠️ ${v}/round for ${POISON_TURNS} rounds; others ${30+10*m}% to catch it`}
+};
+const CHARMS={venom:{n:'Venom Charm',res:50,cost:120},venom2:{n:'Greater Venom Charm',res:80,cost:320}};
+const charmOf=h=>h.charm&&CHARMS[h.charm]||null;
+const IMGFAM={bomb:1,poison:1,chillbomb:1,shockvile:1,potion:1};
+const iimg=(fam,ht=30)=>IMGFAM[fam]?`<img src="img/item_${fam}.png" style="height:${ht}px;width:auto;vertical-align:middle" alt="" onerror="this.remove()">`:'';
+const ITEMS={};
+Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:TIERS).forEach(([tk,pre,m,pm])=>{
+  ITEMS[fk+'_'+tk]={fam:fk,m,n:pre+f.n,kind:f.kind,el:f.el,val:f.base*m,cost:f.price*pm,d:f.d(f.base*m,m)};
+}));
+const CLASSES={
+  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'ratty_sword',armor:'ratty_chain',spells:[],special:'power'},
+  lithe:{n:'Lithe',icon:'🏹',st:{agi:5,spd:4,str:2,wil:2,int:3,wis:2},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
+  caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4},weapon:'ratty_staff',armor:'ratty_rags',spells:['ember','mend'],special:'burst'},
+  slate:{n:'Thief',icon:'🗡️',st:{agi:5,spd:4,str:3,wil:2,int:2,wis:2},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide'],special:'steal',luck:1}
+};
+const KING={  // King Slime: hit its weakness and it shifts to the next colour
+  green:{icon:'🟢',img:'slime_green',weak:['fire'],resist:['blade','pierce','blunt'],immune:[],next:'red'},
+  red:{icon:'🔴',img:'slime_red',weak:['ice'],resist:['fire'],immune:[],next:'blue'},
+  blue:{icon:'🔵',img:'slime_blue',weak:['lightning'],resist:['ice'],immune:[],next:'yellow'},
+  yellow:{icon:'🟡',img:'slime_yellow',weak:['blunt'],resist:['lightning'],immune:[],next:'purple'},
+  purple:{icon:'🟣',img:'slime_purple',weak:['blade','pierce'],resist:[],immune:['fire','ice','lightning'],next:'green'}
+};
+const FOES={
+  /* Floor 1 — Ooze & Water */
+  slime_green:{name:'Green Slime',img:'slime_green',icon:'🟢',lvl:1,hp:20,min:3,max:5,def:0,spd:1,dodge:0,rp:1,weak:['fire'],resist:['blade','pierce','blunt']},
+  slime_blue:{name:'Blue Slime',img:'slime_blue',icon:'🔵',lvl:1,hp:22,min:3,max:5,def:0,spd:2,dodge:0,rp:1,weak:['lightning','blunt'],resist:['ice']},
+  frog:{name:'Bog Frog',img:'frog',imgH:38,icon:'🐸',lvl:1,hp:16,min:2,max:5,def:0,spd:5,dodge:15,rp:1,weak:['lightning'],resist:[]},
+  slime_red:{name:'Red Slime',img:'slime_red',icon:'🔴',lvl:2,hp:24,min:4,max:6,def:0,spd:2,dodge:0,rp:2,weak:['ice','pierce'],resist:['fire']},
+  slime_yellow:{name:'Yellow Slime',img:'slime_yellow',icon:'🟡',lvl:2,hp:24,min:4,max:6,def:0,spd:3,dodge:5,rp:2,weak:['blade'],resist:['lightning']},
+  crab:{name:'Drip Crab',img:'crab',imgH:44,icon:'🦀',lvl:2,hp:30,min:4,max:7,def:3,spd:2,dodge:0,rp:2,weak:['lightning','blunt'],resist:['blade','pierce']},
+  slime_purple:{name:'Purple Slime',img:'slime_purple',icon:'🟣',lvl:3,hp:30,min:5,max:8,def:0,spd:4,dodge:5,rp:4,weak:['pierce'],resist:[],immune:['fire','ice','lightning'],magic:true},
+  kingfrog:{name:'King Frog',img:'kingfrog',frames:1,tongue:1,imgH:104,icon:'🐸',lvl:4,hp:80,min:7,max:11,def:1,spd:3,dodge:0,rp:40,weak:[],resist:[],boss:true,noSlam:true},
+  kingslime:{name:'King Slime',icon:'🟢',lvl:4,hp:180,min:7,max:11,def:1,spd:2,dodge:0,rp:40,weak:[],resist:[],boss:true,shift:true},
+  /* Floor 2 — Fire */
+  imp:{name:'Fire Imp',img:'imp',imgH:46,icon:'😈',lvl:5,hp:28,min:5,max:8,def:0,spd:6,dodge:25,rp:4,weak:['ice'],resist:['fire']},
+  redcrab:{name:'Cinder Crab',img:'crab_red',imgH:46,icon:'🦀',lvl:6,hp:46,min:7,max:10,def:4,spd:2,dodge:0,rp:6,weak:['ice','blunt'],resist:['fire','blade','pierce']},
+  beetle:{name:'Magma Beetle',img:'beetle',imgH:42,icon:'🪲',lvl:5,hp:44,min:6,max:9,def:4,spd:2,dodge:0,rp:4,weak:['ice','blunt'],resist:['fire','blade']},
+  hound:{name:'Ember Hound',img:'hound',imgH:46,icon:'🐕',lvl:6,hp:38,min:7,max:10,def:1,spd:5,dodge:15,rp:5,weak:['ice'],resist:['fire']},
+  flamewisp:{name:'Flame Wisp',img:'flamewisp',imgH:52,icon:'🔥',lvl:6,hp:22,min:6,max:10,def:0,spd:5,dodge:30,rp:6,weak:['ice','pierce'],resist:[],immune:['fire'],magic:true,spellEl:'fire'},
+  forgegolem:{name:'Forge Golem',img:'forgegolem',imgH:64,icon:'⚙️',lvl:7,hp:70,min:8,max:12,def:5,spd:1,dodge:0,rp:7,weak:['ice','lightning'],resist:['fire','blade','pierce']},
+  drake:{name:'Cinder Drake',img:'drake',imgH:96,icon:'🐉',lvl:8,hp:260,min:11,max:16,def:3,spd:3,dodge:5,rp:80,weak:['ice'],resist:['fire'],boss:true},
+  /* Floor 3 — Flying */
+  galebat:{name:'Gale Bat',img:'galebat',imgH:44,icon:'🦇',lvl:9,hp:30,min:8,max:12,def:0,spd:8,dodge:30,rp:8,weak:['pierce','lightning'],resist:['blunt']},
+  harpy:{name:'Harpy',img:'harpy',imgH:56,icon:'🦜',lvl:10,hp:48,min:9,max:13,def:1,spd:7,dodge:25,rp:10,weak:['pierce','lightning'],resist:['blade','blunt']},
+  windwisp:{name:'Wind Wisp',img:'windwisp',imgH:52,icon:'🌪️',lvl:10,hp:34,min:8,max:12,def:0,spd:8,dodge:35,rp:10,weak:['lightning','fire'],resist:[],immune:['blunt'],magic:true,spellEl:'ice'},
+  raven:{name:'Storm Raven',img:'raven',imgH:48,icon:'🐦‍⬛',lvl:11,hp:60,min:10,max:14,def:2,spd:7,dodge:25,rp:12,weak:['lightning'],resist:['ice','blunt']},
+  roc:{name:'Storm Roc',img:'roc',imgH:110,icon:'🦅',lvl:12,hp:340,min:12,max:18,def:3,spd:7,dodge:20,rp:150,weak:['pierce','lightning'],resist:['blade','blunt'],boss:true},
+  /* Floor 4 — Burrowing */
+  ant:{name:'Tunnel Ant',img:'ant',imgH:40,icon:'🐜',lvl:13,hp:60,min:12,max:16,def:3,spd:6,dodge:5,rp:14,weak:['fire'],resist:['ice'],burrows:true},
+  mole:{name:'Rock Mole',img:'mole',imgH:40,icon:'🐹',lvl:14,hp:90,min:13,max:18,def:5,spd:3,dodge:0,rp:17,weak:['lightning'],resist:['blade','pierce'],burrows:true},
+  scorpion:{name:'Sand Scorpion',img:'scorpion',imgH:52,icon:'🦂',lvl:14,hp:70,min:14,max:19,def:3,spd:5,dodge:10,rp:18,weak:['ice','pierce'],resist:['fire'],burrows:true},
+  worm:{name:'Cave Worm',img:'worm',imgH:66,icon:'🪱',lvl:15,hp:110,min:15,max:20,def:2,spd:3,dodge:0,rp:20,weak:['fire','blunt'],resist:['lightning'],burrows:true},
+  wyrm:{name:'Tremor Wyrm',img:'wyrm',imgH:110,icon:'🐛',lvl:16,hp:520,min:16,max:22,def:4,spd:4,dodge:0,rp:250,weak:['blunt','fire'],resist:['lightning','blade'],boss:true}
+};
+const FLOORS=[
+  {name:'Floor 1 — The Dripping Cellar',theme:'Ooze & Water',pool:['slime_green','slime_green','slime_blue','slime_blue','frog','frog','slime_red','slime_yellow','crab'],n:[2,3],fights:8,boss:'kingfrog'},
+  {name:'Floor 2 — The Slime Vaults',theme:'Ooze',pool:['slime_red','slime_yellow','slime_blue','slime_purple','slime_purple','crab','slime_green'],n:[2,3],fights:8,boss:'kingslime'},
+  {name:'Floor 3 — The Cinder Forge',theme:'Fire',pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake'},
+  {name:'Floor 4 — The Windswept Aviary',theme:'Flying',pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc'},
+  {name:'Floor 5 — The Burrow Deep',theme:'Burrowing',pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm'}
+];
+
+/* ---------------- DERIVED STATS ---------------- */
+const maxHp=h=>(h.s.str+h.s.wil)*5+10;
+const apt=h=>h.s.int+h.s.wis;
+const maxMp=h=>apt(h)*3;
+const wpn=h=>WEAPONS[h.weapon], arm=h=>ARMORS[h.armor];
+const techSum=(h,line,stat)=>TECHLINES[line].tiers.slice(0,h.tech[line]).reduce((a,t)=>a+(t[stat]||0),0);
+const lvlStart=L=>L<=LEVEL_AT.length?LEVEL_AT[L-1]:LEVEL_AT[LEVEL_AT.length-1]+(L-LEVEL_AT.length)*LEVEL_STEP;   // RP spent needed to reach level L
+const lvlOf=h=>{let L=1;const sp=h.spent||0;while(sp>=lvlStart(L+1))L++;return L};
+const defOf=h=>arm(h).def+techSum(h,'defense','dr');
+const spdOf=h=>Math.max(0,h.s.spd-arm(h).pen+(arm(h).spb||0));
+const dodgeOf=u=>u.isHero?clamp((u.s.agi+spdOf(u))*3+(arm(u).intd||0)*u.s.int+techSum(u,'defense','dodge'),0,75):u.dodge;
+const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0));
+const mhp=u=>u.isHero?maxHp(u):u.maxHp;
+const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
+const critOf=(h,type)=>h.luck*2+(type==='blade'?techSum(h,'sword','crit'):0);
+const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+h.luck*3,0,90);
+const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.crit}% crit`,t.splash&&`+${t.splash}% splash`,t.dr&&`+${t.dr} damage reduction`,t.dodge&&`+${t.dodge}% dodge`].filter(Boolean).join(' · ');
+
+/* ---------------- STATE ---------------- */
+let SLOT=1;try{SLOT=Math.min(3,Math.max(1,+localStorage.getItem('towerRpgSlot')||1))}catch(e){}
+const slotKey=n=>n===1?'towerRpgProto2':'towerRpgProto2_s'+n;
+const SAVE_KEY=slotKey(SLOT);
+function mkHero(key,i){
+  const c=CLASSES[key];
+  const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},luck:rnd(1,5)+(c.luck||0),rp:0,spent:0,
+    weapon:c.weapon,armor:c.armor,ownW:[c.weapon],ownA:[c.armor],spells:[...c.spells],skills:[...(c.skills||[])],specials:{[c.special]:1},tech:{sword:0,bow:0,magic:0,defense:0}};
+  h.hp=maxHp(h);h.mp=maxMp(h);return h;
+}
+function newState(heroes){
+  const items={};Object.keys(ITEMS).forEach(k=>items[k]=0);items.potion_lo=3;items.bomb_lo=1;
+  return{heroes:heroes||['brute','lithe','caster','slate'].map(mkHero),items,known:{},fv:2,floor:0,maxFloor:0,bossDown:{},fights:0,streak:0,cleared:false,shopHero:0,tab:'stats'};
+}
+function load(){try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison'].includes(k)?undefined:v))}catch(e){}}
+const _saved=load();
+let state=_saved||newState();
+if(state.items)Object.keys(ITEMS).forEach(k=>{if(state.items[k]==null)state.items[k]=0});
+(state.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
+if(!state.fv){state.fv=2;const bd=state.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;state.bossDown=nb;state.floor=(state.floor||0)+1;state.maxFloor=(state.maxFloor||0)+1}}
+(state.heroes||[]).forEach(h=>{if(!h.specials){const sp=CLASSES[h.cls]&&CLASSES[h.cls].special;h.specials=sp?{[sp]:1}:{}}});
+if(state.entered===undefined)state.entered=(state.maxFloor>0||state.fights>0||(state.heroes||[]).some(h=>h.rp>0||h.spent>0));
+if(state.maxFloor===undefined){state.maxFloor=state.floor||0;state.bossDown={};for(let i=0;i<state.maxFloor;i++)state.bossDown[i]=true}
+if(state.dev)state.heroes.forEach(h=>{if(h.rp<999999)h.rp=999999});
+let B=null;
+
+/* ---------------- UI HELPERS ---------------- */
+function show(id){document.body.classList.toggle('inbattle',id==='battle');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+let modalVal='';
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanName=v=>String(v||'').replace(/[<>&"'`]/g,'').trim().slice(0,14);
+function modal(html,btns=['OK']){return new Promise(res=>{
+  const m=$('#modal');m.innerHTML=`<div class="box">${html}<div class="mb">${btns.map((b,i)=>`<button data-i="${i}">${b}</button>`).join('')}</div></div>`;
+  m.classList.add('on');
+  m.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;modalVal=(m.querySelector('input')||{}).value;m.classList.remove('on');m.innerHTML='';res(+b.dataset.i)};
+})}
+const btn=(label,act,data={},dis=false,cls='')=>`<button class="${cls}${dis&&act==='buy'?' poor':''}" data-a="${act}" ${Object.entries(data).map(([k,v])=>`data-${k}="${v}"`).join(' ')} ${dis?'disabled':''}>${label}</button>`;
+const rowI=(t,d,b)=>`<div class="ri"><div><b>${t}</b><div class="mut sm">${d}</div></div>${b}</div>`;
+
+/* ---------------- HUB ---------------- */
+function heroCard(h,tap){
+  const s=h.s,L0=lvlOf(h),into=(h.spent||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
+  return `<div class="hc${tap?' tapc':''}"${tap?` data-a="sheet" data-i="${state.heroes.indexOf(h)}"`:''}><div class="hi">${portrait(h,64)}</div><div class="hb"><b>${h.name}</b><span class="lv">Lv ${L0} <span class="mut">(${into}/${need} to next)</span></span><span class="rp">${state.dev?'∞':h.rp} RP</span>
+  <div class="mut sm">HP ${h.hp}/${maxHp(h)} · MP ${h.mp}/${maxMp(h)} · Dodge ${dodgeOf(h)}% · Apt ${apt(h)} · Def ${defOf(h)}</div>
+  <div class="sm">AGI ${s.agi} · SPD ${s.spd} · STR ${s.str} · WIL ${s.wil} · INT ${s.int} · WIS ${s.wis} · LCK ${h.luck}</div>
+  <div class="mut sm">${wpn(h).n} · ${arm(h).n}</div></div></div>`;
+}
+function renderHub(){try{preloadRig()}catch(e){}
+  const F=FLOORS[state.floor];
+  const down=!!state.bossDown[state.floor];
+  const ready=!down&&state.fights>=F.fights;
+  const have=Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'No items';
+  $('#hub').innerHTML=`
+   <div class="hdr"><div class="pix big">🗼 The Tower</div></div>
+   <div class="nav">${btn('◀','floor',{d:-1},state.floor<=0)}<div><b>${F.name}</b><div class="mut sm">Theme: ${F.theme}${down?' · boss defeated ✔':''}</div></div>${btn('▶','floor',{d:1},state.floor>=state.maxFloor)}</div>
+   <div class="prog">${down?'Free roam — the boss will not return':'●'.repeat(Math.min(state.fights,F.fights))+'○'.repeat(Math.max(0,F.fights-state.fights))+' 💀'}</div>
+   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% RP · resets on rest or defeat</div>`:''}
+   ${state.heroes.map(h=>heroCard(h,true)).join('')}
+   <div class="mut sm" style="text-align:center;margin:-2px 0 6px">Tap a hero for their character sheet</div>
+   <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'🗼 Enter the Tower','fight',{},false,'primary')}</div>
+   <div class="row2">${btn('🛒 Train & Shop','shop')}${btn('🛏️ Rest (full heal)','rest')}</div>
+   <div class="mut sm" style="text-align:center">${have}</div>
+   <div class="foot">${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}</div>`;
+}
+
+/* ---------------- PARTY SETUP ---------------- */
+const CLASS_DESC={
+  brute:'Tough front-liner. Highest HP, heavy weapons and armor. Slow.',
+  lithe:'Fast and evasive. Bows and light blades. Acts first.',
+  caster:'Starts with two attack cantrips and Mend, a small heal. Fragile but magical.',
+  slate:'Quick and lucky (+1 Luck). Starts with Hide and Steal.'
+};
+let SU=null;
+const TOONS=6;const TOONNAME={1:'Chad',2:'Mia',3:'Orianna',4:'Regnar',6:'Fernando'};
+const TOONARM={robe:'robe',robe2:'robe2',leather:'leather',ratty_chain:'chain',chain:'chain',scale:'scale',plate:'plate'};
+const TOONSETS=[1,2,3,4];   // toons with a portrait per armor
+const toonImg=h=>TOONSETS.includes(h.toon)?'toon'+h.toon+'_'+(TOONARM[h.armor]||'base'):'toon'+h.toon;
+const portrait=(h,ht)=>h.toon?`<img src="img/${toonImg(h)}.png" style="height:${ht}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`:heroImg(h,ht);
+const STARTW=['ratty_sword','ratty_dirk','ratty_bow','ratty_staff'];
+function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._rp0=h.rp;h.rp=999999}else{h.rp=h._rp0||0;delete h._rp0}});x.dev=on}
+function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
+function renderSlots(){
+  $('#slots').innerHTML=`<h2 style="text-align:center;margin:6px 0">Games</h2><div class="mut sm" style="text-align:center;margin-bottom:8px">Three separate saves. Switching reloads the page.</div>`+[1,2,3].map(n=>{
+    const x=slotInfo(n),on=n===SLOT;
+    const body=x?`<div>${x.heroes.map(h=>h.icon+' '+h.name).join(' · ')}</div><div class="mut sm">Floor ${(x.floor||0)+1} · best ${(x.maxFloor||0)+1}</div>`:'<div class="mut">Empty</div>';
+    return `<div class="ri2" style="display:block;${on?'border-color:#ffb347':''}"><b>Game ${n}${on?' (playing)':''}</b>${body}
+      <div class="row2">${on?(x?btn('Continue','hub',{},false,'primary'):btn('New Game','setup',{},false,'primary')):btn(x?'Play':'New Game','slotGo',{n},false,'primary')}${x?btn('Delete','slotDel',{n},false,'ghost'):''}</div>${x?`<label class="sm" style="display:block;margin-top:6px"><input type="checkbox" data-a="slotDev" data-n="${n}" ${x.dev?'checked':''}> DEV mode (infinite RP)</label>`:''}</div>`}).join('')+`<div class="row">${btn('← Back','slotBack')}</div>`;
+}
+function openSetup(){SU={slots:[{cls:null,name:'',toon:1,weapon:null}]};show('setup');renderSetup()}
+function renderSetup(){
+  const used=SU.slots.map(x=>x.cls).filter(Boolean),usedT=SU.slots.map(x=>x.toon);
+  const slot=(sl,i)=>`<div class="ri2" style="display:block"><b>${i?'Companion '+i:'Your hero'}</b>${i?btn('Remove','suRemove',{i},false,'ghost'):''}
+    <div class="mut sm">Avatar</div>
+    <div class="toons">${[1,2,3,4,6].map(t=>{const soon=t===6,dis=soon||(usedT.includes(t)&&sl.toon!==t);
+      return `<button class="clsb toonb ${sl.toon===t?'sel':''}" data-a="suLook" data-i="${i}" data-t="${t}" ${dis?'disabled':''}><img src="img/toon${t}.png" alt="look ${t}" ${soon?'style="opacity:.35"':''}><span class="sm" style="display:block">${soon?'Fernando<br>soon':TOONNAME[t]}</span></button>`}).join('')}</div>
+    <div class="mut sm" style="margin-top:6px">Stats</div>
+    <div class="cls4">${Object.keys(CLASSES).map(k=>{const dis=false;
+      return `<button class="clsb ${sl.cls===k?'sel':''}" data-a="suPick" data-i="${i}" data-k="${k}" ${dis?'disabled':''}><img src="img/${k}.png" alt="${CLASSES[k].icon}"><span>${CLASSES[k].n}</span></button>`}).join('')}</div>
+    ${sl.cls?`<div class="mut sm" style="margin-top:6px">${CLASS_DESC[sl.cls]}</div><div class="sm" style="margin-top:3px">${Object.entries(CLASSES[sl.cls].st).map(([a,v])=>a.toUpperCase()+' '+v).join(' · ')}</div>
+    <div class="mut sm" style="margin-top:6px">Starting weapon</div>
+    <div class="wpick">${STARTW.map(k=>{const w=WEAPONS[k];return `<button class="clsb wb ${sl.weapon===k?'sel':''}" data-a="suWeapon" data-i="${i}" data-k="${k}"><b>${w.n}</b><span>${ICON[w.t]} ${w.min}-${w.max} · ${w.light?'Agi':'Str'}${w.ranged?' · ranged':''}</span></button>`}).join('')}</div>
+      <input class="nameinp" data-i="${i}" maxlength="14" placeholder="Name (default: ${TOONNAME[sl.toon]})" value="${esc(sl.name)}">`:''}</div>`;
+  const canAdd=SU.slots.length<3&&SU.slots.every(x=>x.cls);
+  $('#setup').innerHTML=`<div class="hdr"><div class="pix big">🗼 Form Your Party</div><div class="mut sm">Pick and name your hero. Then add up to two companions, or climb alone.</div></div>
+    ${SU.slots.map(slot).join('')}
+    ${canAdd?`<div class="row">${btn('＋ Add a companion','suAdd')}</div>`:''}
+    <div class="row">${btn(SU.slots.length>1?'⚔️ Start Climbing':'⚔️ Climb Solo','suStart',{},!SU.slots[0].cls,'primary')}</div>
+    <div class="foot">${btn('Games','slots',{},false,'ghost')}</div>`;
+}
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('nameinp')&&SU&&e.target.dataset.i!==undefined)SU.slots[+e.target.dataset.i].name=e.target.value});
+
+/* ---------------- SHOP ---------------- */
+function renderShop(){
+  const h=state.heroes[state.shopHero],tab=state.tab;
+  const heroTabs=state.heroes.map((x,i)=>`<button class="${i===state.shopHero?'sel':''}" data-a="hero" data-i="${i}">${x.icon}</button>`).join('');
+  const tabs=[['stats','Stats'],['gear','Gear'],['tech','Advanced Training'],['skills','Skills'],['special','Special Attacks'],['magic','Magic'],['items','Items']]
+    .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
+  let body='';
+  if(tab==='stats'){
+    body=STATS.map(([k,n,d])=>{const c=statCost(h,k);return rowI(`${n} ${h.s[k]}`,d,btn(`→ ${h.s[k]+1} · ${c} RP`,'buy',{t:'stat',k},h.rp<c))}).join('')
+      +rowI(`Luck ${h.luck}`,'Random at start. Crits, crit effects, bonus RP, turn-order ties.','');
+  }else if(tab==='gear'){
+    body='<div class="mt">Weapons</div>'+Object.keys(WEAPONS).map(k=>{
+      const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k;
+      const d=`${ICON[w.t]} ${w.min}-${w.max} · ${w.light?'light (Agi)':'heavy (Str)'}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`;
+      return rowI(w.n,d,eq?btn('Equipped','x',{},true):own?btn('Equip','buy',{t:'weapon',k}):btn(`${w.cost} RP`,'buy',{t:'weapon',k},h.rp<w.cost));
+    }).join('')+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
+      const a=ARMORS[k],own=h.ownA.includes(k),eq=h.armor===k,weak=h.s.str<a.str;
+      const d=`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs STR '+a.str:''}`;
+      return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${a.str}`,'x',{},true):own?btn('Equip','buy',{t:'armor',k}):btn(`${a.cost} RP`,'buy',{t:'armor',k},h.rp<a.cost));
+    }).join('')+'<div class="mt">Charms</div>'+Object.keys(CHARMS).map(k=>{const c=CHARMS[k],own=(h.ownC||[]).includes(k),eq=h.charm===k;
+      return rowI(c.n,`☠️ Resist poison ${c.res}%`,eq?btn('Equipped','x',{},true):own?btn('Equip','buy',{t:'charm',k}):btn(`${c.cost} RP`,'buy',{t:'charm',k},h.rp<c.cost));
+    }).join('');
+  }else if(tab==='tech'){
+    body=Object.keys(TECHLINES).map(k=>{
+      const L=TECHLINES[k],lv=h.tech[k],next=L.tiers[lv];
+      const rows=L.tiers.map((t,i)=>`<div class="sm ${i<lv?'':'mut'}">${i<lv?'✔':'○'} Tier ${i+1} · ${t.cost} RP — ${tierDesc(t)}</div>`).join('');
+      return `<div class="ri2"><b>${L.n}</b> <span class="mut sm">${L.d}</span>${rows}${next?btn(`Learn Tier ${lv+1} · ${next.cost} RP`,'buy',{t:'tech',k},h.rp<next.cost):'<div class="mut sm">Mastered</div>'}</div>`;
+    }).join('');
+  }else if(tab==='special'){
+    body=Object.keys(SPECIALS).map(k=>{const sp=SPECIALS[k],t=h.specials[k]||0;
+      const rows=[1,2,3,4].map(i=>`<div class="sm ${i<=t?'':'mut'}">${i<=t?'✔':'○'} Tier ${i}${i===1?' (learn)':''} · ${sp.cls===h.cls&&i===1?'starter':SPEC_COST[i-1]+' RP'} — ${tierText(k,i)}</div>`).join('');
+      return `<div class="ri2"><b>${specName(k,Math.max(1,t))}</b> <span class="mut sm">${specMpTxt(h,k)} · ${sp.d}</span>${rows}${t<4?btn(`${t?'Learn Tier '+(t+1):'Learn'} · ${SPEC_COST[t]} RP`,'buy',{t:'spec',k},h.rp<SPEC_COST[t]):'<div class="mut sm">Mastered</div>'}</div>`;
+    }).join('');
+  }else if(tab==='skills'){
+    body=Object.keys(SKILLS).map(k=>{const s=SKILLS[k],own=h.skills.includes(k);
+      return rowI(s.n+` <span class="mut sm">${s.mp} MP</span>`,s.d,own?btn('Learned','x',{},true):btn(`${s.cost} RP`,'buy',{t:'skill',k},h.rp<s.cost))}).join('');
+  }else if(tab==='magic'){
+    body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+Object.keys(SPELLS).map(k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
+      const d=(s.cantrip?'Cantrip · free to cast':s.mp+' MP')+' · '+spellTag(s)+(s.minApt?` · needs Apt ${s.minApt}`:'');
+      return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} RP`,'buy',{t:'spell',k},h.rp<s.cost))}).join('');
+  }else{
+    body=Object.keys(FAMS).map(fk=>{
+      const f=FAMS[fk];
+      return `<div class="ri2"><b>${iimg(fk,34)} ${f.n}</b><div class="g3">${(f.single?[['lo','']]:TIERS).map(([tk,pre])=>{const k=fk+'_'+tk,it=ITEMS[k];
+        return btn(`${pre}<br>${it.cost} RP<br><span class="mut">have ${state.items[k]}</span>`,'buy',{t:'item',k},h.rp<it.cost)}).join('')}</div>
+        <div class="mut sm" style="margin-top:4px">${ITEMS[fk+'_lo'].d} ${f.single?'':'<span class="mut">(Lo) · Mid ×2 · Hi ×3</span>'}</div></div>`;
+    }).join('')+'<div class="mut sm">Items are shared by the whole party and don’t count toward level.</div>';
+  }
+  $('#shop').innerHTML=`<div class="hdr"><div class="pix big">🛒 Train & Shop</div></div>
+   <div class="tabs">${heroTabs}</div>${heroCard(h)}<div style="text-align:right;margin:-2px 0 4px">${btn('✏️ Rename','rename',{},false,'ghost')}</div>
+   <div class="tabs">${tabs}</div>${body}
+   <div class="row">${btn('← Back to the Tower','hub')}</div>`;
+}
+
+
+
+function infoHtml(h,t,k){
+  if(t==='charm'){const c=CHARMS[k];return `<h3 class="pix" style="margin:0 0 6px">${c.n}</h3><div class="sm">When the King Frog's barbed tongue would poison the wearer, there is a <b>${c.res}%</b> chance the venom is resisted. Venom deals ${HERO_POISON_DMG} per round, may end on its own (${Math.round(HERO_POISON_END*100)}% each round) and lasts at most ${HERO_POISON_MAX} rounds. An Antidote cures it at once.</div>`}
+  const L=a=>a.filter(Boolean).map(x=>`<div class="sm" style="margin:5px 0">${x}</div>`).join('');
+  if(t==='weapon'){
+    const w=WEAPONS[k],stat=w.light?h.s.agi:h.s.str,sn=w.light?'Agility':'Strength',line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
+    const b=stat,td=line?techSum(h,line,'dmg'):0,th=line?techSum(h,line,'hit'):0;
+    return `<h3 class="pix" style="margin:0 0 6px">${w.n}</h3>`+L([
+      `<b>Damage</b> = ${w.min}-${w.max} + ${sn} (+${b})${td?` + technique (+${td})`:''}<br>= <b>${w.min+b+td}-${w.max+b+td}</b> with ${sn} ${stat}`,
+      `<b>Hit chance</b> = 92% − target's dodge + Luck (${h.luck})${th?` + technique (${th})`:''}<br>= about <b>${clamp(92+h.luck+th,20,98)}%</b> against a foe with no dodge`,
+      `<b>Crit</b> = Luck × 2${line==='sword'?' + Swordsmanship':''} = <b>${critOf(h,w.t)}%</b>, for ×1.5 damage`,
+      `The target's Defense is subtracted from the total. A weakness does ×1.5, a resistance ×0.5 and an immunity none. ${ICON[w.t]} is its damage type.`,
+      w.ranged?'Ranged: it attacks from where it stands.':'',w.magic?`Adds +${w.magic} to your spell power.`:''].filter(Boolean));
+  }
+  if(t==='armor'){
+    const a=ARMORS[k];
+    return `<h3 class="pix" style="margin:0 0 6px">${a.n}</h3>`+L([
+      `<b>Defense ${a.def}</b>: it's subtracted from each physical hit you take (magic only counts half). Your Defensive Training adds +${techSum(h,'defense','dr')}.`,
+      a.pen?`<b>Speed −${a.pen}</b>: heavy gear lowers your turn order and your dodge.`:a.spb?'':'No Speed penalty.',
+      a.spb?`<b>Speed +${a.spb}</b>: raises your turn order, and every point of Speed adds 3% dodge.`:'',
+      a.intd?`<b>Dodge +Int×${a.intd}</b>: your Intelligence (${h.s.int}) adds ${a.intd*h.s.int}% dodge.`:'',
+      a.str?`<b>Needs STR ${a.str}</b> to wear (you have ${h.s.str}).`:'No Strength needed.']);
+  }
+  if(t==='spell'){
+    const sp=SPELLS[k],power=techSum(h,'magic','dmg')+(wpn(h).magic||0);
+    if(sp.type==='heal'){
+      const m=sp.cantrip?1:2,b=h.s.wis*m;
+      return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
+        `<b>Healing</b> = ${sp.base[0]}-${sp.base[1]} + Wisdom × ${m} (+${b})${power?` + magic power (+${power})`:''}<br>= <b>${sp.base[0]+b+power}-${sp.base[1]+b+power}</b> with Wisdom ${h.s.wis}`,
+        `Costs ${sp.mp} MP. It can't heal above max HP.`]);
+    }
+    const hd=`<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`;
+    if(sp.type==='bless')return hd+L(['<b>Effect</b>: every living ally gets +5% hit chance on weapon attacks. It lasts until the end of your next turn, so you benefit too.',`Costs ${sp.mp} MP.`]);
+    if(sp.type==='slow')return hd+L(['<b>Chance</b> = 60%. On success the target loses its next turn.',`Costs ${sp.mp} MP.`]);
+    if(sp.type==='blind')return hd+L(['<b>Chance</b> = 45%. On success the target’s hit chance drops by 30 points for 1-3 of its turns.',`Costs ${sp.mp} MP.`]);
+    if(sp.type==='shield')return hd+L(['<b>Effect</b>: the ally takes 2 less damage from magic attacks for 2 rounds (never below 1).',`Costs ${sp.mp} MP.`]);
+    const ap=Math.floor(apt(h)/2),sx=techSum(h,'magic','splash');
+    return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
+      `<b>Damage</b> = ${sp.base[0]}-${sp.base[1]} + Aptitude ÷ 2 (+${ap})${power?` + magic power (+${power})`:''}<br>= <b>${sp.base[0]+ap+power}-${sp.base[1]+ap+power}</b> with Aptitude ${apt(h)}`,
+      `${ICON[sp.el]} The target's Defense counts at half. Weakness ×1.5, resistance ×0.5, immune none.`,
+      `<b>Crit</b> = Luck × 2 = ${critOf(h,'magic')}%, for ×1.5 damage and a chance of an elemental effect.`,
+      sp.type==='drain'?'<b>Drain</b>: you recover half the damage you deal as HP. No splash.':sx?`<b>Splash</b>: ${sx}% chance to hit each other foe for half.`:'No splash yet; Arcane Mastery adds it.',
+      sp.cantrip?'A cantrip: free to cast.':`Costs ${sp.mp} MP.`]);
+  }
+  if(t==='special'){
+    const tr=h.specials[k]||1,nm=specName(k,tr),base=clamp(92+h.luck,20,98);
+    const mp=SPECIALS[k].mp;
+    const L2=[`<b>Tier ${tr}</b>: ${tierText(k,tr)}.`];
+    if(k==='power')L2.push(`Attack at <b>${clamp(base-25,20,98)}%</b> to hit against a foe with no dodge; damage is multiplied before Defense.`,`Costs ${mp} MP.`);
+    if(k==='twin')L2.push('Every strike rolls its own hit and crit. If the target falls early the rest are lost.',`Costs ${mp} MP.`);
+    if(k==='burst')L2.push(`Pick a spell (not cantrips or Bless). It costs <b>${burstMul(tr)}×</b> its usual MP, rounded down, and affects all ${'allies or foes'} at <b>${tr>=2?100:80}%</b>. Each foe rolls its own crit and chance.`);
+    if(k==='steal')L2.push(`<b>Chance</b> = ${tr>=2?40:30}% to take a random Lo-grade item.`+(tr>=3?` On success: ${tr>=4?'10% Hi, ':''}20% Mid.`:'')+(STEAL_ONCE?' Each foe can only be robbed once.':''),`Costs ${mp} MP.`);
+    return `<h3 class="pix" style="margin:0 0 6px">${nm}</h3>`+L(L2);
+  }
+  if(t==='skill'){
+    const sk=SKILLS[k];
+    return `<h3 class="pix" style="margin:0 0 6px">${sk.n}</h3>`+L([sk.d+'.',`Costs ${sk.mp} MP.`,
+      k==='trip'?`<b>Chance</b> = 50% + Agility × 6 + Luck × 2 = <b>${clamp(50+h.s.agi*6+h.luck*2,10,95)}%</b> (−30% against bosses).`:k==='hide'?`<b>Chance</b> = 30% + Agility + Luck = <b>${clamp(30+h.s.agi+h.luck,5,95)}%</b>. While hidden, foes can’t hit you (area slams still do). Your next attack always hits, then you’re revealed. Casting a spell, tripping or throwing something also reveals you.`:'']);
+  }
+  return '';
+}
+
+/* ---------------- CHARACTER SHEET ---------------- */
+const rowT=(t,k,title,d,b)=>`<div class="ri tapc" data-a="info" data-t="${t}" data-k="${k}"><div><b>${title}</b> <span class="mut sm">ⓘ</span><div class="mut sm">${d}</div></div>${b}</div>`;
+function renderSheet(){
+  const h=state.heroes[state.sheetHero]||state.heroes[0],tab=state.sheetTab||'equip',s=h.s;
+  const L0=lvlOf(h),into=(h.spent||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
+  const heroTabs=state.heroes.map((x,i)=>`<button class="${x===h?'sel':''}" data-a="sheet" data-i="${i}">${x.icon}</button>`).join('');
+  const tabs=[['equip','Equipment'],['skills','Skills'],['specials','Special Attacks'],['spells','Spells'],['techs','Advanced Training']]
+    .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="sheetTab" data-t="${k}">${n}</button>`).join('');
+  const stats=[['AGI',s.agi],['SPD',s.spd],['STR',s.str],['WIL',s.wil],['INT',s.int],['WIS',s.wis],['LCK',h.luck],['APT',apt(h)]].map(([n,v])=>`<div>${n}<b>${v}</b></div>`).join('');
+  let body='';
+  if(tab==='equip'){
+    const w=wpn(h),a=arm(h);
+    body=`<div class="mt">Equipped</div>`
+      +rowT('weapon',h.weapon,`🗡️ ${w.n}`,`${ICON[w.t]} ${w.min}-${w.max} · ${w.light?'light (Agi)':'heavy (Str)'}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`,'')
+      +rowT('armor',h.armor,`🛡️ ${a.n}`,`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs STR '+a.str:''}`,'')
+      +`<div class="mut sm" style="margin:4px 0">Total: Defense ${defOf(h)} · Dodge ${dodgeOf(h)}% · Speed ${spdOf(h)}</div>`
+      +`<div class="mt">Weapons owned</div>`+h.ownW.map(k=>{const x=WEAPONS[k];return rowT('weapon',k,x.n,`${ICON[x.t]} ${x.min}-${x.max}`,h.weapon===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'weapon',k}))}).join('')
+      +`<div class="mt">Armor owned</div>`+h.ownA.map(k=>{const x=ARMORS[k];return rowT('armor',k,x.n,`Defense ${x.def}${x.pen?' · Speed −'+x.pen:''}${x.spb?' · Speed +'+x.spb:''}${x.intd?' · Dodge +Int×'+x.intd:''}`,h.armor===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'armor',k}))}).join('')
+      +`<div class="mt">Charm</div>`+((h.ownC||[]).length?h.ownC.map(k=>{const x=CHARMS[k];return rowT('charm',k,x.n,`☠️ Resist poison ${x.res}%`,h.charm===k?btn('Equipped','sheetEquip',{t:'charm',k:null}):btn('Equip','sheetEquip',{t:'charm',k}))}).join(''):'<div class="mut sm">None owned. Buy in Train & Shop → Gear.</div>')
+      +`<div class="mt">Party items</div><div class="sm">${Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'<span class="mut">None</span>'}</div>`;
+  }else if(tab==='skills'){
+    body=h.skills.length?h.skills.map(k=>rowT('skill',k,`${SKILLS[k].n} <span class="mut sm">${SKILLS[k].mp} MP</span>`,SKILLS[k].d,'')).join(''):'<div class="mut" style="padding:10px">No skills learned yet. Learn them in Train & Shop.</div>';
+  }else if(tab==='specials'){
+    const ks=Object.keys(h.specials||{});
+    body=ks.length?ks.map(k=>{const t=h.specials[k];return rowT('special',k,`${specName(k,t)} <span class="mut sm">Tier ${t} · ${specMpTxt(h,k)}</span>`,tierText(k,t),'')}).join(''):'<div class="mut" style="padding:10px">No special attacks learned yet. Learn them in Train & Shop.</div>';
+  }else if(tab==='spells'){
+    body=`<div class="mut sm" style="margin-bottom:6px">Aptitude ${apt(h)} · MP ${h.mp}/${maxMp(h)}</div>`
+      +(h.spells.length?h.spells.map(k=>{const x=SPELLS[k];return rowT('spell',k,x.n,(x.cantrip?'Cantrip · free to cast':x.mp+' MP')+' · '+spellTag(x),'')}).join(''):'<div class="mut" style="padding:10px">No spells learned yet.</div>');
+  }else{
+    body=Object.keys(TECHLINES).map(k=>{const Lx=TECHLINES[k],lv=h.tech[k];
+      const rows=Lx.tiers.map((t,i)=>`<div class="sm ${i<lv?'':'mut'}">${i<lv?'✔':'○'} Tier ${i+1} — ${tierDesc(t)}</div>`).join('');
+      return `<div class="ri2"><b>${Lx.n}</b> <span class="mut sm">${Lx.d} · Tier ${lv}/4</span>${rows}</div>`}).join('');
+  }
+  $('#sheet').innerHTML=`<div class="hdr"><div class="pix big">📜 Character Sheet</div></div>
+   <div class="tabs">${heroTabs}</div>
+   <div class="sheethead"><div>${portrait(h,160)}</div><div style="flex:1;min-width:0">
+     <div class="big2">${esc(h.name)}</div><div class="mut sm">${CLASSES[h.cls].n} · Lv ${L0} (${into}/${need} to next)</div>
+     <div style="margin-top:6px">❤️ ${h.hp}/${maxHp(h)}<br>🔷 ${h.mp}/${maxMp(h)}<br><span style="color:var(--gold)">${state.dev?'∞':h.rp} RP</span></div></div></div>
+   <div class="statg">${stats}</div>
+   <div class="tabs">${tabs}</div>${body}
+   <div class="row">${btn('🛒 Spend RP','sheetShop',{},false,'primary')}${btn('← Back','hub')}</div>`;
+}
+
+/* ---------------- ACTIONS ---------------- */
+const A={
+  fight:()=>startBattle(!state.bossDown[state.floor]&&state.fights>=FLOORS[state.floor].fights),
+  bgswap:()=>{const l=BGS[state.floor];if(!l)return;state.bgv=((state.bgv||0)+1)%l.length;save();applyBg();const b=$('#bgswap');b.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:350})},
+  floor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;save();renderHub()},
+  shop:()=>{show('shop');renderShop()},
+  hub:()=>{show('hub');renderHub()},
+  slots:()=>{renderSlots();show('slots')},
+  setup:()=>openSetup(),
+  slotBack:()=>{if(slotInfo(SLOT)){show('hub');renderHub()}else openSetup()},
+  slotDev:d=>{const n=+d.n;if(n===SLOT){setDev(state,!state.dev);save()}else{const x=slotInfo(n);if(x){setDev(x,!x.dev);try{localStorage.setItem(slotKey(n),JSON.stringify(x))}catch(e){}}}renderSlots()},
+  slotGo:d=>{try{localStorage.setItem('towerRpgSlot',d.n)}catch(e){}location.reload()},
+  slotDel:async d=>{if(await modal('Delete Game '+d.n+' permanently?',['Cancel','Delete'])!==1)return;try{localStorage.removeItem(slotKey(+d.n))}catch(e){}if(+d.n===SLOT)location.reload();else renderSlots()},
+  rest:async()=>{
+    if(!state.bossDown[state.floor]&&state.fights>0&&await modal('Resting heals everyone, but sends you back to the <b>start of this floor</b>. Rest anyway?',['Cancel','Rest'])!==1)return;
+    state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h)});state.fights=0;state.streak=0;save();renderHub();
+  },
+  reset:async()=>{if(await modal('Start a new game? Your progress and your party will be reset.',['Cancel','New Game'])===1)openSetup()},
+  suPick:d=>{const sl=SU.slots[+d.i];sl.cls=d.k;sl.weapon=CLASSES[d.k].weapon;renderSetup()},
+  suWeapon:d=>{SU.slots[+d.i].weapon=d.k;renderSetup()},
+  suLook:d=>{SU.slots[+d.i].toon=+d.t;renderSetup()},
+  suAdd:()=>{const u=SU.slots.map(x=>x.toon);SU.slots.push({cls:null,name:'',toon:[1,2,3,4].find(t=>!u.includes(t))});renderSetup()},
+  suRemove:d=>{SU.slots.splice(+d.i,1);renderSetup()},
+  suStart:()=>{
+    if(!SU.slots[0].cls)return;
+    const heroes=SU.slots.filter(x=>x.cls).map((sl,i)=>{const h=mkHero(sl.cls,i);h.name=cleanName(sl.name)||TOONNAME[sl.toon]||CLASSES[sl.cls].n;h.toon=sl.toon;if(sl.weapon){h.weapon=sl.weapon;h.ownW=[sl.weapon]}return h});
+    state=newState(heroes);save();show('hub');renderHub();
+  },
+  rename:async()=>{
+    const h=state.heroes[state.shopHero];
+    const i=await modal(`<b>Rename ${h.name}</b><input id="nmi" class="nameinp" maxlength="14" value="${esc(h.name)}">`,['Cancel','Save']);
+    const v=cleanName(modalVal);if(i===1&&v){h.name=v;save();renderShop()}
+  },
+  hero:d=>{state.shopHero=+d.i;renderShop()},
+  sheet:d=>{state.sheetHero=+d.i;show('sheet');renderSheet()},
+  info:d=>{const h=state.heroes[state.sheetHero];modal(infoHtml(h,d.t,d.k),['Close'])},
+  sheetTab:d=>{state.sheetTab=d.t;renderSheet()},
+  sheetEquip:d=>{const h=state.heroes[state.sheetHero];
+    if(d.t==='weapon'&&h.ownW.includes(d.k))h.weapon=d.k;
+    else if(d.t==='armor'&&h.ownA.includes(d.k)&&h.s.str>=ARMORS[d.k].str)h.armor=d.k;
+    else if(d.t==='charm'){h.ownC=h.ownC||[];if(d.k===null||d.k===undefined||d.k==='null')h.charm=null;else if(h.ownC.includes(d.k))h.charm=d.k}
+    save();renderSheet()},
+  sheetShop:()=>{state.shopHero=state.sheetHero||0;show('shop');renderShop()},
+  tab:d=>{state.tab=d.t;renderShop()},
+  x:()=>{},
+  buy:d=>{
+    const h=state.heroes[state.shopHero],t=d.t,k=d.k;
+    const pay=(c,perm=true)=>{if(h.rp<c)return false;if(!state.dev)h.rp-=c;if(perm)h.spent=(h.spent||0)+c;return true};
+    if(t==='stat'){if(!pay(statCost(h,k)))return;const a=maxHp(h),b=maxMp(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b}
+    else if(t==='weapon'){if(!h.ownW.includes(k)){if(!pay(WEAPONS[k].cost))return;h.ownW.push(k)}h.weapon=k}
+    else if(t==='armor'){const a=ARMORS[k];if(h.s.str<a.str)return;if(!h.ownA.includes(k)){if(!pay(a.cost))return;h.ownA.push(k)}h.armor=k}
+    else if(t==='charm'){h.ownC=h.ownC||[];if(!h.ownC.includes(k)){if(!pay(CHARMS[k].cost))return;h.ownC.push(k)}h.charm=k}
+    else if(t==='skill'){if(!pay(SKILLS[k].cost))return;h.skills.push(k)}
+    else if(t==='spell'){if(apt(h)<SPELLS[k].minApt||!pay(SPELLS[k].cost))return;h.spells.push(k)}
+    else if(t==='tech'){const nx=TECHLINES[k].tiers[h.tech[k]];if(!nx||!pay(nx.cost))return;h.tech[k]++}
+    else if(t==='spec'){const cur=h.specials[k]||0;if(cur>=4||!pay(SPEC_COST[cur]))return;h.specials[k]=cur+1}
+    else if(t==='item'){if(!pay(ITEMS[k].cost,false))return;state.items[k]++}
+    save();renderShop();
+  }
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f)f(b.dataset)});
+
+/* ---------------- BATTLE: SETUP ---------------- */
+const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
+const heroImg=(h,ht)=>`<img src="img/${h.cls}.png" style="height:${ht||HSPR[h.cls]}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`;
+const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.png" style="height:${u.imgH}px;width:auto" alt="${u.icon}">`:`<img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.png" style="height:${u.shift?80:(u.imgH||40)}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'">`;
+
+/* ---------------- HERO RIG: posed toon + layered armor/weapons (toon 1 so far) ---------------- */
+const RIG_S=.47;
+const RIGOFF={t2r2:40,t3r2:40,t4r2:40,t2r:40,t3r:40,t4r:40,t1s:40,t2:40,t2l:40,t2c:40,t2s:40,t2p:40,t3:40,t3l:40,t3c:40,t3s:40,t3p:40,t4:40,t4l:40,t4c:40,t4s:40,t4p:40};
+const RIGDIM={t1r2:[256,341],t2r2:[316,357],t3r2:[316,357],t4r2:[316,357],t1r:[256,341],t2r:[316,357],t3r:[316,357],t4r:[316,357],t1:[213,299],t1c:[256,341],t1s:[296,341],t1l:[256,341],t1p:[256,341],t2:[316,357],t2l:[316,357],t2c:[316,357],t2s:[316,357],t2p:[316,357],t3:[316,357],t3l:[316,357],t3c:[316,357],t3s:[316,357],t3p:[316,357],t4:[316,357],t4l:[316,357],t4c:[316,357],t4s:[316,357],t4p:[316,357]};
+const RIGGS={"t1": {"ready1|sword": [151.4, 132.4], "wind1|sword": [65.8, 130.4], "hit1|sword": [199.0, 103.6], "ready2|greatsword": [123.6, 166.7], "wind2|greatsword": [60.0, 34.9], "hit2|greatsword": [172.6, 173.0], "readyS|staff": [150.4, 100.6], "windS|staff": [187.0, 152.3], "hitS|staff": [195.7, 106.3], "ready1|bow": [154.4, 132.4], "releaseB|bow": [193.2, 102.4], "readyB|bow_arrow": [178.9, 110.4]}, "t1c": {"ready1|sword": [149.4, 126.4], "wind1|sword": [54.8, 125.4], "hit1|sword": [188.0, 95.6], "ready2|greatsword": [126.6, 166.7], "wind2|greatsword": [57.0, 31.9], "hit2|greatsword": [169.6, 170.0], "readyS|staff": [150.4, 98.6], "windS|staff": [184.0, 151.3], "hitS|staff": [177.7, 106.3], "ready1|bow": [152.4, 126.4], "releaseB|bow": [178.8, 86.2], "readyB|bow_arrow": [173.9, 91.4]}, "t1l": {"ready1|sword": [151.4, 129.4], "wind1|sword": [62.8, 126.4], "hit1|sword": [200.0, 96.6], "ready2|greatsword": [127.6, 164.7], "wind2|greatsword": [60.0, 29.9], "hit2|greatsword": [172.6, 167.0], "readyS|staff": [148.4, 96.6], "windS|staff": [187.0, 145.3], "hitS|staff": [196.7, 98.3], "ready1|bow": [154.4, 129.4], "releaseB|bow": [180.8, 84.2], "readyB|bow_arrow": [164.9, 113.4]}, "t1p": {"ready1|sword": [157.4, 128.4], "wind1|sword": [76.8, 120.4], "hit1|sword": [196.0, 94.6], "ready2|greatsword": [127.6, 164.7], "wind2|greatsword": [55.0, 28.9], "hit2|greatsword": [173.6, 169.0], "readyS|staff": [152.4, 91.6], "windS|staff": [189.0, 149.3], "hitS|staff": [197.7, 98.3], "ready1|bow": [160.4, 128.4], "releaseB|bow": [181.8, 98.2], "readyB|bow_arrow": [177.9, 99.4]}, "t1s": {"ready1|sword": [196.4, 129.4], "wind1|sword": [97.8, 128.4], "hit1|sword": [248.0, 94.6], "ready2|greatsword": [162.6, 171.7], "wind2|greatsword": [89.0, 27.9], "hit2|greatsword": [210.6, 168.0], "readyS|staff": [188.4, 99.6], "windS|staff": [233.0, 157.3], "hitS|staff": [243.7, 103.3], "ready1|bow": [199.4, 129.4], "releaseB|bow": [223.8, 87.2], "readyB|bow_arrow": [244.9, 92.4]}, "t2": {"ready1|sword": [198.4, 148.4], "wind1|sword": [107.8, 141.4], "hit1|sword": [247.0, 119.6], "ready2|greatsword": [157.6, 186.7], "wind2|greatsword": [101.0, 39.9], "hit2|greatsword": [208.6, 191.0], "readyS|staff": [186.4, 116.6], "windS|staff": [217.0, 168.3], "hitS|staff": [238.7, 120.3], "ready1|bow": [201.4, 148.4], "readyB|bow_arrow": [226.9, 104.4], "readyB|bow": [217.8, 87.2], "releaseB|sword": [187.0, 112.0]}, "t2l": {"ready1|sword": [195.4, 146.4], "wind1|sword": [106.8, 147.4], "hit1|sword": [247.0, 115.6], "ready2|greatsword": [145.6, 174.7], "wind2|greatsword": [92.0, 35.9], "hit2|greatsword": [196.6, 179.0], "readyS|staff": [189.4, 113.6], "windS|staff": [217.0, 169.3], "hitS|staff": [237.7, 120.3], "ready1|bow": [198.4, 146.4], "readyB|bow_arrow": [223.9, 102.4], "readyB|bow": [217.8, 88.2], "releaseB|sword": [186.0, 113.0]}, "t2c": {"ready1|sword": [196.4, 146.4], "wind1|sword": [107.8, 147.4], "hit1|sword": [244.0, 117.6], "ready2|greatsword": [145.6, 174.7], "wind2|greatsword": [94.0, 35.9], "hit2|greatsword": [196.6, 179.0], "readyS|staff": [187.4, 112.6], "windS|staff": [220.0, 170.3], "hitS|staff": [239.7, 120.3], "ready1|bow": [199.4, 147.4], "readyB|bow_arrow": [222.9, 103.4], "readyB|bow": [216.8, 89.2], "releaseB|sword": [187.0, 113.0]}, "t2s": {"ready1|sword": [198.4, 145.4], "wind1|sword": [107.8, 147.4], "hit1|sword": [248.0, 117.6], "ready2|greatsword": [145.6, 174.7], "wind2|greatsword": [89.0, 51.9], "hit2|greatsword": [196.6, 179.0], "readyS|staff": [192.4, 113.6], "windS|staff": [221.0, 170.3], "hitS|staff": [240.7, 121.3], "ready1|bow": [201.4, 146.4], "readyB|bow_arrow": [220.9, 99.4], "readyB|bow": [215.8, 85.2], "releaseB|sword": [188.0, 111.0]}, "t2p": {"ready1|sword": [199.4, 146.4], "wind1|sword": [107.8, 148.4], "hit1|sword": [249.0, 118.6], "ready2|greatsword": [145.6, 174.7], "wind2|greatsword": [93.0, 34.9], "hit2|greatsword": [197.6, 179.0], "readyS|staff": [187.4, 124.6], "windS|staff": [221.0, 171.3], "hitS|staff": [241.7, 119.3], "ready1|bow": [202.4, 147.4], "readyB|bow_arrow": [224.9, 99.4], "readyB|bow": [218.8, 86.2], "releaseB|sword": [184.0, 113.0]}, "t3": {"ready1|sword": [198.4, 146.4], "wind1|sword": [117.8, 146.4], "hit1|sword": [246.0, 119.6], "ready2|greatsword": [159.6, 195.7], "wind2|greatsword": [101.0, 44.9], "hit2|greatsword": [210.6, 191.0], "readyS|staff": [196.4, 114.6], "windS|staff": [227.0, 172.3], "hitS|staff": [238.7, 123.3], "ready1|bow": [201.4, 147.4], "readyB|bow_arrow": [232.9, 109.4], "readyB|bow": [222.8, 91.2], "releaseB|sword": [179.0, 114.0]}, "t3l": {"ready1|sword": [196.4, 147.4], "wind1|sword": [116.8, 145.4], "hit1|sword": [248.0, 116.6], "ready2|greatsword": [147.6, 183.7], "wind2|greatsword": [98.0, 40.9], "hit2|greatsword": [198.6, 182.0], "readyS|staff": [192.4, 113.6], "windS|staff": [223.0, 178.3], "hitS|staff": [238.7, 121.3], "ready1|bow": [199.4, 148.4], "readyB|bow_arrow": [231.9, 106.4], "readyB|bow": [220.8, 88.2], "releaseB|sword": [168.0, 112.0]}, "t3c": {"ready1|sword": [196.4, 150.4], "wind1|sword": [113.8, 148.4], "hit1|sword": [248.0, 119.6], "ready2|greatsword": [147.6, 183.7], "wind2|greatsword": [97.0, 41.9], "hit2|greatsword": [198.6, 181.0], "readyS|staff": [189.4, 113.6], "windS|staff": [228.0, 178.3], "hitS|staff": [240.7, 120.3], "ready1|bow": [199.4, 151.4], "readyB|bow_arrow": [229.9, 105.4], "readyB|bow": [218.8, 88.2], "releaseB|sword": [167.0, 114.0]}, "t3s": {"ready1|sword": [195.4, 149.4], "wind1|sword": [114.8, 148.4], "hit1|sword": [247.0, 119.6], "ready2|greatsword": [147.6, 183.7], "wind2|greatsword": [99.0, 42.9], "hit2|greatsword": [198.6, 183.0], "readyS|staff": [191.4, 115.6], "windS|staff": [229.0, 179.3], "hitS|staff": [241.7, 120.3], "ready1|bow": [199.4, 149.4], "readyB|bow_arrow": [232.9, 106.4], "readyB|bow": [220.8, 89.2], "releaseB|sword": [167.0, 115.0]}, "t3p": {"ready1|sword": [199.4, 148.4], "wind1|sword": [105.8, 134.4], "hit1|sword": [254.0, 116.6], "ready2|greatsword": [147.6, 183.7], "wind2|greatsword": [92.0, 32.9], "hit2|greatsword": [200.6, 179.0], "readyS|staff": [194.4, 121.6], "windS|staff": [230.0, 181.3], "hitS|staff": [239.7, 123.3], "ready1|bow": [202.4, 149.4], "readyB|bow_arrow": [231.9, 110.4], "readyB|bow": [219.8, 88.2], "releaseB|sword": [168.0, 115.0]}, "t4": {"ready1|sword": [203.4, 152.4], "wind1|sword": [113.8, 146.4], "hit1|sword": [251.0, 122.6], "ready2|greatsword": [152.6, 208.7], "wind2|greatsword": [98.0, 27.9], "hit2|greatsword": [213.6, 192.0], "readyS|staff": [196.4, 126.6], "windS|staff": [229.0, 172.3], "hitS|staff": [246.7, 120.3], "ready1|bow": [206.4, 152.4], "readyB|bow_arrow": [239.9, 109.4], "readyB|bow": [224.8, 87.2], "releaseB|sword": [167.0, 82.0]}, "t4l": {"ready1|sword": [204.4, 151.4], "wind1|sword": [101.8, 134.4], "hit1|sword": [246.0, 118.6], "ready2|greatsword": [140.6, 196.7], "wind2|greatsword": [101.0, 33.9], "hit2|greatsword": [208.6, 183.0], "readyS|staff": [197.4, 116.6], "windS|staff": [225.0, 169.3], "hitS|staff": [239.7, 118.3], "ready1|bow": [207.4, 151.4], "readyB|bow_arrow": [235.9, 98.4], "readyB|bow": [224.8, 84.2], "releaseB|sword": [165.0, 79.0]}, "t4c": {"ready1|sword": [206.4, 155.4], "wind1|sword": [101.8, 134.4], "hit1|sword": [254.0, 120.6], "ready2|greatsword": [140.6, 196.7], "wind2|greatsword": [98.0, 21.9], "hit2|greatsword": [209.6, 180.0], "readyS|staff": [197.4, 129.6], "windS|staff": [232.0, 177.3], "hitS|staff": [250.7, 123.3], "ready1|bow": [209.4, 155.4], "readyB|bow_arrow": [238.9, 100.4], "readyB|bow": [227.8, 87.2], "releaseB|sword": [169.0, 77.0]}, "t4s": {"ready1|sword": [209.4, 157.4], "wind1|sword": [101.8, 134.4], "hit1|sword": [253.0, 122.6], "ready2|greatsword": [140.6, 196.7], "wind2|greatsword": [93.0, 22.9], "hit2|greatsword": [205.6, 180.0], "readyS|staff": [198.4, 130.6], "windS|staff": [234.0, 177.3], "hitS|staff": [250.7, 124.3], "ready1|bow": [212.4, 157.4], "readyB|bow_arrow": [242.9, 102.4], "readyB|bow": [231.8, 89.2], "releaseB|sword": [171.0, 79.0]}, "t4p": {"ready1|sword": [208.4, 152.4], "wind1|sword": [101.8, 134.4], "hit1|sword": [260.0, 115.6], "ready2|greatsword": [140.6, 196.7], "wind2|greatsword": [89.0, 15.9], "hit2|greatsword": [201.6, 180.0], "readyS|staff": [202.4, 124.6], "windS|staff": [230.0, 182.3], "hitS|staff": [256.7, 116.3], "ready1|bow": [211.4, 152.4], "readyB|bow_arrow": [227.9, 97.4], "readyB|bow": [224.8, 79.2], "releaseB|sword": [169.0, 82.0]}, "t1r": {"ready1|sword": [160.6, 144.2], "wind1|sword": [48.8, 137.5], "hit1|sword": [187.6, 108.9], "ready2|greatsword": [123.7, 167.5], "wind2|greatsword": [61.2, 42.8], "hit2|greatsword": [173.0, 171.1], "readyS|staff": [148.7, 98.4], "windS|staff": [187.9, 153.4], "hitS|staff": [198.2, 111.6], "ready1|bow": [160.6, 144.2], "releaseB|bow": [149.4, 104.2], "readyB|bow_arrow": [171.9, 106.7]}, "t2r": {"ready1|sword": [200.6, 160.2], "wind1|sword": [133.9, 144.2], "hit1|sword": [227.6, 124.9], "ready2|greatsword": [162.7, 183.5], "wind2|greatsword": [101.2, 58.8], "hit2|greatsword": [212.0, 187.1], "readyS|staff": [188.7, 114.4], "windS|staff": [227.9, 169.4], "hitS|staff": [238.2, 127.6], "ready1|bow": [200.6, 160.2], "readyB|bow_arrow": [211.9, 122.7], "readyB|bow": [211.9, 122.7], "releaseB|sword": [187.4, 120.2]}, "t3r": {"ready1|sword": [200.6, 160.2], "wind1|sword": [133.9, 144.2], "hit1|sword": [227.6, 124.9], "ready2|greatsword": [163.7, 183.5], "wind2|greatsword": [101.2, 58.8], "hit2|greatsword": [213.0, 187.1], "readyS|staff": [188.7, 114.4], "windS|staff": [227.9, 169.4], "hitS|staff": [237.2, 127.6], "ready1|bow": [200.6, 160.2], "readyB|bow_arrow": [211.9, 122.7], "readyB|bow": [211.9, 122.7], "releaseB|sword": [187.4, 120.2]}, "t4r": {"ready1|sword": [200.6, 160.2], "wind1|sword": [133.9, 144.2], "hit1|sword": [226.6, 124.9], "ready2|greatsword": [162.7, 183.5], "wind2|greatsword": [102.2, 58.8], "hit2|greatsword": [213.0, 187.1], "readyS|staff": [188.7, 114.4], "windS|staff": [227.9, 169.4], "hitS|staff": [237.2, 127.6], "ready1|bow": [200.6, 160.2], "readyB|bow_arrow": [212.9, 122.7], "readyB|bow": [212.9, 122.7], "releaseB|sword": [190.2, 97.2]}, "t1r2": {"ready1|sword": [160.0, 141.5], "wind1|sword": [51.6, 134.8], "hit1|sword": [178.4, 105.5], "ready2|greatsword": [118.5, 165.5], "wind2|greatsword": [62.2, 42.6], "hit2|greatsword": [175.5, 168.4], "readyS|staff": [151.4, 91.6], "windS|staff": [186.9, 151.4], "hitS|staff": [193.0, 106.3], "ready1|bow": [160.0, 141.5], "releaseB|bow": [155.4, 92.7], "readyB|bow_arrow": [172.8, 100.3]}, "t2r2": {"ready1|sword": [200.0, 157.5], "wind1|sword": [91.6, 150.8], "hit1|sword": [218.4, 121.5], "ready2|greatsword": [158.5, 181.5], "wind2|greatsword": [101.2, 58.6], "hit2|greatsword": [214.5, 184.4], "readyS|staff": [191.4, 107.6], "windS|staff": [226.9, 167.4], "hitS|staff": [233.0, 122.3], "ready1|bow": [200.0, 157.5], "readyB|bow_arrow": [211.8, 116.3], "readyB|bow": [211.8, 116.3], "releaseB|sword": [194.4, 108.7]}, "t3r2": {"ready1|sword": [200.0, 157.5], "wind1|sword": [90.6, 150.8], "hit1|sword": [219.4, 121.5], "ready2|greatsword": [158.5, 181.5], "wind2|greatsword": [101.2, 58.6], "hit2|greatsword": [215.5, 184.4], "readyS|staff": [191.4, 107.6], "windS|staff": [227.9, 167.4], "hitS|staff": [233.0, 122.3], "ready1|bow": [200.0, 157.5], "readyB|bow_arrow": [211.8, 116.3], "readyB|bow": [211.8, 116.3], "releaseB|sword": [194.4, 108.7]}, "t4r2": {"ready1|sword": [200.0, 157.5], "wind1|sword": [91.6, 150.8], "hit1|sword": [218.4, 121.5], "ready2|greatsword": [158.5, 181.5], "wind2|greatsword": [102.2, 58.6], "hit2|greatsword": [215.5, 184.4], "readyS|staff": [186.8, 132.9], "windS|staff": [227.9, 167.4], "hitS|staff": [233.0, 122.3], "ready1|bow": [200.0, 157.5], "readyB|bow_arrow": [212.8, 116.3], "readyB|bow": [212.8, 116.3], "releaseB|sword": [190.6, 91.6]}};
+const RIGW={"sword": {"s": 0.24, "w": 164, "h": 395, "gx": 81.6, "gy": 296.9}, "greatsword": {"s": 0.24, "w": 216, "h": 655, "gx": 106.2, "gy": 523.2}, "simplestaff": {"s": 0.42, "w": 164, "h": 696, "gx": 77.0, "gy": 269.3}, "staff": {"s": 0.42, "w": 164, "h": 696, "gx": 77.0, "gy": 384.8}, "bow": {"s": 0.32, "w": 160, "h": 536, "gx": 117.3, "gy": 275.7}, "bow_arrow": {"s": 0.32, "w": 378, "h": 536, "gx": 233.7, "gy": 278.4}, "lighthammer": {"s": 0.18, "w": 179.0, "h": 398.0, "gx": 68.3, "gy": 250.8}, "handaxe": {"s": 0.185, "w": 220.0, "h": 419.0, "gx": 68.8, "gy": 267.0}, "warhammer": {"s": 0.185, "w": 304.0, "h": 825.0, "gx": 138.5, "gy": 630.2}, "waraxe": {"s": 0.19, "w": 353.0, "h": 864.0, "gx": 145.3, "gy": 615.5}, "longbow": {"s": 0.256, "w": 195.0, "h": 861.0, "gx": 132.2, "gy": 430.6}};
+const WBASE={simplestaff:'staff',lighthammer:'sword',handaxe:'sword',warhammer:'greatsword',waraxe:'greatsword',longbow:'bow'};
+const RIGSETS={
+  oneh:{idle:['ready1','sword',20],wind:['wind1','sword',50],hit:['hit1','sword',85]},
+  twoh:{idle:['ready2','greatsword',20],wind:['wind2','greatsword',-25],hit:['hit2','greatsword',105]},
+  staff:{idle:['readyS','staff',4],wind:['windS','staff',55],hit:['hitS','staff',65]},
+  bow:{idle:['ready1','bow',0],raise:['releaseB','bow',-4],nock:['readyB','bow_arrow',-4],fire:['releaseB','bow',-4],wind:['releaseB','bow',-4],hit:['releaseB','bow',-4]}
+};
+const RIGHAND=new Set(['ready1','wind1','hit1','ready2','wind2','hit2','readyS','windS','hitS']),RIGFG=new Set(['readyS','hitS']);
+const ARMORSET={robe:'t1r',robe2:'t1r2',ratty_rags:'t1',leather:'t1l',ratty_chain:'t1c',chain:'t1c',scale:'t1s',plate:'t1p'};
+const hasRig=h=>h.toon>=1&&h.toon<=4;
+const ARMOR2={robe:'t2r',robe2:'t2r2',leather:'t2l',ratty_chain:'t2c',chain:'t2c',scale:'t2s',plate:'t2p'};
+const ARMOR3={robe:'t3r',robe2:'t3r2',leather:'t3l',ratty_chain:'t3c',chain:'t3c',scale:'t3s',plate:'t3p'};
+const ARMOR4={robe:'t4r',robe2:'t4r2',leather:'t4l',ratty_chain:'t4c',chain:'t4c',scale:'t4s',plate:'t4p'};
+const rigSet=h=>h.toon===4?(ARMOR4[h.armor]||'t4'):h.toon===2?(ARMOR2[h.armor]||'t2'):h.toon===3?(ARMOR3[h.armor]||'t3'):(ARMORSET[h.armor]||'t1');
+const RIGOV={t2:{oneh:{wind:['releaseB','sword',-75,'back']},bow:{raise:['readyB','bow',-4],fire:['readyB','bow',-4],wind:['readyB','bow',-4],hit:['readyB','bow',-4]}}};
+['t2r','t3r','t4r','t2r2','t3r2','t4r2','t2l','t2c','t2s','t2p','t3','t3l','t3c','t3s','t3p','t4','t4l','t4c','t4s','t4p'].forEach(k=>RIGOV[k]=RIGOV.t2);
+// Weapon carried on the back, over the rear shoulder and behind the body, whenever the hero isn't mid-attack.
+const BACKD={1:[-73.4,-32.4],2:[-98.4,-50.4],3:[-100,-58],4:[-131.4,-30.4]};   // rear-shoulder point minus the ready1 grip point, per toon (set-image px)
+const RIGBACK={sword:[150,-16,-30],greatsword:[150,-18,-46],staff:[-30,0,0],bow:[-25,0,0]};   // base weapon -> [rotation deg, extra dx, extra dy]
+const PKF=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down','wind1_hand','hit1_hand','wind2_hand','hit2_hand','windS_hand','hitS_hand','hitS_fg','releaseB_hand'];
+const PK={t1r2:1,t2r2:1,t3r2:1,t4r2:1,t1r:1,t2r:1,t3r:1,t4r:1};   // sets packed into one sprite sheet (img/<set>.png, 5 columns)
+const rigHand=(bs,p)=>RIGHAND.has(p)||(/^t[234]/.test(bs)&&p==='releaseB');
+function rigKind(h){const w=wpn(h);if(w.rig)return w.rig;if(w.ranged)return'bow';if(/staff/.test(h.weapon))return'staff';if(w.light===false&&w.t==='blade')return'twoh';return'oneh'}
+function rigHtml(h){
+  const pose=h._pose||'idle',S=RIG_S,kind=rigKind(h),bs=rigSet(h),set=Object.assign({},RIGSETS[kind],((RIGOV[bs]||{})[kind])||{}),dim=RIGDIM[bs],GT=RIGGS[bs],off=(RIGOFF[bs]||0);
+  let body,wn=null,ang=0,bk=false,carry=false;
+  if(pose==='down')body=pose;
+  else if(pose==='idle'||pose==='cast'||pose==='hurt'){body=pose==='idle'?'ready1':pose;carry=true}
+  else if(!set[pose]){body='ready1';carry=true}
+  else{const e=set[pose];body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back'}
+  const art=wpn(h).art,gk=wn;
+  const L=(src,z)=>{if(PK[bs]){const i=PKF.indexOf(src);if(i<0)return '';const w=dim[0]*S,h2=dim[1]*S;return `<div style="position:absolute;left:${-off*S}px;top:0;width:${w}px;height:${h2}px;z-index:${z};background:url(img/${bs}.png) ${-(i%5)*w}px ${-Math.floor(i/5)*h2}px/${5*w}px ${4*h2}px no-repeat"></div>`}return `<img src="img/${bs}/${src}.png" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:${z}">`};
+  let o='';
+  if(carry){
+    const bn=set.idle[1],gr=GT['ready1|sword'],bd=BACKD[+bs[1]],rb=RIGBACK[bn];
+    let wimg=bn;if(art&&WBASE[art]===bn)wimg=art;
+    const m=RIGW[wimg],ws=m.s*S,px=gr[0]+bd[0]+rb[1],py=gr[1]+bd[1]+rb[2];
+    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]}deg);z-index:1">`;
+  }
+  if(wn){
+    const key=body+'|'+gk,g=GT[key],front=kind!=='bow'&&!bk;
+    let wimg=wn;if(art&&wn==='bow_arrow')wimg=art; else if(art&&WBASE[art]===wn)wimg=art;
+    const m=RIGW[wimg],ws=m.s*S;
+    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(g[0]-off)*S-m.gx*ws}px;top:${g[1]*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${ang}deg);z-index:${front?3:1}">`;
+    if(art&&wn==='bow_arrow'){const a=RIGW.bow_arrow,as=a.s*S;o+=`<img src="img/w/arrow.png" style="position:absolute;width:${378*as}px;height:${60*as}px;left:${(g[0]-off)*S-a.gx*as}px;top:${g[1]*S-30*as}px;transform-origin:${a.gx*as}px ${30*as}px;transform:rotate(${ang}deg);z-index:1">`}
+  }
+  o+=L(body,2);
+  if(wn&&kind!=='bow'&&rigHand(bs,body)&&!bk)o+=L(body+'_hand',4);
+  if(wn&&RIGFG.has(body))o+=L(body+'_fg',5);
+  return `<div class="rig" style="width:${(dim[0]-off)*S}px;height:${dim[1]*S}px">${o}</div>`;
+}
+const _pre={};
+function preloadRig(){["closed","open","tongue"].forEach(m=>{const i=new Image();i.src="img/kingfrog_"+m+".png"});
+  const poses=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down'];
+  const go=u=>{if(!_pre[u]){const i=new Image();i.src=u;_pre[u]=i}};
+  (state.heroes||[]).filter(hasRig).forEach(h=>{
+    const bs=rigSet(h);
+    if(PK[bs]){go(`img/${bs}.png`)}else poses.forEach(p=>{go(`img/${bs}/${p}.png`);if(rigHand(bs,p)&&p!=='ready1')go(`img/${bs}/${p}_hand.png`);if(RIGFG.has(p))go(`img/${bs}/${p}_fg.png`)});
+    const w=wpn(h),k=rigKind(h);
+    Object.values(RIGSETS[k]).forEach(e=>{let n=e[1];if(w.art&&(n==='bow_arrow'||WBASE[w.art]===n))n=w.art;go(`img/w/${n}.png`)});
+    if(k==='bow')go('img/w/arrow.png');
+  });
+}
+function setPose(h,name){h._pose=name;const e=h.el&&h.el.querySelector('.spr');if(e)e.innerHTML=rigHtml(h)}
+async function rigFire(h,t){
+  setPose(h,'raise');await sleep(300);setPose(h,'nock');await sleep(380);setPose(h,'fire');
+  const S=RIG_S,bs=rigSet(h),g=RIGGS[bs][(((RIGOV[bs]||{}).bow||{}).fire||['releaseB'])[0]+'|bow'],off=(RIGOFF[bs]||0),rig=h.el.querySelector('.rig'),m=RIGW.bow_arrow,ws=m.s*S;
+  const a=center(h.el),b=center(t.el),dx=b.x-a.x,dy=b.y-a.y,deg=Math.atan2(dy,dx)*180/Math.PI;
+  const ar=document.createElement('img');ar.src='img/w/arrow.png';ar.className='rigarrow';
+  const ox=m.gx*ws,oy=30*ws;
+  ar.style.cssText=`position:absolute;width:${378*ws}px;height:${60*ws}px;left:${(g[0]-off)*S-ox}px;top:${g[1]*S-oy}px;transform-origin:${ox}px ${oy}px;transform:rotate(${deg}deg);z-index:0`;
+  rig.appendChild(ar);await sleep(30);
+  ar.style.transform=`translate(${dx}px,${dy}px) rotate(${deg}deg)`;await sleep(420);ar.remove();
+}
+const spr=u=>u.isHero?(hasRig(u)?rigHtml(u):heroImg(u)):((u.shift||u.crown)&&u.img?`<div class="kwrap" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s"><span class="crown" style="left:${u.crownX||'50%'};top:${u.crownY===undefined?-8:u.crownY}px">👑</span>${foeImg(u)}</div>`:((u.shift||u.crown)?'<span class="crown">👑</span>':'')+(u.img?foeImg(u):u.icon));
+const isMagic=f=>f.magic||(f.shift&&f.color==='purple');
+function mkFoe(key,i){
+  const t=FOES[key];
+  const hpx=Math.round(t.hp*FOE_HP_MULT);
+  const f={immune:[],...t,key,id:'f'+i,maxHp:hpx,hp:hpx,isHero:false,known:!t.shift&&!!(state.known&&state.known[key]),stun:0,slow:0,poison:null,burrowed:false};
+  if(t.shift){f.color='green';Object.assign(f,KING.green)}
+  return f;
+}
+function mkEl(u){
+  const d=document.createElement('div');
+  d.className='unit '+(u.isHero?'hero':'foe')+(u.frames?' big':'');if(u.isHero)u._pose='idle';
+  d.innerHTML=`<div class="spr">${spr(u)}</div><div class="nm">${u.name}${u.isHero?'':' Lv'+u.lvl}</div><div class="bar"><i></i></div><div class="tag"></div>`;
+  d.onclick=()=>{if(!B)return;if(B.pick)B.pick(u);else if(B.tap)B.tap(u)};
+  u._k=u.shift?u.color:'x';u.el=d;return d;
+}
+function updateUnit(u){
+  if(!u.el)return;
+  u.el.querySelector('.bar i').style.width=(100*u.hp/mhp(u))+'%';
+  if(u.isHero){u.el.classList.toggle('stealth',!!u.hidden);u.el.querySelector('.tag').textContent=(u.hidden?'🫥':'')+(u.blessBy?'🙏':'')+(u.shield>0?'🔰':'')+(u.poison?'☠️':'')}
+  if(!u.isHero){
+    {const k=u.shift?u.color:'x';if(u._k!==k){u._k=k;u.el.querySelector('.spr').innerHTML=spr(u)}}
+    u.el.classList.toggle('burrowed',!!u.burrowed);
+    const parts=[];
+    if(u.known)parts.push('Weak '+(u.weak.map(x=>ICON[x]).join('')||'–')+(u.resist.length?' Res '+u.resist.map(x=>ICON[x]).join(''):''));
+    const st=(u.burrowed?'🕳️':'')+(u.poison?'🧪':'')+(u.slow>0?'🐌':'')+(u.blind>0?'🌫️':'')+(u.stun>0?'💫':'');
+    if(st)parts.push(st);
+    u.el.querySelector('.tag').textContent=parts.join(' ');
+  }
+}
+function updateParty(){
+  $('#party').style.gridTemplateColumns=`repeat(${B.heroes.length},1fr)`;
+  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${h.icon} ${h.hp}</b>
+   <div class="bar"><i style="width:${100*h.hp/maxHp(h)}%"></i></div><div class="bar mp"><i style="width:${100*h.mp/Math.max(1,maxMp(h))}%"></i></div></div>`).join('');
+}
+function refresh(){B.heroes.concat(B.foes).forEach(updateUnit);updateParty()}
+function setActive(u){
+  B.cur=u;document.querySelectorAll('.unit.active').forEach(e=>e.classList.remove('active'));
+  if(u&&u.el)u.el.classList.add('active');
+  if(u){const tb=$('#turnbar');tb.className=u.isHero?'':'foe';tb.textContent=u.isHero?`${u.icon} ${u.name}'s turn`:`${u.icon} ${u.name} is acting`}
+  updateParty();
+}
+function renderOrder(order,cur){
+  $('#order').innerHTML='<span class="mut sm" style="align-self:center;margin-right:2px">Order</span>'+order.map(u=>`<div class="chip ${u.isHero?'':'foe'} ${u===cur?'cur':''} ${u.hp<=0?'dead':''}">${u.icon}</div>`).join('');
+  $('#roundno').textContent='Round '+B.round;
+}
+function logLine(t){const l=$('#log');const d=document.createElement('div');d.textContent=t;l.appendChild(d);while(l.children.length>3)l.removeChild(l.firstChild)}
+
+/* ---------------- BATTLE: ANIMATION ---------------- */
+function center(el){const r=el.getBoundingClientRect(),f=$('#field').getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2}}
+async function lunge(el,tel,sc=1){
+  const a=el.getBoundingClientRect(),b=tel.getBoundingClientRect();
+  const dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
+  el.style.zIndex=5;el.style.transform=`translate(${dx*.75}px,${dy*.75}px) scale(${sc})`;await sleep(300);
+}
+async function back(el){el.style.transform='';await sleep(260);el.style.zIndex=''}
+async function fly(el,tel,g){
+  const p=document.createElement('span');p.className='proj';p.textContent=g;
+  const a=center(el),b=center(tel);p.style.left=a.x+'px';p.style.top=a.y+'px';
+  $('#field').appendChild(p);await sleep(30);
+  p.style.transform=`translate(${b.x-a.x}px,${b.y-a.y}px)`;await sleep(390);p.remove();
+}
+function float(el,text,cls){
+  const s=document.createElement('span');s.className='float '+cls;s.textContent=text;
+  const c=center(el),sp=el.querySelector&&el.querySelector('.spr'),f=$('#field').getBoundingClientRect();s.style.left=c.x+'px';s.style.top=(sp?sp.getBoundingClientRect().top-f.top-6:c.y-26)+'px';
+  $('#field').appendChild(s);setTimeout(()=>s.remove(),1000);
+}
+function fx(el,g){const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
+function die(u){logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
+  if(u.isHero&&u.rp>0&&!state.dev){const loss=Math.min(u.rp,Math.max(1,Math.floor(u.rp*.05)));u.rp-=loss;logLine(`${u.name} loses ${loss} RP.`);setTimeout(()=>float(u.el,`-${loss} RP`,'crit'),350)}if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone')}
+async function hurt(u,dmg,o={}){
+  if(dmg<=0){float(u.el,'Immune','miss');logLine(`${u.name} is immune!`);await sleep(450);return}
+  u.hp=Math.max(0,u.hp-dmg);
+  u.el.classList.add('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'hurt');
+  float(u.el,o.crit?`${dmg} CRIT!`:`${dmg}`,o.crit?'crit':o.cls||'dmg');
+  refresh();await sleep(o.quick?250:360);u.el.classList.remove('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'idle');
+  if(u.hp<=0)die(u);
+  else if(u.shift&&o.el&&u.weak.includes(o.el))await morph(u);
+}
+async function morph(u){
+  const c=KING[u.color].next;u.color=c;Object.assign(u,KING[c]);u.known=false;
+  logLine(`${u.name} shudders and turns ${c}!`);fx(u.el,'✨');float(u.el,`Turns ${c}!`,'crit');refresh();await sleep(650);
+}
+const elemMult=(t,type)=>t.immune&&t.immune.includes(type)?0:t.weak&&t.weak.includes(type)?1.5:t.resist&&t.resist.includes(type)?.5:1;
+const dmgCalc=(raw,def,m)=>m===0?0:Math.max(1,Math.round(Math.max(0,raw-def)*m));
+function critEffect(h,t,el,type){
+  if(t.hp<=0||Math.random()*100>=critEffectChance(h,type))return;
+  if(el==='ice'){t.slow=3;float(t.el,'Slowed!','crit');logLine(`${t.name} is chilled and slowed!`)}
+  else if(el==='lightning'){t.stun=1;float(t.el,'Stunned!','crit');logLine(`${t.name} is stunned!`)}
+  refresh();
+}
+
+/* ---------------- BATTLE: MENUS ---------------- */
+function ask(title,opts,o2={}){return new Promise(res=>{
+  const m=$('#menu');m.innerHTML=`<div class="mt">${title}</div><div class="mg"></div>`;
+  const g=m.querySelector('.mg');
+  B.tap=null;
+  if(o2.tap)B.tap=u=>{if(u.isHero||u.hp<=0||u.burrowed)return;B.tap=null;m.innerHTML='';res({t:u})};   // tapping an enemy = Attack it
+  opts.forEach(o=>{const b=document.createElement('button');b.innerHTML=o.label;b.disabled=!!o.disabled;b.onclick=()=>{B.tap=null;m.innerHTML='';res(o.v)};g.appendChild(b)});
+})}
+function pickTarget(side,filter=u=>u.hp>0&&!u.burrowed){return new Promise(res=>{
+  const units=side==='foe'?B.foes:B.heroes,valid=units.filter(filter);
+  const clean=()=>{units.forEach(u=>u.el.classList.remove('targetable'));B.pick=null;$('#menu').innerHTML=''};
+  valid.forEach(u=>u.el.classList.add('targetable'));
+  B.pick=u=>{if(!valid.includes(u))return;clean();res(u)};
+  $('#menu').innerHTML=`<div class="mt">${valid.length?'Tap a target':'Nothing you can target — burrowed foes need area attacks'}</div><div class="mg"><button id="bk">← Back</button></div>`;
+  $('#bk').onclick=()=>{clean();res(null)};
+})}
+const anyItems=()=>Object.keys(ITEMS).some(k=>state.items[k]>0);
+
+/* ---------------- BATTLE: HERO ACTIONS ---------------- */
+async function heroAttack(h,t,o={}){
+  const w=wpn(h);
+  logLine(o.label?`${h.name} uses ${o.label} on ${t.name}${o.n?` (${o.i}/${o.n})`:''}.`:`${h.name} attacks ${t.name} with ${w.n}.`);
+  const rig=hasRig(h);
+  if(w.ranged){if(rig)await rigFire(h,t);else await fly(h.el,t.el,'➶')}
+  else{if(rig){setPose(h,'wind');await sleep(220)}if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit')}
+  const line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
+  const sure=!!h.hidden;h.hidden=false;
+  const chance=clamp(92-dodgeOf(t)+h.luck+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)-(o.penalty||0),20,98);
+  if(!sure&&Math.random()*100>=chance){float(t.el,'Miss','miss');logLine('…and misses.')}
+  else{
+    if(sure)logLine(`${h.name} strikes from the shadows!`);
+    const stat=w.light?h.s.agi:h.s.str;
+    let raw=rnd(w.min,w.max)+stat+(line?techSum(h,line,'dmg'):0);
+    if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult)raw=Math.ceil(raw*o.mult);
+    const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(crit)raw=Math.ceil(raw*1.5);
+    const m=elemMult(t,w.t);
+    const dmg=dmgCalc(raw,t.def,m);await hurt(t,dmg,{crit:crit&&dmg>0,el:w.t});
+  }
+  if(!w.ranged&&!(o.keep&&t.hp>0))await back(h.el);
+  if(rig&&h.hp>0)setPose(h,'idle');
+}
+async function castSpell(h,k,t){
+  const sp=SPELLS[k];h.mp-=sp.mp;
+  logLine(`${h.name} casts ${sp.n}.`);
+  if(hasRig(h))setPose(h,'cast');h.el.classList.add('cast');await sleep(260);h.el.classList.remove('cast');if(hasRig(h))setPose(h,'idle');
+  const power=techSum(h,'magic','dmg')+(wpn(h).magic||0);
+  if(!['heal','bless','shield'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
+  if(sp.type==='bless'){
+    h.blessCast=B.round;
+    B.heroes.filter(x=>x.hp>0).forEach(x=>{x.blessBy=h.id;fx(x.el,'🙏');float(x.el,'+5% Hit','heal')});
+    logLine('The party is blessed.');refresh();await sleep(650);
+  }else if(sp.type==='slow'){
+    fx(t.el,'🐌');await sleep(320);
+    if(Math.random()<.6){t.stun=Math.max(t.stun,1);float(t.el,'Slowed!','crit');logLine(`${t.name} is slowed and will skip a turn!`)}
+    else{float(t.el,'Resisted','miss');logLine(`${t.name} shrugs it off.`)}
+    refresh();await sleep(450);
+  }else if(sp.type==='blind'){
+    fx(t.el,'🌫️');await sleep(320);
+    if(Math.random()<.45){t.blind=rnd(1,3);float(t.el,'Blinded!','crit');logLine(`${t.name} is blinded for ${t.blind} round${t.blind>1?'s':''}!`)}
+    else{float(t.el,'Resisted','miss');logLine(`${t.name} shrugs it off.`)}
+    refresh();await sleep(450);
+  }else if(sp.type==='shield'){
+    t.shield=2;t.shieldDR=2;fx(t.el,'🔰');float(t.el,'Shielded','heal');logLine(`${t.name} is shielded from magic for 2 rounds.`);refresh();await sleep(600);
+  }else if(sp.type==='heal'){
+    const amt=rnd(sp.base[0],sp.base[1])+h.s.wis*(sp.cantrip?1:2)+power;
+    t.hp=Math.min(maxHp(t),t.hp+amt);fx(t.el,'💚');float(t.el,'+'+amt,'heal');refresh();await sleep(600);
+  }else{
+    fx(t.el,ICON[sp.el]);await sleep(320);
+    let raw=rnd(sp.base[0],sp.base[1])+Math.floor(apt(h)/2)+power;
+    const crit=Math.random()*100<critOf(h,'magic');if(crit)raw=Math.ceil(raw*1.5);
+    const calc=f=>dmgCalc(raw,Math.floor(f.def/2),elemMult(f,sp.el));
+    const d0=calc(t),before=t.hp;
+    await hurt(t,d0,{crit:crit&&d0>0,el:sp.el});
+    if(crit&&d0>0)critEffect(h,t,sp.el,'magic');
+    if(sp.type==='drain'){const dealt=Math.max(0,before-t.hp);if(dealt>0&&h.hp>0){const g=Math.max(1,Math.floor(dealt/2));h.hp=Math.min(maxHp(h),h.hp+g);fx(h.el,'💚');float(h.el,'+'+g,'heal');logLine(`${h.name} drains ${g} HP.`);refresh();await sleep(450)}}
+    const splash=sp.type==='drain'?0:techSum(h,'magic','splash');
+    if(splash>0){
+      for(const f of B.foes.filter(f=>f!==t&&f.hp>0)){
+        if(Math.random()*100<splash){fx(f.el,ICON[sp.el]);{const d=calc(f);await hurt(f,d?Math.max(1,Math.ceil(d/2)):0,{quick:true,el:sp.el})}}
+      }
+    }
+  }
+  refresh();
+}
+async function useSkill(h,k){
+  const s=SKILLS[k];
+  if(k==='hide'){
+    if(h.hidden){float(h.el,'Already hidden','miss');return false}
+    h.mp-=s.mp;refresh();logLine(`${h.name} tries to slip out of sight.`);
+    const ch=clamp(30+h.s.agi+h.luck,5,95);
+    if(Math.random()*100<ch){h.hidden=true;fx(h.el,'🫥');float(h.el,'Hidden!','heal');logLine(`${h.name} vanishes from view.`)}
+    else{float(h.el,'Spotted','miss');logLine(`${h.name} is spotted.`)}
+    refresh();await sleep(650);return true;
+  }
+  if(k==='trip'){
+    const t=await pickTarget('foe');if(!t)return false;
+    h.hidden=false;h.mp-=s.mp;refresh();logLine(`${h.name} tries to trip ${t.name}.`);
+    await lunge(h.el,t.el,.85);
+    const ch=clamp(50+h.s.agi*6+h.luck*2-(t.boss?30:0),10,95);
+    if(Math.random()*100<ch){t.stun=Math.max(t.stun,1);float(t.el,'Tripped!','crit');fx(t.el,'💫')}else float(t.el,'Missed','miss');
+    refresh();await sleep(350);await back(h.el);return true;
+  }
+  if(k==='identify'){
+    const t=await pickTarget('foe');if(!t)return false;
+    h.mp-=s.mp;t.known=true;if(!t.shift){state.known=state.known||{};state.known[t.key]=true;save()}fx(t.el,'🔍');logLine(`${h.name} studies ${t.name}.`);refresh();await sleep(700);return true;
+  }
+  if(k==='cover'){
+    const t=await pickTarget('hero',u=>u.hp>0&&u!==h);if(!t)return false;
+    h.mp-=s.mp;h.covering=t;fx(h.el,'🛡️');logLine(`${h.name} will cover ${t.name}.`);refresh();await sleep(600);return true;
+  }
+  return false;
+}
+async function useSpecial(h,k){
+  const tier=h.specials[k]||1;
+  if(k==='power'){
+    const t=await pickTarget('foe');if(!t)return false;
+    h.mp-=SPECIALS.power.mp;refresh();
+    await heroAttack(h,t,{label:'Power Attack',penalty:25,mult:1.5+.5*tier,noCrit:true});return true;
+  }
+  if(k==='twin'){
+    const t=await pickTarget('foe');if(!t)return false;
+    const n=tier>=4?4:tier>=3?3:2,dm=tier>=2?1.2:1,nm=specName(k,tier);
+    h.mp-=SPECIALS.twin.mp;refresh();
+    for(let i=1;i<=n&&t.hp>0;i++){await heroAttack(h,t,{label:nm,i,n,dmgMul:dm,stay:i>1,keep:i<n});if(i<n&&t.hp>0)await sleep(120)}
+    return true;
+  }
+  if(k==='steal'){
+    const t=await pickTarget('foe');if(!t)return false;
+    if(STEAL_ONCE&&t.robbed){float(t.el,'Nothing left','miss');logLine(`${t.name} has nothing left to steal.`);await sleep(500);return false}
+    h.hidden=false;h.mp-=SPECIALS.steal.mp;refresh();logLine(`${h.name} tries to steal from ${t.name}.`);
+    await lunge(h.el,t.el,.7);
+    if(Math.random()*100<(tier>=2?40:30)){
+      const r=Math.random();
+      const grade=tier>=4&&r<.10?'hi':tier>=3&&r<(tier>=4?.30:.20)?'mid':'lo';
+      const fam=Object.keys(FAMS)[rnd(0,Object.keys(FAMS).length-1)],ik=fam+'_'+grade;
+      state.items[ik]=(state.items[ik]||0)+1;if(STEAL_ONCE)t.robbed=true;
+      float(t.el,'Stolen!','crit');fx(t.el,'🤏');logLine(`${h.name} steals a ${ITEMS[ik].n}!`);save();
+    }else{float(t.el,'Failed','miss');logLine(`${h.name} comes up empty.`)}
+    refresh();await sleep(450);await back(h.el);return true;
+  }
+  if(k==='burst'){
+    const mul=burstMul(tier),list=burstSpells(h);
+    const sk=await ask('Burst · choose a spell',[...list.map(x=>{const c=Math.floor(SPELLS[x].mp*mul);return{v:x,label:`${SPELLS[x].n}<small>${c} MP</small>`,disabled:h.mp<c}}),{v:'back',label:'← Back'}]);
+    if(sk==='back')return false;
+    await burstCast(h,sk);return true;
+  }
+  return false;
+}
+async function burstCast(h,k){
+  const sp=SPELLS[k],tier=h.specials.burst||1,eff=tier>=2?1:.8,cost=Math.floor(sp.mp*burstMul(tier));
+  h.mp-=cost;refresh();
+  logLine(`${h.name} unleashes a Burst of ${sp.n}!`);
+  if(hasRig(h))setPose(h,'cast');h.el.classList.add('cast');await sleep(300);h.el.classList.remove('cast');if(hasRig(h))setPose(h,'idle');
+  const power=techSum(h,'magic','dmg')+(wpn(h).magic||0);
+  const foes=B.foes.filter(f=>f.hp>0&&!f.burrowed),allies=B.heroes.filter(x=>x.hp>0);
+  if(!['heal','shield'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
+  if(sp.type==='heal'){
+    for(const x of allies){const amt=Math.max(1,Math.floor((rnd(sp.base[0],sp.base[1])+h.s.wis*2+power)*eff));x.hp=Math.min(maxHp(x),x.hp+amt);fx(x.el,'💚');float(x.el,'+'+amt,'heal')}
+    refresh();await sleep(650);
+  }else if(sp.type==='shield'){
+    const dr=Math.max(1,Math.floor(2*eff));
+    allies.forEach(x=>{x.shield=2;x.shieldDR=dr;fx(x.el,'🔰');float(x.el,'Shielded','heal')});
+    logLine(`The party is shielded from magic for 2 rounds.`);refresh();await sleep(600);
+  }else if(sp.type==='slow'||sp.type==='blind'){
+    const p=(sp.type==='slow'?.6:.45)*eff;
+    for(const f of foes){
+      fx(f.el,sp.type==='slow'?'🐌':'🌫️');
+      if(Math.random()<p){
+        if(sp.type==='slow'){f.stun=Math.max(f.stun,1);float(f.el,'Slowed!','crit')}
+        else{f.blind=rnd(1,3);float(f.el,'Blinded!','crit')}
+      }else float(f.el,'Resisted','miss');
+    }
+    refresh();await sleep(600);
+  }else{
+    let total=0;
+    for(const f of foes){
+      if(f.hp<=0)continue;
+      fx(f.el,ICON[sp.el]);
+      let raw=rnd(sp.base[0],sp.base[1])+Math.floor(apt(h)/2)+power;
+      const crit=Math.random()*100<critOf(h,'magic');if(crit)raw=Math.ceil(raw*1.5);
+      raw=Math.max(1,Math.round(raw*eff));
+      const d=dmgCalc(raw,Math.floor(f.def/2),elemMult(f,sp.el)),before=f.hp;
+      await hurt(f,d,{crit:crit&&d>0,quick:true,el:sp.el});
+      if(crit&&d>0)critEffect(h,f,sp.el,'magic');
+      total+=Math.max(0,before-f.hp);
+    }
+    if(sp.type==='drain'&&total>0&&h.hp>0){const g=Math.max(1,Math.floor(total/2));h.hp=Math.min(maxHp(h),h.hp+g);fx(h.el,'💚');float(h.el,'+'+g,'heal');logLine(`${h.name} drains ${g} HP.`);refresh();await sleep(450)}
+  }
+  refresh();
+}
+async function useItem(h,k){
+  const it=ITEMS[k];
+  if(it.kind==='cure'){
+    const t=await pickTarget('hero');if(!t)return false;
+    if(!t.poison){float(t.el,'Not poisoned','miss');await sleep(500);return false}
+    state.items[k]--;t.poison=null;fx(t.el,'🧪');float(t.el,'Cured','heal');logLine(`${h.name} gives ${t.name} an ${it.n}.`);refresh();await sleep(650);return true;
+  }
+  if(it.kind==='heal'||it.kind==='mp'){
+    const t=await pickTarget('hero');if(!t)return false;
+    state.items[k]--;
+    if(it.kind==='heal'){t.hp=Math.min(maxHp(t),t.hp+it.val);float(t.el,'+'+it.val,'heal')}
+    else{t.mp=Math.min(maxMp(t),t.mp+it.val);float(t.el,'+'+it.val+' MP','heal')}
+    fx(t.el,it.kind==='heal'?'🧪':'💧');logLine(`${h.name} uses ${it.n} on ${t.name}.`);refresh();await sleep(650);return true;
+  }
+  if(it.kind==='bomb'){
+    const mode=await ask(it.n,[{v:'one',label:'🎯 One target<small>full damage</small>'},{v:'all',label:'💥 All foes<small>¼ damage each</small>'},{v:'back',label:'← Back'}]);
+    if(mode==='back')return false;
+    let targets;
+    if(mode==='one'){const t=await pickTarget('foe');if(!t)return false;targets=[t]}
+    else targets=B.foes.filter(f=>f.hp>0);
+    h.hidden=false;state.items[k]--;logLine(`${h.name} throws a ${it.n}!`);
+    targets.forEach(t=>fx(t.el,ICON[it.el]||'💥'));
+    await sleep(350);
+    for(const t of targets){
+      if(t.hp<=0)continue;
+      let raw=mode==='all'?Math.max(1,Math.round(it.val/4)):it.val;
+      const crit=Math.random()*100<critOf(h,'item');if(crit)raw=Math.ceil(raw*1.5);
+      const m=elemMult(t,it.el),d=m===0?0:Math.max(1,Math.round(raw*m));
+      await hurt(t,d,{crit:crit&&d>0,quick:targets.length>1,el:it.el});
+      if(crit&&d>0)critEffect(h,t,it.el,'item');
+    }
+    return true;
+  }
+  if(it.kind==='poison'){
+    const t=await pickTarget('foe');if(!t)return false;
+    h.hidden=false;state.items[k]--;logLine(`${h.name} hurls a ${it.n}!`);
+    await fly(h.el,t.el,'☠️');
+    const chance=30+10*it.m,hit=[t];
+    B.foes.filter(f=>f!==t&&f.hp>0).forEach(f=>{if(Math.random()*100<chance)hit.push(f)});
+    hit.forEach(f=>{f.poison={dmg:it.val,turns:POISON_TURNS};fx(f.el,'☠️');float(f.el,'Poisoned','poison')});
+    logLine(hit.length>1?`${hit.length} foes are poisoned!`:`${t.name} is poisoned!`);
+    refresh();await sleep(650);return true;
+  }
+  return false;
+}
+function fleeChance(){
+  const hs=B.heroes.filter(h=>h.hp>0),fs=B.foes.filter(f=>f.hp>0);
+  const avg=a=>a.reduce((x,u)=>x+effSpd(u),0)/Math.max(1,a.length);
+  return Math.round(clamp(50+6*(avg(hs)-avg(fs))+(B.fleeBonus||0),20,95));
+}
+async function heroTurn(h){
+  h.defending=false;h.covering=null;
+  while(true){
+    const r=await ask(`${h.icon} ${h.name}'s turn <span class="mut">· tap an enemy to attack it</span>`,[
+      {v:'attack',label:`⚔️ Attack<small>${wpn(h).n}</small>`},
+      {v:'skill',label:'Skills',disabled:!h.skills.length},
+      {v:'special',label:'Special',disabled:!Object.keys(h.specials||{}).length},
+      {v:'magic',label:'Magic',disabled:!h.spells.length},
+      {v:'item',label:'Items',disabled:!anyItems()},
+      {v:'defend',label:'🛡️ Defend<small>half damage</small>'},
+      {v:'flee',label:`🏃 Flee<small>${B.boss?'not from a boss':fleeChance()+'% chance'}</small>`,disabled:B.boss}],{tap:true});
+    if(r&&r.t){await heroAttack(h,r.t);return}
+    const c=r;
+    if(c==='flee'){
+      const ch=fleeChance();logLine(`${h.name} calls for a retreat…`);await sleep(500);
+      if(Math.random()*100<ch){B.fled=true;logLine('The party escapes!');await sleep(500);return}
+      B.fleeBonus=(B.fleeBonus||0)+10;logLine(`${h.name} can't get away!`);float(h.el,'Blocked','miss');await sleep(550);return;
+    }
+    if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');await sleep(450);return}
+    if(c==='attack'){const t=await pickTarget('foe');if(!t)continue;await heroAttack(h,t);return}
+    if(c==='skill'){
+      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${SKILLS[k].n}<small>${SKILLS[k].mp} MP</small>`,disabled:h.mp<SKILLS[k].mp})),{v:'back',label:'← Back'}]);
+      if(k==='back')continue;if(await useSkill(h,k))return;continue;
+    }
+    if(c==='special'){
+      const k=await ask('Special Attacks',[...Object.keys(h.specials).map(k=>({v:k,label:`${specName(k,h.specials[k])}<small>${specMpTxt(h,k)}</small>`,disabled:h.mp<specMin(h,k)})),{v:'back',label:'← Back'}]);
+      if(k==='back')continue;if(await useSpecial(h,k))return;continue;
+    }
+    if(c==='magic'){
+      const k=await ask('Magic',[...h.spells.map(k=>({v:k,label:`${SPELLS[k].n}<small>${SPELLS[k].cantrip?'Cantrip':SPELLS[k].mp+' MP'}</small>`,disabled:h.mp<SPELLS[k].mp})),{v:'back',label:'← Back'}]);
+      if(k==='back')continue;
+      const ty=SPELLS[k].type,t=ty==='bless'?h:await pickTarget(ty==='heal'||ty==='shield'?'hero':'foe');if(!t)continue;
+      await castSpell(h,k,t);return;
+    }
+    if(c==='item'){
+      const k=await ask('Items',[...Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>({v:k,label:`${iimg(ITEMS[k].fam,26)} ${ITEMS[k].n} ×${state.items[k]}<small>${ITEMS[k].d}</small>`})),{v:'back',label:'← Back'}]);
+      if(k==='back')continue;if(await useItem(h,k))return;continue;
+    }
+  }
+}
+
+/* ---------------- BATTLE: ENEMY ACTIONS ---------------- */
+async function foeMagic(f,t){
+  const el=f.spellEl||['fire','ice','lightning'][rnd(0,2)];
+  logLine(`${f.name} casts a ${el} spell at ${t.name}!`);
+  f.el.classList.add('cast');await sleep(260);f.el.classList.remove('cast');
+  fx(t.el,ICON[el]);await sleep(320);
+  const bl=f.blind>0?30:0;
+  if(t.hidden)float(t.el,'Unseen','miss');
+  else if(Math.random()*100>=clamp(95-Math.floor(dodgeOf(t)/2)-bl,bl?5:30,95))float(t.el,'Resisted!','miss');
+  else{let d=Math.max(1,rnd(f.min,f.max)-Math.floor(defOf(t)/2));if(t.shield>0){d=Math.max(1,d-(t.shieldDR||2));fx(t.el,'🔰')}if(t.defending)d=Math.ceil(d/2);await hurt(t,d)}
+}
+async function foeAttack(f,t,ambush){
+  if(isMagic(f)){await foeMagic(f,t);return}
+  await lunge(f.el,t.el,1.4);
+  const bl=f.blind>0?30:0,chance=clamp(90-dodgeOf(t)-bl,bl?5:25,95);
+  if(t.hidden)float(t.el,'Unseen','miss');
+  else if(Math.random()*100>=chance)float(t.el,'Dodge!','miss');
+  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t));if(t.defending)d=Math.ceil(d/2);await hurt(t,d)}
+  await back(f.el);
+}
+async function slam(f){
+  logLine(`${f.name} slams the floor!`);
+  f.el.style.transform='translateY(70px) scale(1.7)';await sleep(450);f.el.style.transform='';await sleep(200);
+  for(const h of B.heroes.filter(h=>h.hp>0)){
+    let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*.6)-defOf(h));if(h.defending)d=Math.ceil(d/2);
+    fx(h.el,'💢');await hurt(h,d);
+  }
+}
+async function foeTurn(f){await foeTurn0(f);if(f.blind>0&&f.hp>0){f.blind--;refresh()}}
+async function foeTurn0(f){
+  if(f.stun>0){f.stun--;logLine(`${f.name} can't act!`);float(f.el,'💫','miss');refresh();await sleep(650);return}
+  let ambush=false;
+  if(f.burrows){
+    if(f.burrowed){f.burrowed=false;ambush=true;logLine(`${f.name} bursts out of the ground!`);fx(f.el,'💥');refresh();await sleep(400)}
+    else if(Math.random()<.55){f.burrowed=true;logLine(`${f.name} burrows underground.`);float(f.el,'🕳️','miss');refresh();await sleep(650);return}
+  }
+  if(f.boss&&!f.noSlam&&B.round%3===0){await slam(f);return}
+  const alive=B.heroes.filter(h=>h.hp>0);
+  let t=alive[rnd(0,alive.length-1)];
+  const cov=alive.find(x=>x.covering===t&&x!==t);
+  if(cov){logLine(`${cov.name} covers ${t.name}!`);t=cov}
+  if(f.tongue&&Math.random()<TONGUE_CHANCE){logLine(`${f.name} lashes out with its tongue at ${t.name}!`);await tongueLash(f,t);return}
+  logLine(`${f.name} attacks ${t.name}.`);
+  if(f.frames){frogFrame(f,'open');await foeAttack(f,t,ambush);frogFrame(f,'closed');return}
+  await foeAttack(f,t,ambush);
+}
+function frogFrame(f,m,flip){const i=f.el&&f.el.querySelector('img.kf');if(!i)return;i.src=`img/${f.img}_${m}.png`;i.style.scale=flip?'-1 1':''}
+async function tongueLash(f,t){
+  frogFrame(f,'open');await sleep(450);
+  const fr=f.el.getBoundingClientRect(),tr=t.el.getBoundingClientRect();
+  const right=tr.left+tr.width/2>fr.left+fr.width/2;
+  frogFrame(f,'tongue',right);await sleep(260);
+  const chance=clamp(90-dodgeOf(t),25,95);
+  if(t.hidden)float(t.el,'Unseen','miss');
+  else if(Math.random()*100>=chance)float(t.el,'Dodge!','miss');
+  else{
+    const d=Math.max(1,Math.round(rnd(f.min,f.max)*.7)-defOf(t));
+    await hurt(t,t.defending?Math.ceil(d/2):d,{cls:'poison'});
+    if(t.hp>0){
+      const c=charmOf(t);
+      if(c&&Math.random()*100<c.res){float(t.el,'Resisted!','heal');logLine(`${t.name}'s charm blocks the venom!`)}
+      else{t.poison={n:0};fx(t.el,'☠️');float(t.el,'Poisoned','poison');logLine(`${t.name} is poisoned!`)}
+    }
+  }
+  await sleep(200);frogFrame(f,'closed');
+}
+async function endOfRound(){
+  B.heroes.forEach(x=>{if(x.shield>0)x.shield--;if(x.blessBy&&!B.heroes.some(c=>c.id===x.blessBy&&c.hp>0))x.blessBy=null});
+  for(const h of B.heroes){
+    if(h.hp>0&&h.poison){
+      logLine(`${h.name} suffers from venom.`);
+      await hurt(h,HERO_POISON_DMG,{cls:'poison',quick:true});
+      if(h.hp>0&&h.poison){h.poison.n++;if(h.poison.n>=HERO_POISON_MAX||Math.random()<HERO_POISON_END){h.poison=null;logLine(`${h.name}'s venom wears off.`);float(h.el,'Cured','heal')}}
+    }else if(h.hp<=0)h.poison=null;
+  }
+  for(const f of B.foes){
+    if(f.hp>0&&f.poison){
+      logLine(`${f.name} suffers from poison.`);
+      await hurt(f,f.poison.dmg,{cls:'poison',quick:true});
+      if(--f.poison.turns<=0)f.poison=null;
+    }
+    if(f.slow>0)f.slow--;
+  }
+  refresh();
+}
+
+/* ---------------- BATTLE: FLOW ---------------- */
+const BGS={0:['bg1_b']};
+function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;b.style.display=l.length>1?'flex':'none'}
+async function startBattle(boss){preloadRig();state.entered=true;
+  const F=FLOORS[state.floor];
+  const fac=[1,.4,.6,.8,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
+  const cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
+  const keys=boss?[F.boss]:Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]);
+  const foes=keys.map(mkFoe);
+  const heroes=state.heroes;
+  heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null});
+  B={heroes,foes,round:0,pick:null,boss,cur:null};
+  show('battle');
+  applyBg();$('#floorname').textContent=F.name;$('#log').innerHTML='';$('#menu').innerHTML='';$('#turnbar').textContent='';$('#turnbar').className='';
+  const hc=$('#heroes'),fc=$('#foes');hc.innerHTML='';fc.innerHTML='';
+  hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
+  hc.style.paddingLeft=heroes.length===1?'20%':'0';hc.style.gap=heroes.length===2?'44px':'0';
+  heroes.forEach(h=>hc.appendChild(mkEl(h)));foes.forEach(f=>fc.appendChild(mkEl(f)));
+  refresh();
+  logLine(boss?`${foes[0].name} blocks the stairs!`:'Enemies appear!');
+  await sleep(700);
+  const check=()=>B.foes.every(f=>f.hp<=0)?'win':B.heroes.every(h=>h.hp<=0)?'lose':null;
+  let result=null;
+  while(!result){
+    B.round++;
+    if(boss&&!foes[0].noSlam&&(B.round+1)%3===0)logLine(`${foes[0].name} rumbles… a slam is coming!`);
+    const order=[...heroes.filter(h=>h.hp>0),...foes.filter(f=>f.hp>0)]
+      .map(u=>({u,k:effSpd(u)+(u.isHero?u.luck*.01:0)+Math.random()*.5})).sort((a,b)=>b.k-a.k).map(x=>x.u);
+    for(const u of order){
+      if(u.hp<=0)continue;
+      renderOrder(order,u);setActive(u);
+      if(u.isHero)await heroTurn(u);else await foeTurn(u);
+      if(u.isHero&&u.blessCast!=null&&B.round>u.blessCast){heroes.forEach(x=>{if(x.blessBy===u.id)x.blessBy=null});u.blessCast=null;refresh()}
+      setActive(null);
+      result=B.fled?'flee':check();
+      if(result)break;
+    }
+    if(!result){await endOfRound();result=check()}
+  }
+  await endBattle(result);
+}
+async function endBattle(result){
+  await sleep(700);
+  $('#turnbar').textContent='';
+  if(result==='win'){
+    let anyZero=false;
+    const streakPct=(state.streak||0)*.5;
+    const lines=state.heroes.map(h=>{
+      const L=lvlOf(h);
+      let g=0;B.foes.forEach(f=>{if(L-f.lvl<ZERO_RP_GAP)g+=f.rp});
+      let note='';
+      if(g===0){anyZero=true;return `${h.icon} ${h.name} (Lv ${L}): <span class="mut">too strong to learn from these foes</span>`}
+      if(g<B.foes.reduce((a,f)=>a+f.rp,0))note=' <span class="mut">(some foes too weak)</span>';
+      if(state.heroes.length===1){g=g*2+state.floor+1;note+=' ⚔️ solo bonus'}
+      if(streakPct>0){h.frac=(h.frac||0)+g*streakPct/100;const b=Math.floor(h.frac);h.frac-=b;if(b>0){g+=b;note+=` 🔥 +${b} streak`}}
+      if(Math.random()<h.luck*.04){const b=Math.ceil(g*.5);g+=b;note+=` 🍀 +${b} lucky`}
+      h.rp+=g;return `${h.icon} ${h.name} (Lv ${L}): +${g} RP${note}`;
+    });
+    let msg='';
+    if(B.boss){
+      state.bossDown[state.floor]=true;
+      if(state.floor<FLOORS.length-1){state.floor++;state.maxFloor=Math.max(state.maxFloor,state.floor);state.fights=0;msg=`<p><b>The boss falls! You climb to ${FLOORS[state.floor].name}.</b></p>`}
+      else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p>'}
+    }else if(!state.bossDown[state.floor])state.fights++;
+    const prevStreak=state.streak||0;state.streak=prevStreak+1;
+    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · bonus next fight +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% RP${streakPct>0?` (this fight: +${streakPct}%)`:''}<br><span class="mut">Small bonuses build up and pay out as whole RP.</span></div>`);
+  }else if(result==='flee'){
+    const lost=state.streak||0;state.streak=0;
+    await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No RP earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
+  }else{
+    state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h)});
+    state.fights=0;state.streak=0;
+    await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero who fell lost 5% of their RP (at least 1). Spend what you have and try again.</p>');
+  }
+  state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;delete h.el});
+  B=null;save();show('hub');renderHub();
+}
+
+const _preF=[];Object.values(FOES).forEach(f=>{if(f.img){const i=new Image();i.src='img/'+f.img+'.png';_preF.push(i)}});
+if(_saved)renderHub();else openSetup();
+
+/* ---- fullscreen + landscape ---- */
+(function(){
+  const de=document.documentElement,isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+  async function goFs(){try{if(!isFs()){await (de.requestFullscreen||de.webkitRequestFullscreen).call(de)}}catch(e){}
+    try{await screen.orientation.lock('landscape')}catch(e){}}
+  async function leaveFs(){try{screen.orientation.unlock()}catch(e){}try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
+  $('#fsbtn').onclick=e=>{e.stopPropagation();isFs()?leaveFs():goFs()};
+  let tried=false;
+  addEventListener('pointerdown',()=>{if(tried||!matchMedia('(pointer:coarse)').matches)return;tried=true;goFs()},{once:false});
+  $('#rotgo').onclick=()=>{$('#rot').classList.remove('show')};
+  document.addEventListener('fullscreenchange',()=>{$('#fsbtn').textContent=isFs()?'🗗':'⛶'});
+})();
+</script>
+</body>
+</html>
