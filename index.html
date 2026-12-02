@@ -453,7 +453,7 @@ function renderHub(){try{preloadRig()}catch(e){}
    <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'🗼 Enter the Tower','fight',{},false,'primary')}</div>
    <div class="row2">${btn('🛒 Train & Shop','shop')}${btn('🛏️ Rest (full heal)','rest')}</div>
    <div class="mut sm" style="text-align:center">${have}</div>
-   <div class="foot">${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}</div>`;
+   <div class="foot">${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:8px;font-size:11px">Music: “Dungeon” by terrytom (Freesound 561217) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div>`;
 }
 
 /* ---------------- PARTY SETUP ---------------- */
@@ -1301,7 +1301,7 @@ const MUS={a:{},muted:(()=>{try{return localStorage.getItem('towerMute')==='1'}c
 function musicPlay(n,loop){
   if(MUS.muted)return;
   try{
-    let a=MUS.a[n];if(!a){a=MUS.a[n]=new Audio('audio/'+n+'.mp3');a.preload='auto'}
+    let a=MUS.a[n];if(!a){const t=document.createElement('audio'),ogg=n==='battle'&&t.canPlayType('audio/ogg; codecs="vorbis"');a=MUS.a[n]=new Audio('audio/'+n+(ogg?'.ogg':'.mp3'));a.preload='auto'}
     a.loop=!!loop;a.currentTime=0;a.volume=n==='battle'?.55:.8;
     const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});
   }catch(e){}
