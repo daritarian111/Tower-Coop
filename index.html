@@ -138,18 +138,14 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 @media (orientation:landscape) and (max-height:620px){
  #app:has(#battle.on){max-width:none;padding:0}
  #battle.on{position:fixed;inset:0;z-index:5;background:#000;overflow:hidden;display:block}
- #battle #field{position:absolute;inset:0;height:auto;border:0;border-radius:0;flex-direction:row-reverse;justify-content:space-between;align-items:flex-end;padding:46px 3% 114px}
+ #battle #field{position:absolute;inset:0;height:auto;border:0;border-radius:0;flex-direction:row;justify-content:flex-start;align-items:flex-end;padding:46px 3% 114px}
  #battle #field.hasbg{padding-top:46px;background-position:center center}
  #battle #field .row3{width:46%;margin:0;flex-wrap:nowrap;justify-content:center!important;padding:0!important;gap:8px!important;align-items:flex-end}
  #battle #top{position:absolute;top:6px;left:10px;z-index:4;gap:12px;font-size:12px;color:#fff;text-shadow:0 1px 3px #000;justify-content:flex-start}
  #battle #order{position:absolute;top:4px;right:8px;z-index:4;margin:0;min-height:0;max-width:40%}
  #battle #turnbar{position:absolute;top:4px;left:50%;transform:translateX(-50%);z-index:4;margin:0;min-height:0;padding:3px 12px;font-size:13px;white-space:nowrap}
  #battle #log{position:absolute;top:30px;left:10px;width:34%;height:46px;z-index:4;margin:0;font-size:11px;color:#fff;text-shadow:0 1px 3px #000}
- #battle #party{position:absolute;right:8px;bottom:8px;width:34%;z-index:4;margin:0}
- #battle #menu{position:absolute;left:8px;bottom:8px;width:60%;max-height:72vh;overflow-y:auto;z-index:4;min-height:0;background:#0c0916d0;border:1px solid var(--line);border-radius:10px;padding:6px}
  #battle #menu:empty{display:none}
- #battle #menu .mg{grid-template-columns:repeat(4,1fr);gap:5px}
- #battle #menu button{min-height:34px;padding:4px 6px;font-size:12px}
  #battle #menu .mt{margin:0 0 4px}
 }
 
@@ -165,17 +161,24 @@ body.inbattle #fsbtn{display:none}
 .topbar{position:relative;text-align:center;margin:6px 0 10px;min-height:44px;display:flex;align-items:center;justify-content:center}.topbar .backtop{position:absolute;left:0;top:50%;transform:translateY(-50%);min-height:36px;padding:4px 10px;font-size:13px}
 .su{display:flex;gap:12px;align-items:flex-start}.su .l{flex:0 0 40%;text-align:center}.su .l img.big{height:210px;width:auto}.su .r{flex:1;min-width:0}
 .cpick{display:block;width:100%;text-align:left;margin-bottom:6px;min-height:0;padding:8px 10px}.cpick.sel,.wrow.sel{border-color:#9a78e8;background:#35294d}.wrow{display:block;width:100%;text-align:left;margin-bottom:6px;min-height:0;padding:8px 10px}
-}
 
 @media (orientation:landscape) and (max-height:620px){
- #battle #field.hasbg{padding-top:34px;padding-bottom:104px;background-size:cover;background-position:center bottom}
- #battle #heroes{transform:scale(var(--hs,1.2));transform-origin:50% 100%;width:50%;justify-content:center!important;gap:6px!important}
+ #battle #field.hasbg{padding-top:34px;padding-bottom:122px;background-size:cover;background-position:center bottom}
+ #battle #heroes{transform:scale(var(--hs,1.2));transform-origin:50% 100%;width:50%;margin-right:auto;justify-content:center!important;gap:6px!important}
  #battle #foes{transform:scale(var(--fs,1.4));transform-origin:50% 100%;width:50%;gap:0}
  #battle .unit.foe{width:112px}
  #battle #heroes .unit{top:calc((var(--i,0) - (var(--n,1) - 1))*var(--st,14px))}
  #battle #foes .unit{top:calc(var(--i,0)*var(--st,14px)*-1)}
- #battle #menu{padding:5px}
- #battle #menu button{min-height:30px;padding:3px 5px}
+ #battle #party{position:absolute;left:8px;right:8px;bottom:76px;width:auto;z-index:4;margin:0;gap:6px}
+ #battle .pc{padding:3px 8px;display:block}
+ #battle .pc b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #battle #menu{position:absolute;left:8px;right:8px;bottom:8px;width:auto;max-height:62vh;overflow-y:auto;z-index:6;min-height:0;background:#0c0916e0;border:1px solid var(--line);border-radius:10px;padding:5px}
+ #battle #menu:empty{display:none}
+ #battle #menu .mt{margin:0 0 3px;font-size:11px}
+ #battle #menu .mg{grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:5px}
+ #battle #menu button{min-height:38px;padding:3px 5px;font-size:12px}
+ #battle #order .chip{min-width:0;padding:0 7px;font-size:11px;height:26px}
+ #battle #foes{position:absolute;right:3%;bottom:calc(100% - var(--ff,190px));width:50%;margin:0}
 }
 </style>
 </head>
@@ -849,18 +852,18 @@ function updateUnit(u){
 }
 function updateParty(){
   $('#party').style.gridTemplateColumns=`repeat(${B.heroes.length},1fr)`;
-  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${h.icon} ${h.hp}</b>
+  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${esc(h.name)} <span class="mut">${h.hp}/${maxHp(h)}</span></b>
    <div class="bar"><i style="width:${100*h.hp/maxHp(h)}%"></i></div><div class="bar mp"><i style="width:${100*h.mp/Math.max(1,maxMp(h))}%"></i></div></div>`).join('');
 }
 function refresh(){B.heroes.concat(B.foes).forEach(updateUnit);updateParty()}
 function setActive(u){
   B.cur=u;document.querySelectorAll('.unit.active').forEach(e=>e.classList.remove('active'));
   if(u&&u.el)u.el.classList.add('active');
-  if(u){const tb=$('#turnbar');tb.className=u.isHero?'':'foe';tb.textContent=u.isHero?`${u.icon} ${u.name}'s turn`:`${u.icon} ${u.name} is acting`}
+  if(u){const tb=$('#turnbar');tb.className=u.isHero?'':'foe';tb.textContent=u.isHero?`${u.name}'s turn`:`${u.icon} ${u.name} is acting`}
   updateParty();
 }
 function renderOrder(order,cur){
-  $('#order').innerHTML='<span class="mut sm" style="align-self:center;margin-right:2px">Order</span>'+order.map(u=>`<div class="chip ${u.isHero?'':'foe'} ${u===cur?'cur':''} ${u.hp<=0?'dead':''}">${u.icon}</div>`).join('');
+  $('#order').innerHTML='<span class="mut sm" style="align-self:center;margin-right:2px">Order</span>'+order.map(u=>`<div class="chip ${u.isHero?'':'foe'} ${u===cur?'cur':''} ${u.hp<=0?'dead':''}">${u.isHero?esc(u.name):u.icon}</div>`).join('');
   $('#roundno').textContent='Round '+B.round;
 }
 function logLine(t){const l=$('#log');const d=document.createElement('div');d.textContent=t;l.appendChild(d);while(l.children.length>3)l.removeChild(l.firstChild)}
@@ -1155,7 +1158,7 @@ function fleeChance(){
 async function heroTurn(h){
   h.defending=false;h.covering=null;
   while(true){
-    const r=await ask(`${h.icon} ${h.name}'s turn <span class="mut">· tap an enemy to attack it</span>`,[
+    const r=await ask(`${esc(h.name)}'s turn <span class="mut">· tap an enemy to attack it</span>`,[
       {v:'attack',label:`⚔️ Attack<small>${wpn(h).n}</small>`},
       {v:'skill',label:'Skills',disabled:!h.skills.length},
       {v:'special',label:'Special',disabled:!Object.keys(h.specials||{}).length},
@@ -1284,10 +1287,10 @@ async function endOfRound(){
 function fitBattle(){
   const bt=$('#battle'),f=$('#field');if(!f||!B)return;
   if(!matchMedia('(orientation:landscape) and (max-height:620px)').matches){bt.style.removeProperty('--hs');bt.style.removeProperty('--fs');return}
-  const avail=f.clientHeight-34-104-6,st=14;
+  const H=f.clientHeight,avail=H-34-122-6,st=14,ff=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
   const fit=(mh,base,n)=>clamp((avail-(Math.max(1,n)-1)*st)/mh,.45,base);
   bt.style.setProperty('--hs',fit(150,1.3,B.heroes.length).toFixed(2));
-  bt.style.setProperty('--fs',fit(Math.max(60,...B.foes.map(f=>(f.imgH||40)+36)),1.5,B.foes.length).toFixed(2));
+  bt.style.setProperty('--fs',Math.max(.45,Math.min(1.5,(ff-42-(Math.max(1,B.foes.length)-1)*st)/Math.max(60,...B.foes.map(f=>(f.imgH||40)+36)))).toFixed(2));
 }
 addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
 const BGS={0:['bg1_c']};
