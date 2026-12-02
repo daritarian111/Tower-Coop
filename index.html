@@ -150,7 +150,8 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 }
 
 #fsbtn{position:fixed;top:6px;right:6px;z-index:40;width:34px;height:34px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
-body.inbattle #fsbtn{display:none}
+body.inbattle #fsbtn,body.inbattle #mutebtn{display:none}
+#mutebtn{position:fixed;top:6px;right:46px;z-index:40;width:34px;height:34px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 #rot{position:fixed;inset:0;z-index:100;background:#0f0d14;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
 #rot .ph{font-size:64px;animation:rotph 2s ease-in-out infinite}
 @keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
@@ -200,6 +201,7 @@ body.inbattle #fsbtn{display:none}
   </div>
 </div>
 <div id="modal"></div>
+<button id="mutebtn" title="Sound" aria-label="Sound">🔊</button>
 <button id="fsbtn" title="Full screen" aria-label="Full screen">⛶</button>
 <div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower RPG plays in landscape.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
 
@@ -1293,6 +1295,19 @@ function fitBattle(){
   bt.style.setProperty('--fs',Math.max(.45,Math.min(1.5,(ff-42-(Math.max(1,B.foes.length)-1)*st)/Math.max(60,...B.foes.map(f=>(f.imgH||40)+36)))).toFixed(2));
 }
 addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
+
+/* ---------------- MUSIC ---------------- */
+const MUS={a:{},muted:(()=>{try{return localStorage.getItem('towerMute')==='1'}catch(e){return false}})()};
+function musicPlay(n,loop){
+  if(MUS.muted)return;
+  try{
+    let a=MUS.a[n];if(!a){a=MUS.a[n]=new Audio('audio/'+n+'.mp3');a.preload='auto'}
+    a.loop=!!loop;a.currentTime=0;a.volume=n==='battle'?.55:.8;
+    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});
+  }catch(e){}
+}
+function musicStop(n){try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
+function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m)Object.keys(MUS.a).forEach(musicStop);const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){preloadRig();state.entered=true;
@@ -1304,7 +1319,7 @@ async function startBattle(boss){preloadRig();state.entered=true;
   const heroes=state.heroes;
   heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null});
   B={heroes,foes,round:0,pick:null,boss,cur:null};
-  show('battle');
+  show('battle');musicStop('victory');musicPlay('battle',true);
   applyBg();$('#floorname').textContent=F.name;$('#log').innerHTML='';$('#menu').innerHTML='';$('#turnbar').textContent='';$('#turnbar').className='';
   const hc=$('#heroes'),fc=$('#foes');hc.innerHTML='';fc.innerHTML='';
   hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
@@ -1335,9 +1350,14 @@ async function startBattle(boss){preloadRig();state.entered=true;
   await endBattle(result);
 }
 async function endBattle(result){
+  musicStop('battle');
   await sleep(700);
   $('#turnbar').textContent='';
   if(result==='win'){
+    musicPlay('victory',false);
+    {const dancers=B.heroes.filter(h=>h.hp>0&&hasRig(h)&&h.el);   // victory dance: stance <-> cast, every 0.5s for 3s
+     for(let k=0;k<6;k++){dancers.forEach(h=>setPose(h,k%2?'idle':'cast'));await sleep(500)}
+     dancers.forEach(h=>setPose(h,'idle'))}
     let anyZero=false;
     const streakPct=(state.streak||0)*.5;
     const lines=state.heroes.map(h=>{
@@ -1359,6 +1379,7 @@ async function endBattle(result){
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
     await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · bonus next fight +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% RP${streakPct>0?` (this fight: +${streakPct}%)`:''}<br><span class="mut">Small bonuses build up and pay out as whole RP.</span></div>`);
+    musicStop('victory');
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
     await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No RP earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
@@ -1380,6 +1401,7 @@ if(_saved)renderHub();else openSetup();
   async function goFs(){try{if(!isFs()){await (de.requestFullscreen||de.webkitRequestFullscreen).call(de)}}catch(e){}
     try{await screen.orientation.lock('landscape')}catch(e){}}
   async function leaveFs(){try{screen.orientation.unlock()}catch(e){}try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
+  $('#mutebtn').textContent=MUS.muted?'🔇':'🔊';$('#mutebtn').onclick=e=>{e.stopPropagation();setMute(!MUS.muted)};
   $('#fsbtn').onclick=e=>{e.stopPropagation();isFs()?leaveFs():goFs()};
   let tried=false;
   let tries=0;addEventListener('click',()=>{if(tries>=4||isFs()||!matchMedia('(pointer:coarse)').matches)return;tries++;goFs()},true);
