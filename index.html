@@ -815,12 +815,14 @@ function setPose(h,name){h._pose=name;const e=h.el&&h.el.querySelector('.spr');i
 async function rigFire(h,t){
   setPose(h,'raise');await sleep(300);setPose(h,'nock');await sleep(380);setPose(h,'fire');
   const S=RIG_S,bs=rigSet(h),g=RIGGS[bs][(((RIGOV[bs]||{}).bow||{}).fire||['releaseB'])[0]+'|bow'],off=(RIGOFF[bs]||0),rig=h.el.querySelector('.rig'),m=RIGW.bow_arrow,ws=m.s*S;
-  const a=center(h.el),b=center(t.el),dx=b.x-a.x,dy=b.y-a.y,deg=Math.atan2(dy,dx)*180/Math.PI;
+  const a=center(h.el),b=aim(t.el),dx=b.x-a.x,dy=b.y-a.y,deg=Math.atan2(dy,dx)*180/Math.PI;
+  const hr=h.el.getBoundingClientRect(),SC=(hr.width/(h.el.offsetWidth||hr.width))||1;   // the party row is scaled, so convert screen px to local px
   const ar=document.createElement('img');ar.src='img/w/arrow.png';ar.className='rigarrow';
   const ox=m.gx*ws,oy=30*ws;
   ar.style.cssText=`position:absolute;width:${378*ws}px;height:${60*ws}px;left:${(g[0]-off)*S-ox}px;top:${g[1]*S-oy}px;transform-origin:${ox}px ${oy}px;transform:rotate(${deg}deg);z-index:0`;
   rig.appendChild(ar);await sleep(30);
-  ar.style.transform=`translate(${dx}px,${dy}px) rotate(${deg}deg)`;await sleep(420);ar.remove();
+  const dist=Math.hypot(dx,dy)||1,kk=Math.max(.2,(dist-24)/dist);   // stop so the arrow tip lands on the target, not past it
+  ar.style.transform=`translate(${dx*kk/SC}px,${dy*kk/SC}px) rotate(${deg}deg)`;await sleep(420);ar.remove();
 }
 const spr=u=>u.isHero?(hasRig(u)?rigHtml(u):heroImg(u)):((u.shift||u.crown)&&u.img?`<div class="kwrap" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s"><span class="crown" style="left:${u.crownX||'50%'};top:${u.crownY===undefined?-8:u.crownY}px">👑</span>${foeImg(u)}</div>`:((u.shift||u.crown)?'<span class="crown">👑</span>':'')+(u.img?foeImg(u):u.icon));
 const isMagic=f=>f.magic||(f.shift&&f.color==='purple');
@@ -871,6 +873,7 @@ function renderOrder(order,cur){
 function logLine(t){const l=$('#log');const d=document.createElement('div');d.textContent=t;l.appendChild(d);while(l.children.length>3)l.removeChild(l.firstChild)}
 
 /* ---------------- BATTLE: ANIMATION ---------------- */
+function aim(el){const sp=el.querySelector&&el.querySelector('.spr'),r=(sp||el).getBoundingClientRect(),f=$('#field').getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2}}
 function center(el){const r=el.getBoundingClientRect(),f=$('#field').getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2}}
 async function lunge(el,tel,sc=1){
   const a=el.getBoundingClientRect(),b=tel.getBoundingClientRect();
@@ -881,7 +884,7 @@ async function lunge(el,tel,sc=1){
 async function back(el){el.style.transform='';await sleep(260);el.style.zIndex=''}
 async function fly(el,tel,g){
   const p=document.createElement('span');p.className='proj';p.textContent=g;
-  const a=center(el),b=center(tel);p.style.left=a.x+'px';p.style.top=a.y+'px';
+  const a=center(el),b=aim(tel);p.style.left=a.x+'px';p.style.top=a.y+'px';
   $('#field').appendChild(p);await sleep(30);
   p.style.transform=`translate(${b.x-a.x}px,${b.y-a.y}px)`;await sleep(390);p.remove();
 }
@@ -1291,8 +1294,8 @@ function fitBattle(){
   if(!matchMedia('(orientation:landscape) and (max-height:620px)').matches){bt.style.removeProperty('--hs');bt.style.removeProperty('--fs');return}
   const H=f.clientHeight,avail=H-34-122-6,st=14,ff=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
   const fit=(mh,base,n)=>clamp((avail-(Math.max(1,n)-1)*st)/mh,.45,base);
-  bt.style.setProperty('--hs',fit(150,1.3,B.heroes.length).toFixed(2));
-  bt.style.setProperty('--fs',Math.max(.45,Math.min(1.5,(ff-42-(Math.max(1,B.foes.length)-1)*st)/Math.max(60,...B.foes.map(f=>(f.imgH||40)+36)))).toFixed(2));
+  bt.style.setProperty('--hs',fit(150,1.05,B.heroes.length).toFixed(2));
+  bt.style.setProperty('--fs',Math.max(.45,Math.min(1.2,(ff-42-(Math.max(1,B.foes.length)-1)*st)/Math.max(60,...B.foes.map(f=>(f.imgH||40)+36)))).toFixed(2));
 }
 addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
 
