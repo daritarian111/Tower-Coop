@@ -165,12 +165,17 @@ body.inbattle #fsbtn{display:none}
 .topbar{position:relative;text-align:center;margin:6px 0 10px;min-height:44px;display:flex;align-items:center;justify-content:center}.topbar .backtop{position:absolute;left:0;top:50%;transform:translateY(-50%);min-height:36px;padding:4px 10px;font-size:13px}
 .su{display:flex;gap:12px;align-items:flex-start}.su .l{flex:0 0 40%;text-align:center}.su .l img.big{height:210px;width:auto}.su .r{flex:1;min-width:0}
 .cpick{display:block;width:100%;text-align:left;margin-bottom:6px;min-height:0;padding:8px 10px}.cpick.sel,.wrow.sel{border-color:#9a78e8;background:#35294d}.wrow{display:block;width:100%;text-align:left;margin-bottom:6px;min-height:0;padding:8px 10px}
+}
 
 @media (orientation:landscape) and (max-height:620px){
- #battle #field.hasbg{background-image:none!important}
- #battle #field.hasbg::before{display:block;content:'';position:absolute;left:-14px;top:-14px;right:-14px;bottom:-14px;width:auto;height:auto;margin:0;transform:none;background:var(--bgimg) center/cover no-repeat;filter:blur(9px) brightness(.5);z-index:0}
- #battle #field.hasbg::after{content:'';position:absolute;inset:0;background:var(--bgimg) center bottom/auto 100% no-repeat;z-index:0;pointer-events:none}
- #battle #heroes,#battle #foes{transform:scale(1.3);transform-origin:50% 100%}
+ #battle #field.hasbg{padding-top:34px;padding-bottom:104px;background-size:cover;background-position:center bottom}
+ #battle #heroes{transform:scale(var(--hs,1.2));transform-origin:50% 100%;width:50%;justify-content:center!important;gap:6px!important}
+ #battle #foes{transform:scale(var(--fs,1.4));transform-origin:50% 100%;width:50%;gap:0}
+ #battle .unit.foe{width:112px}
+ #battle #heroes .unit{top:calc((var(--i,0) - (var(--n,1) - 1))*var(--st,14px))}
+ #battle #foes .unit{top:calc(var(--i,0)*var(--st,14px)*-1)}
+ #battle #menu{padding:5px}
+ #battle #menu button{min-height:30px;padding:3px 5px}
 }
 </style>
 </head>
@@ -1275,7 +1280,17 @@ async function endOfRound(){
 }
 
 /* ---------------- BATTLE: FLOW ---------------- */
-const BGS={0:['bg1_b']};
+
+function fitBattle(){
+  const bt=$('#battle'),f=$('#field');if(!f||!B)return;
+  if(!matchMedia('(orientation:landscape) and (max-height:620px)').matches){bt.style.removeProperty('--hs');bt.style.removeProperty('--fs');return}
+  const avail=f.clientHeight-34-104-6,st=14;
+  const fit=(mh,base,n)=>clamp((avail-(Math.max(1,n)-1)*st)/mh,.45,base);
+  bt.style.setProperty('--hs',fit(150,1.3,B.heroes.length).toFixed(2));
+  bt.style.setProperty('--fs',fit(Math.max(60,...B.foes.map(f=>(f.imgH||40)+36)),1.5,B.foes.length).toFixed(2));
+}
+addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
+const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){preloadRig();state.entered=true;
   const F=FLOORS[state.floor];
@@ -1291,7 +1306,8 @@ async function startBattle(boss){preloadRig();state.entered=true;
   const hc=$('#heroes'),fc=$('#foes');hc.innerHTML='';fc.innerHTML='';
   hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
   hc.style.paddingLeft=heroes.length===1?'20%':'0';hc.style.gap=heroes.length===2?'44px':'0';
-  heroes.forEach(h=>hc.appendChild(mkEl(h)));foes.forEach(f=>fc.appendChild(mkEl(f)));
+  heroes.forEach((h,i)=>{const e=mkEl(h);e.style.setProperty('--i',i);hc.appendChild(e)});foes.forEach((f,i)=>{const e=mkEl(f);e.style.setProperty('--i',i);fc.appendChild(e)});
+  hc.style.setProperty('--n',heroes.length);fc.style.setProperty('--n',foes.length);fitBattle();setTimeout(fitBattle,250);setTimeout(fitBattle,900);
   refresh();
   logLine(boss?`${foes[0].name} blocks the stairs!`:'Enemies appear!');
   await sleep(700);
@@ -1363,7 +1379,7 @@ if(_saved)renderHub();else openSetup();
   async function leaveFs(){try{screen.orientation.unlock()}catch(e){}try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
   $('#fsbtn').onclick=e=>{e.stopPropagation();isFs()?leaveFs():goFs()};
   let tried=false;
-  addEventListener('pointerdown',()=>{if(tried||!matchMedia('(pointer:coarse)').matches)return;tried=true;goFs()},{once:false});
+  let tries=0;addEventListener('click',()=>{if(tries>=4||isFs()||!matchMedia('(pointer:coarse)').matches)return;tries++;goFs()},true);
   $('#rotgo').onclick=()=>{$('#rot').classList.remove('show')};
   document.addEventListener('fullscreenchange',()=>{$('#fsbtn').textContent=isFs()?'🗗':'⛶'});
 })();
