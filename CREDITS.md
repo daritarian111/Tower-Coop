@@ -15,7 +15,7 @@
 - **Female Grunts for Games** (Mia hit) — SkyRaeVoicing, Freesound sound #368843
 - **What Evans Screams 2** (Orianna hit) — MousePatrol, Freesound sound #405272
 - **Male Attack Grunt** (Fernando hit) — elynch0901, Freesound sound #464485
-- **Voice Adult Male Pain Grunts 09** (Regnar hit) — mrfossy, Freesound sound #547209
+- **Male Grunt** (Regnar hit) — SoundsForHim, Freesound sound #399626
 - **Grunt 3** (Chad hit) — aulix24, Freesound sound #795468
 - **Game Music 001** (lobby / start menu) — Phoenix_the_Maker, Freesound sound #719854
 

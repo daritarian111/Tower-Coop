@@ -152,7 +152,8 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 }
 
 #fsbtn{position:fixed;top:6px;right:6px;z-index:40;width:34px;height:34px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center}
-body.inbattle #fsbtn,body.inbattle #mutebtn{display:none}
+body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
+#sndmenu{position:fixed;top:44px;right:6px;z-index:41;display:none;flex-direction:column;gap:6px;background:#17131fee;border:1px solid #ffffff44;border-radius:10px;padding:8px}#sndmenu.on{display:flex}#sndmenu button{min-height:40px;padding:6px 12px;font-size:14px;text-align:left;white-space:nowrap}
 #mutebtn{position:fixed;top:6px;right:46px;z-index:40;width:34px;height:34px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 #rot{position:fixed;inset:0;z-index:100;background:#0f0d14;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
 #rot .ph{font-size:64px;animation:rotph 2s ease-in-out infinite}
@@ -206,6 +207,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn{display:none}
 </div>
 <div id="modal"></div>
 <button id="mutebtn" title="Sound" aria-label="Sound">🔊</button>
+<div id="sndmenu"><button id="snd_m"></button><button id="snd_f"></button></div>
 <button id="fsbtn" title="Full screen" aria-label="Full screen">⛶</button>
 <div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower RPG plays in landscape.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
 
@@ -1335,7 +1337,7 @@ function fitBattle(){
 addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
 
 /* ---------------- MUSIC ---------------- */
-const MUS={a:{},muted:(()=>{try{return localStorage.getItem('towerMute')==='1'}catch(e){return false}})()};
+const MUS={a:{},muted:(()=>{try{return localStorage.getItem('towerMute')==='1'}catch(e){return false}})(),sfxOff:(()=>{try{return localStorage.getItem('towerSfxOff')==='1'}catch(e){return false}})()};   // muted = background music off
 // battle music: WebAudio so the loop (38s -> back to 27s) is gapless; the whole file is decoded during preload
 const BLOOP={start:27,end:38};
 function musicCtx(){if(!MUS.ctx){const C=window.AudioContext||window.webkitAudioContext;if(C){MUS.ctx=new C();MUS.gain=MUS.ctx.createGain();MUS.gain.gain.value=.7;MUS.gain.connect(MUS.ctx.destination)}}return MUS.ctx}
@@ -1366,7 +1368,7 @@ function sfxLoad(){
   return SFX.p;
 }
 function sfx(n){
-  try{if(MUS.muted)return;if(n==='swing')n='swing'+rnd(1,3);else if(n==='hammer')n='hammer'+rnd(1,5);const c=MUS.ctx,b=SFX.b[n];if(!c||!b)return;
+  try{if(MUS.sfxOff)return;if(n==='swing')n='swing'+rnd(1,3);else if(n==='hammer')n='hammer'+rnd(1,5);const c=MUS.ctx,b=SFX.b[n];if(!c||!b)return;
     if(c.state==='suspended')c.resume();
     const s=c.createBufferSource(),g=c.createGain();g.gain.value=SFX.vol[n]||.7;s.buffer=b;s.connect(g);g.connect(c.destination);s.start(0)}catch(e){}
 }
@@ -1388,9 +1390,11 @@ function lobbyOn(){
 function lobbyOff(){try{MUS.lob&&MUS.lob.pause()}catch(e){}}
 document.addEventListener('pointerdown',()=>{if(!B)lobbyOn()},{capture:true});   // browsers need a tap before sound can start
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
-function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();lobbyOff();Object.keys(MUS.a).forEach(musicStop)}else if(!B)lobbyOn();const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
+function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();lobbyOff();Object.keys(MUS.a).forEach(musicStop)}else if(!B)lobbyOn();soundUi()}
+function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
+function soundUi(){const b=$('#mutebtn');if(b)b.textContent=MUS.muted&&MUS.sfxOff?'🔇':'🔊';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.15';
+const VERSION='0.16';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1490,7 +1494,9 @@ try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))naviga
   async function goFs(){try{if(!isFs()){await (de.requestFullscreen||de.webkitRequestFullscreen).call(de)}}catch(e){}
     try{await screen.orientation.lock('landscape')}catch(e){}}
   async function leaveFs(){try{screen.orientation.unlock()}catch(e){}try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
-  $('#mutebtn').textContent=MUS.muted?'🔇':'🔊';$('#mutebtn').onclick=e=>{e.stopPropagation();setMute(!MUS.muted)};
+  soundUi();$('#mutebtn').onclick=e=>{e.stopPropagation();$('#sndmenu').classList.toggle('on')};
+  $('#snd_m').onclick=e=>{e.stopPropagation();setMute(!MUS.muted);sfx('click')};$('#snd_f').onclick=e=>{e.stopPropagation();setSfx(!MUS.sfxOff);sfx('click')};
+  document.addEventListener('click',e=>{if(!e.target.closest('#sndmenu,#mutebtn'))$('#sndmenu').classList.remove('on')},true);
   $('#fsbtn').onclick=e=>{e.stopPropagation();isFs()?leaveFs():goFs()};
   let tried=false;
   let tries=0;addEventListener('click',()=>{if(tries>=4||isFs()||!matchMedia('(pointer:coarse)').matches)return;tries++;goFs()},true);
