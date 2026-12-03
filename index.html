@@ -182,6 +182,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn{display:none}
  #battle #order .chip{min-width:0;padding:0 7px;font-size:11px;height:26px}
  #battle #foes{position:absolute;right:3%;bottom:calc(100% - var(--ff,190px));width:50%;margin:0}
 }
+.ico{height:1.5em;width:1.5em;vertical-align:-.4em;margin-right:4px}
 </style>
 </head>
 <body>
@@ -451,8 +452,8 @@ function renderHub(){try{preloadRig()}catch(e){}
    ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${Math.ceil((state.streak+1)/2)} RP & +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% on the next win · resets on rest or defeat</div>`:''}
    ${state.heroes.map(h=>heroCard(h,true)).join('')}
    <div class="mut sm" style="text-align:center;margin:-2px 0 6px">Tap a hero for their character sheet</div>
-   <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'🗼 Enter the Tower','fight',{},false,'primary')}</div>
-   <div class="row2">${btn('🛒 Train & Shop','shop')}${btn('🛏️ Rest (full heal)','rest')}</div>
+   <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'<img class="ico" src="img/tower_icon.png" alt=""> Enter the Tower','fight',{},false,'primary')}</div>
+   <div class="row2">${btn('<img class="ico" src="img/icon_shop.png" alt=""> Train & Shop','shop')}${btn('<img class="ico" src="img/icon_inn.png" alt=""> Rest (full heal)','rest')}</div>
    <div class="mut sm" style="text-align:center">${have}</div>
    <div class="foot">${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:8px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div>`;
 }
@@ -561,7 +562,7 @@ function renderShop(){
         <div class="mut sm" style="margin-top:4px">${ITEMS[fk+'_lo'].d} ${f.single?'':'<span class="mut">(Lo) · Mid ×2 · Hi ×3</span>'}</div></div>`;
     }).join('')+'<div class="mut sm">Items are shared by the whole party and don’t count toward level.</div>';
   }
-  $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big">🛒 Train & Shop</div></div>
+  $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big"><img class="ico" src="img/icon_shop.png" alt=""> Train & Shop</div></div>
    <div class="tabs">${heroTabs}</div>${heroCard(h)}<div style="text-align:right;margin:-2px 0 4px">${btn('✏️ Rename','rename',{},false,'ghost')}</div>
    <div class="tabs">${tabs}</div>${body}
    <div class="row">${btn('← Back to the Tower','hub')}</div>`;
@@ -671,7 +672,7 @@ function renderSheet(){
      <div style="margin-top:6px">❤️ ${h.hp}/${maxHp(h)}<br>🔷 ${h.mp}/${maxMp(h)}<br><span style="color:var(--gold)">${state.dev?'∞':h.rp} RP</span></div></div></div>
    <div class="statg">${stats}</div>
    <div class="tabs">${tabs}</div>${body}
-   <div class="row">${btn('🛒 Spend RP','sheetShop',{},false,'primary')}${btn('← Back','hub')}</div>`;
+   <div class="row">${btn('<img class="ico" src="img/icon_shop.png" alt=""> Spend RP','sheetShop',{},false,'primary')}${btn('← Back','hub')}</div>`;
 }
 
 /* ---------------- ACTIONS ---------------- */
@@ -1350,7 +1351,7 @@ function musicPlay(n,loop){
 }
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.7.2';
+const VERSION='0.8';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
