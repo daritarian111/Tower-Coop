@@ -68,7 +68,7 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 .unit.hero .spr img{display:block;margin:0 auto}
 .spr{font-size:36px;line-height:1.15}
 .nm{font-size:10px;color:#cfc6e0;white-space:nowrap}
-.tag{font-size:9px;color:var(--gold);min-height:11px;white-space:nowrap}
+.tag{font-size:9px;color:var(--gold);height:11px;line-height:11px;overflow:visible;white-space:nowrap}   /* fixed height: status emoji must not make a unit taller (it would lift the sprite) */
 .bar{height:5px;background:#000;border-radius:3px;overflow:hidden;margin-top:1px}
 .bar i{display:block;height:100%;background:var(--grn);width:100%;transition:width .3s}
 .foe .bar i{background:var(--red)}
@@ -1368,7 +1368,7 @@ function musicPlay(n,loop){
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.13.1';
+const VERSION='0.14';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1376,7 +1376,7 @@ async function startBattle(boss){
    if(!done){const l=document.createElement('div');l.id='ldg';l.textContent='Loading art…';l.style.cssText='position:fixed;inset:0;z-index:90;background:#0f0d14e0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px';document.body.appendChild(l);await Promise.race([pr,sleep(8000)]);l.remove()}}
   state.entered=true;
   const F=FLOORS[state.floor];
-  const fac=[1,.4,.6,.8,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
+  const fac=[1,.4,.6,1.25,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
   const cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
   const keys=boss?[F.boss]:Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]);
   const foes=keys.map(mkFoe);
@@ -1445,7 +1445,7 @@ async function endBattle(result){
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
     await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} RP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in RP, plus a small % bonus.</span></div>`);
     musicStop('victory');
-    state.heroes.filter(h=>h.hp>0).forEach(h=>{const a=maxHp(h),b=maxMp(h);h.hp=Math.min(a,h.hp+Math.ceil(a*.15));h.mp=Math.min(b,h.mp+Math.ceil(b*.15))});   // catch your breath: +15% HP/MP, applied on the Push Further screen
+    state.heroes.filter(h=>h.hp>0).forEach(h=>{const a=maxHp(h),b=maxMp(h);h.hp=Math.min(a,h.hp+Math.ceil(a*.05));h.mp=Math.min(b,h.mp+Math.ceil(b*.05))});   // catch your breath: +5% HP/MP, applied on the Push Further screen
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
     await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No RP earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
