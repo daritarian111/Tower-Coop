@@ -444,7 +444,7 @@ function renderHub(){try{preloadRig()}catch(e){}
   const ready=!down&&state.fights>=F.fights;
   const have=Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'No items';
   $('#hub').innerHTML=`
-   <div class="hdr"><div class="pix big">🗼 The Tower</div></div>
+   <div class="hdr"><div class="pix big">🗼 The Tower <span class="mut" style="font-size:11px;font-weight:400">v${VERSION}</span></div></div>
    <div class="nav">${btn('◀','floor',{d:-1},state.floor<=0)}<div><b>${F.name}</b><div class="mut sm">Theme: ${F.theme}${down?' · boss defeated ✔':''}</div></div>${btn('▶','floor',{d:1},state.floor>=state.maxFloor)}</div>
    <div class="prog">${down?'Free roam — the boss will not return':'●'.repeat(Math.min(state.fights,F.fights))+'○'.repeat(Math.max(0,F.fights-state.fights))+' 💀'}</div>
    ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% RP · resets on rest or defeat</div>`:''}
@@ -773,9 +773,13 @@ const rigHand=(bs,p)=>RIGHAND.has(p)||(/^t[234]/.test(bs)&&p==='releaseB');
 function rigKind(h){const w=wpn(h);if(w.rig)return w.rig;if(w.ranged)return'bow';if(/staff/.test(h.weapon))return'staff';if(w.light===false&&w.t==='blade')return'twoh';return'oneh'}
 function rigHtml(h){
   const pose=h._pose||'idle',S=RIG_S,kind=rigKind(h),bs=rigSet(h),set=Object.assign({},RIGSETS[kind],((RIGOV[bs]||{})[kind])||{}),dim=RIGDIM[bs],GT=RIGGS[bs],off=(RIGOFF[bs]||0);
-  let body,wn=null,ang=0,bk=false,carry=false;
+  let body,wn=null,ang=0,bk=false,carry=false,grk=null;
   if(pose==='down')body=pose;
-  else if(pose==='idle'||pose==='cast'||pose==='hurt'){body=pose==='idle'?'ready1':pose;carry=true}
+  else if(pose==='idle'){   // ready stance: weapon in hand
+    let e=set.idle;
+    if(PK[bs]&&PKF.indexOf(e[0])<0)e=['ready1',e[1],e[2],null,'ready1|sword'];   // packed robe sheets have no ready2/readyS body: hold it at the ready1 hand
+    body=e[0];wn=e[1];ang=e[2];grk=e[4]||null}
+  else if(pose==='cast'||pose==='hurt'){body=pose;carry=true}
   else if(!set[pose]){body='ready1';carry=true}
   else{const e=set[pose];body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back'}
   const art=wpn(h).art,gk=wn;
@@ -788,7 +792,7 @@ function rigHtml(h){
     o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]}deg);z-index:1">`;
   }
   if(wn){
-    const key=body+'|'+gk,g=GT[key],front=kind!=='bow'&&!bk;
+    const key=grk||(body+'|'+gk),g=GT[key],front=kind!=='bow'&&!bk;
     let wimg=wn;if(art&&wn==='bow_arrow')wimg=art; else if(art&&WBASE[art]===wn)wimg=art;
     const m=RIGW[wimg],ws=m.s*S;
     o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(g[0]-off)*S-m.gx*ws}px;top:${g[1]*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${ang}deg);z-index:${front?3:1}">`;
@@ -800,27 +804,38 @@ function rigHtml(h){
   return `<div class="rig" style="width:${(dim[0]-off)*S}px;height:${dim[1]*S}px">${o}</div>`;
 }
 const _pre={};
-function preloadRig(){["closed","open","tongue"].forEach(m=>{const i=new Image();i.src="img/kingfrog_"+m+".png"});
-  const poses=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down'];
-  const go=u=>{if(!_pre[u]){const i=new Image();i.src=u;_pre[u]=i}};
-  (state.heroes||[]).filter(hasRig).forEach(h=>{
-    const bs=rigSet(h);
-    if(PK[bs]){go(`img/${bs}.png`)}else poses.forEach(p=>{go(`img/${bs}/${p}.png`);if(rigHand(bs,p)&&p!=='ready1')go(`img/${bs}/${p}_hand.png`);if(RIGFG.has(p))go(`img/${bs}/${p}_fg.png`)});
-    const w=wpn(h),k=rigKind(h);
-    Object.values(RIGSETS[k]).forEach(e=>{let n=e[1];if(w.art&&(n==='bow_arrow'||WBASE[w.art]===n))n=w.art;go(`img/w/${n}.png`)});
-    if(k==='bow')go('img/w/arrow.png');
-  });
+function preloadAll(){
+  const ps=[],go=u=>{if(!_pre[u])_pre[u]=new Promise(r=>{const i=new Image();const to=setTimeout(r,7000);const fin=()=>{clearTimeout(to);r()};i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(fin)};i.onerror=fin;i.src=u;_pre[u+'#']=i});ps.push(_pre[u])};
+  try{
+    Object.values(FOES).forEach(f=>{if(f.frames)['closed','open','tongue'].forEach(m=>go(`img/${f.img}_${m}.png`));else if(f.img)go(`img/${f.img}.png`)});
+    Object.keys(IMGFAM).forEach(k=>go(`img/item_${k}.png`));
+    Object.values(BGS).forEach(l=>l.forEach(n=>go(`img/${n}.jpg`)));
+    Object.keys(RIGW).forEach(k=>go(`img/w/${k}.png`));go('img/w/arrow.png');
+    const poses=['ready1','ready2','readyS','readyB','drawB','wind1','hit1','wind2','hit2','windS','hitS','releaseB','cast','hurt','down'];
+    (state.heroes||[]).filter(hasRig).forEach(h=>{
+      const sets=new Set([rigSet(h)]);(h.ownA||[]).forEach(k=>sets.add(rigSet(Object.assign({},h,{armor:k}))));
+      sets.forEach(bs=>{
+        if(PK[bs]){go(`img/${bs}.png`);return}
+        poses.forEach(q=>{go(`img/${bs}/${q}.png`);if(RIGHAND.has(q)||q==='releaseB')go(`img/${bs}/${q}_hand.png`);if(RIGFG.has(q))go(`img/${bs}/${q}_fg.png`)});
+      });
+      go(`img/${toonImg(h)}.png`);
+    });
+  }catch(e){}
+  return Promise.all(ps);
 }
+function preloadRig(){preloadAll()}
 function setPose(h,name){h._pose=name;const e=h.el&&h.el.querySelector('.spr');if(e)e.innerHTML=rigHtml(h)}
 async function rigFire(h,t){
   setPose(h,'raise');await sleep(300);setPose(h,'nock');await sleep(380);setPose(h,'fire');
   const S=RIG_S,bs=rigSet(h),g=RIGGS[bs][(((RIGOV[bs]||{}).bow||{}).fire||['releaseB'])[0]+'|bow'],off=(RIGOFF[bs]||0),rig=h.el.querySelector('.rig'),m=RIGW.bow_arrow,ws=m.s*S;
-  const a=center(h.el),b=aim(t.el),dx=b.x-a.x,dy=b.y-a.y,deg=Math.atan2(dy,dx)*180/Math.PI;
   const hr=h.el.getBoundingClientRect(),SC=(hr.width/(h.el.offsetWidth||hr.width))||1;   // the party row is scaled, so convert screen px to local px
   const ar=document.createElement('img');ar.src='img/w/arrow.png';ar.className='rigarrow';
   const ox=m.gx*ws,oy=30*ws;
-  ar.style.cssText=`position:absolute;width:${378*ws}px;height:${60*ws}px;left:${(g[0]-off)*S-ox}px;top:${g[1]*S-oy}px;transform-origin:${ox}px ${oy}px;transform:rotate(${deg}deg);z-index:0`;
-  rig.appendChild(ar);await sleep(30);
+  ar.style.cssText=`position:absolute;width:${378*ws}px;height:${60*ws}px;left:${(g[0]-off)*S-ox}px;top:${g[1]*S-oy}px;transform-origin:${ox}px ${oy}px;z-index:0`;
+  rig.appendChild(ar);
+  const pv=document.createElement('i');pv.style.cssText=`position:absolute;left:${(g[0]-off)*S}px;top:${g[1]*S}px;width:0;height:0`;rig.appendChild(pv);
+  const f0=$('#field').getBoundingClientRect(),pr=pv.getBoundingClientRect(),a={x:pr.left-f0.left,y:pr.top-f0.top},b=aim(t.el),dx=b.x-a.x,dy=b.y-a.y,deg=Math.atan2(dy,dx)*180/Math.PI;pv.remove();
+  ar.style.transform=`rotate(${deg}deg)`;await sleep(30);
   const dist=Math.hypot(dx,dy)||1,kk=Math.max(.2,(dist-24)/dist);   // stop so the arrow tip lands on the target, not past it
   ar.style.transform=`translate(${dx*kk/SC}px,${dy*kk/SC}px) rotate(${deg}deg)`;await sleep(420);ar.remove();
 }
@@ -1311,9 +1326,13 @@ function musicPlay(n,loop){
 }
 function musicStop(n){try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m)Object.keys(MUS.a).forEach(musicStop);const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
+const VERSION='0.4';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
-async function startBattle(boss){preloadRig();state.entered=true;
+async function startBattle(boss){
+  {let done=false;const pr=preloadAll().then(()=>{done=true});await Promise.race([pr,sleep(60)]);
+   if(!done){const l=document.createElement('div');l.id='ldg';l.textContent='Loading art…';l.style.cssText='position:fixed;inset:0;z-index:90;background:#0f0d14e0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px';document.body.appendChild(l);await Promise.race([pr,sleep(8000)]);l.remove()}}
+  state.entered=true;
   const F=FLOORS[state.floor];
   const fac=[1,.4,.6,.8,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
   const cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
@@ -1395,7 +1414,7 @@ async function endBattle(result){
   B=null;save();show('hub');renderHub();
 }
 
-const _preF=[];Object.values(FOES).forEach(f=>{if(f.img){const i=new Image();i.src='img/'+f.img+'.png';_preF.push(i)}});
+const _preF=[];Object.values(FOES).forEach(f=>{if(f.img&&!f.frames){const i=new Image();i.src='img/'+f.img+'.png';_preF.push(i)}});
 if(_saved)renderHub();else openSetup();
 
 /* ---- fullscreen + landscape ---- */
