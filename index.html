@@ -377,7 +377,7 @@ const FLOORS=[
 /* ---------------- DERIVED STATS ---------------- */
 const maxHp=h=>(h.s.str+h.s.wil)*5+10;
 const apt=h=>h.s.int+h.s.wis;
-const maxMp=h=>apt(h)*3;
+const maxMp=h=>10+apt(h)*3;   // base 10 for everyone, plus stats
 const wpn=h=>WEAPONS[h.weapon], arm=h=>ARMORS[h.armor];
 const techSum=(h,line,stat)=>TECHLINES[line].tiers.slice(0,h.tech[line]).reduce((a,t)=>a+(t[stat]||0),0);
 const lvlStart=L=>L<=LEVEL_AT.length?LEVEL_AT[L-1]:LEVEL_AT[LEVEL_AT.length-1]+(L-LEVEL_AT.length)*LEVEL_STEP;   // RP spent needed to reach level L
@@ -1365,7 +1365,7 @@ function musicPlay(n,loop){
 }
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.9';
+const VERSION='0.10';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1433,6 +1433,7 @@ async function endBattle(result){
       if(Math.random()<h.luck*.04){const b=Math.ceil(g*.5);g+=b;note+=` 🍀 +${b} lucky`}
       h.rp+=g;return `${h.icon} ${h.name} (Lv ${L}): +${g} RP${note}`;
     });
+    const regen=state.heroes.filter(h=>h.hp>0).map(h=>{const a=maxHp(h),b=maxMp(h),h0=h.hp,m0=h.mp;h.hp=Math.min(a,h.hp+Math.ceil(a*.15));h.mp=Math.min(b,h.mp+Math.ceil(b*.15));return h.hp>h0||h.mp>m0?`${h.name} +${h.hp-h0} HP, +${h.mp-m0} MP`:null}).filter(Boolean);
     let msg='';
     if(B.boss){
       state.bossDown[state.floor]=true;
@@ -1440,7 +1441,7 @@ async function endBattle(result){
       else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p>'}
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
-    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} RP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in RP, plus a small % bonus.</span></div>`);
+    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div>${regen.length?`<div class="sm" style="margin-top:8px;color:#7fd99a">💚 Catch your breath (+15%): ${regen.join(' · ')}</div>`:''}<div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} RP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in RP, plus a small % bonus.</span></div>`);
     musicStop('victory');
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
