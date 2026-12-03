@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Tower RPG – Prototype</title>
+<link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f0d14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -444,7 +445,7 @@ function renderHub(){try{preloadRig()}catch(e){}
   const ready=!down&&state.fights>=F.fights;
   const have=Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'No items';
   $('#hub').innerHTML=`
-   <div class="hdr"><div class="pix big">🗼 The Tower <span class="mut" style="font-size:11px;font-weight:400">v${VERSION}</span></div></div>
+   <div class="hdr"><div class="pix big"><img src="img/tower_icon.png" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> The Tower <span class="mut" style="font-size:11px;font-weight:400">v${VERSION}</span></div></div>
    <div class="nav">${btn('◀','floor',{d:-1},state.floor<=0)}<div><b>${F.name}</b><div class="mut sm">Theme: ${F.theme}${down?' · boss defeated ✔':''}</div></div>${btn('▶','floor',{d:1},state.floor>=state.maxFloor)}</div>
    <div class="prog">${down?'Free roam — the boss will not return':'●'.repeat(Math.min(state.fights,F.fights))+'○'.repeat(Math.max(0,F.fights-state.fights))+' 💀'}</div>
    ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% RP · resets on rest or defeat</div>`:''}
@@ -504,7 +505,7 @@ function renderSetup(){
     return `<div class="ri2" style="display:block">${title}<div class="su">${left}${right}</div></div>`;
   };
   const canAdd=SU.slots.length<3&&SU.slots.every(x=>x.cls&&x.toon);
-  $('#setup').innerHTML=`<div class="hdr"><div class="pix big">🗼 Form Your Party</div><div class="mut sm">Pick and name your hero. Then add up to two companions, or climb alone.</div></div>
+  $('#setup').innerHTML=`<div class="hdr"><div class="pix big"><img src="img/tower_icon.png" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> Form Your Party</div><div class="mut sm">Pick and name your hero. Then add up to two companions, or climb alone.</div></div>
     ${SU.slots.map(slot).join('')}
     ${canAdd?`<div class="row">${btn('＋ Add a companion','suAdd')}</div>`:''}
     <div class="row">${btn(SU.slots.length>1?'⚔️ Start Climbing':'⚔️ Climb Solo','suStart',{},!(SU.slots[0].cls&&SU.slots[0].toon),'primary')}</div>
@@ -780,6 +781,7 @@ function rigHtml(h){
     if(PK[bs]&&PKF.indexOf(e[0])<0)e=['ready1',e[1],e[2],null,'ready1|sword'];   // packed robe sheets have no ready2/readyS body: hold it at the ready1 hand
     body=e[0];wn=e[1];ang=e[2];grk=e[4]||null}
   else if(pose==='cast'||pose==='hurt'){body=pose;carry=true}
+  else if(pose==='idleB'){body='ready1';carry=true}   // stance with the weapon on the back (victory dance)
   else if(!set[pose]){body='ready1';carry=true}
   else{const e=set[pose];body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back'}
   const art=wpn(h).art,gk=wn;
@@ -789,7 +791,7 @@ function rigHtml(h){
     const bn=set.idle[1],gr=GT['ready1|sword'],bd=BACKD[+bs[1]],rb=RIGBACK[bn];
     let wimg=bn;if(art&&WBASE[art]===bn)wimg=art;
     const m=RIGW[wimg],ws=m.s*S,px=gr[0]+bd[0]+rb[1],py=gr[1]+bd[1]+rb[2];
-    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]}deg);z-index:1">`;
+    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]}deg);z-index:3">`;
   }
   if(wn){
     const key=grk||(body+'|'+gk),g=GT[key],front=kind!=='bow'&&!bk;
@@ -1326,7 +1328,7 @@ function musicPlay(n,loop){
 }
 function musicStop(n){try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m)Object.keys(MUS.a).forEach(musicStop);const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.4';
+const VERSION='0.5';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1378,8 +1380,8 @@ async function endBattle(result){
   if(result==='win'){
     musicPlay('victory',false);
     {const dancers=B.heroes.filter(h=>h.hp>0&&hasRig(h)&&h.el);   // victory dance: stance <-> cast, every 0.5s for 3s
-     for(let k=0;k<6;k++){dancers.forEach(h=>setPose(h,k%2?'idle':'cast'));await sleep(500)}
-     dancers.forEach(h=>setPose(h,'idle'))}
+     for(let k=0;k<6;k++){dancers.forEach(h=>setPose(h,k%2?'idleB':'cast'));await sleep(500)}
+     dancers.forEach(h=>setPose(h,'idleB'))}
     let anyZero=false;
     const streakPct=(state.streak||0)*.5;
     const lines=state.heroes.map(h=>{
@@ -1418,6 +1420,7 @@ const _preF=[];Object.values(FOES).forEach(f=>{if(f.img&&!f.frames){const i=new 
 if(_saved)renderHub();else openSetup();
 
 /* ---- fullscreen + landscape ---- */
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
 (function(){
   const de=document.documentElement,isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
   async function goFs(){try{if(!isFs()){await (de.requestFullscreen||de.webkitRequestFullscreen).call(de)}}catch(e){}
