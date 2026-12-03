@@ -781,8 +781,8 @@ function rigHtml(h){
     let e=set.idle;
     if(PK[bs]&&PKF.indexOf(e[0])<0)e=['ready1',e[1],e[2],null,'ready1|sword'];   // packed robe sheets have no ready2/readyS body: hold it at the ready1 hand
     body=e[0];wn=e[1];ang=e[2];grk=e[4]||null}
-  else if(pose==='cast'||pose==='hurt'){body=pose;carry=true;if(pose==='cast'){cdx=CASTBACK[0];cda=CASTBACK[1]}}   // casting: the back-carried weapon sways right and turns clockwise
-  else if(pose==='idleB'){body='ready1';carry=true}   // stance with the weapon on the back (victory dance)
+  else if(pose==='cast'||pose==='hurt'){body=pose;carry=true}
+  else if(pose==='idleB'){body='ready1';carry=true;cdx=CASTBACK[0];cda=CASTBACK[1]}   // dance stance: the back-carried weapon sways right and turns clockwise (cast frame keeps it in place)   // stance with the weapon on the back (victory dance)
   else if(!set[pose]){body='ready1';carry=true}
   else{const e=set[pose];body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back'}
   const art=wpn(h).art,gk=wn;
@@ -1368,7 +1368,7 @@ function musicPlay(n,loop){
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.13';
+const VERSION='0.13.1';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
