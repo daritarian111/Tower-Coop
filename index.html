@@ -329,7 +329,7 @@ Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:TIERS).forEach(
   ITEMS[fk+'_'+tk]={fam:fk,m,n:pre+f.n,kind:f.kind,el:f.el,val:f.base*m,cost:f.price*pm,d:f.d(f.base*m,m)};
 }));
 const CLASSES={
-  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'short_sword',armor:'ratty_rags',spells:[],special:'power'},
+  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],special:'power'},
   lithe:{n:'Lithe',icon:'🏹',st:{agi:5,spd:4,str:2,wil:2,int:3,wis:2},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
   caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4},weapon:'flicker_staff',armor:'ratty_rags',spells:['ember','mend'],special:'burst'},
   slate:{n:'Thief',icon:'🗡️',st:{agi:5,spd:4,str:3,wil:2,int:2,wis:2},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide'],special:'steal',luck:1}
@@ -497,7 +497,7 @@ const TOONARM={robe:'robe',robe2:'robe2',leather:'leather',chain:'chain',scale:'
 const TOONSETS=[1,2,3,4];   // toons with a portrait per armor
 const toonImg=h=>TOONSETS.includes(h.toon)?'toon'+h.toon+'_'+(TOONARM[h.armor]||'base'):'toon'+h.toon;
 const portrait=(h,ht)=>h.toon?`<img src="img/${toonImg(h)}.png" style="height:${ht}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`:heroImg(h,ht);
-const STARTW=['short_sword','ratty_dirk','ratty_bow','flicker_staff','static_staff','chill_staff','breeze_staff'];
+const STARTW=['ratty_dirk','ratty_bow','flicker_staff','static_staff','chill_staff','breeze_staff'];
 function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._gp0=h.gold;h.gold=999999}else{h.gold=h._gp0||0;delete h._gp0}});x.dev=on}
 function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
 function renderSlots(){
@@ -1437,8 +1437,8 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.37';
-const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c']};
+const VERSION='0.38';
+const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
   {let done=false;const pr=preloadAll().then(()=>{done=true});await Promise.race([pr,sleep(60)]);
