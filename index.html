@@ -1322,13 +1322,13 @@ function musicPlay(n,loop){
   if(MUS.muted)return;
   try{
     let a=MUS.a[n];if(!a){const t=document.createElement('audio'),ogg=n==='battle'&&t.canPlayType('audio/ogg; codecs="vorbis"');a=MUS.a[n]=new Audio('audio/'+n+(ogg?'.ogg':'.mp3'));a.preload='auto'}
-    a.loop=!!loop;a.currentTime=0;a.volume=n==='battle'?.55:.8;
+    a.loop=!!loop;a.currentTime=0;a.volume=n==='battle'?.7:.8;
     const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});
   }catch(e){}
 }
 function musicStop(n){try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m)Object.keys(MUS.a).forEach(musicStop);const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.5';
+const VERSION='0.5.1';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
