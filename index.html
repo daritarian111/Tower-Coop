@@ -737,7 +737,7 @@ const A={
     save();renderShop();
   }
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=A[b.dataset.a];if(f)f(b.dataset)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;try{musicCtx();sfxLoad();sfx(b.dataset.a==='buy'&&/RP/.test(b.textContent)?'buy':'click')}catch(x){}const f=A[b.dataset.a];if(f)f(b.dataset)});
 
 /* ---------------- BATTLE: SETUP ---------------- */
 const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
@@ -824,7 +824,7 @@ function preloadAll(){
       go(`img/${toonImg(h)}.png`);
     });
   }catch(e){}
-  ps.push(musicLoad());
+  ps.push(musicLoad(),sfxLoad());
   return Promise.all(ps);
 }
 function preloadRig(){preloadAll()}
@@ -961,7 +961,7 @@ async function heroAttack(h,t,o={}){
   logLine(o.label?`${h.name} uses ${o.label} on ${t.name}${o.n?` (${o.i}/${o.n})`:''}.`:`${h.name} attacks ${t.name} with ${w.n}.`);
   const rig=hasRig(h);
   if(w.ranged){if(rig)await rigFire(h,t);else await fly(h.el,t.el,'➶')}
-  else{if(rig){setPose(h,'wind');await sleep(220)}if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit')}
+  else{if(rig){setPose(h,'wind');await sleep(220)}if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit');if(w.t==='blade')sfx('swing')}
   const line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
   const sure=!!h.hidden;h.hidden=false;
   const chance=clamp(92-dodgeOf(t)+h.luck+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)-(o.penalty||0),20,98);
@@ -1340,6 +1340,20 @@ function battlePlay(){
   battleStop();if(c.state==='suspended')c.resume();
   const s=c.createBufferSource();s.buffer=MUS.buf;s.loop=true;s.connect(MUS.gain);s.start(0);MUS.src=s;return true;
 }
+// sound effects (WebAudio, decoded during preload)
+const SFX={b:{},names:['click','buy','swing1','swing2','swing3'],vol:{click:.6,buy:.8,swing1:.7,swing2:.7,swing3:.7}};
+function sfxLoad(){
+  if(SFX.p)return SFX.p;
+  SFX.p=Promise.all(SFX.names.map(n=>new Promise(res=>{
+    try{const c=musicCtx();if(!c)return res();
+      fetch('audio/'+n+'.mp3?v='+VERSION).then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=c.decodeAudioData(ab,ok,no);if(q&&q.then)q.then(ok,no)})).then(b=>{SFX.b[n]=b;res()}).catch(res)}catch(e){res()}})));
+  return SFX.p;
+}
+function sfx(n){
+  try{if(MUS.muted)return;if(n==='swing')n='swing'+rnd(1,3);const c=MUS.ctx,b=SFX.b[n];if(!c||!b)return;
+    if(c.state==='suspended')c.resume();
+    const s=c.createBufferSource(),g=c.createGain();g.gain.value=SFX.vol[n]||.7;s.buffer=b;s.connect(g);g.connect(c.destination);s.start(0)}catch(e){}
+}
 function musicPlay(n,loop){
   if(MUS.muted)return;
   if(n==='battle'){if(battlePlay())return;if(!MUS.buf){musicLoad().then(()=>{if(B&&!MUS.muted&&!MUS.src)battlePlay()});return}}
@@ -1351,7 +1365,7 @@ function musicPlay(n,loop){
 }
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.8';
+const VERSION='0.9';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){

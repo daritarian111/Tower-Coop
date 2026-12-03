@@ -3,6 +3,9 @@
 ## Music / audio
 - **Battle Scene Music Score** (combat loop, 27s–38s section) — FunWithSound, Freesound sound #369251
 - **Victory Fanfare 8-bit Thunder 4** (victory tune) — SilverIllusionist, Freesound sound #843046
+- **Normal Click** (button click) — Breviceps, Freesound sound #448086
+- **UI Button Sound – Cancel/Back/Exit** (purchase) — NoMagician, Freesound sound #833628
+- **Sword Swing 1, 2, 3** (blade attacks) — NoMagician, Freesound sounds #840716, #840715, #840717
 
 Used as placeholders for a non-commercial prototype. Check each sound's license on Freesound before any commercial release.
 
