@@ -448,7 +448,7 @@ function renderHub(){try{preloadRig()}catch(e){}
    <div class="hdr"><div class="pix big"><img src="img/tower_icon.png" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> The Tower <span class="mut" style="font-size:11px;font-weight:400">v${VERSION}</span></div></div>
    <div class="nav">${btn('◀','floor',{d:-1},state.floor<=0)}<div><b>${F.name}</b><div class="mut sm">Theme: ${F.theme}${down?' · boss defeated ✔':''}</div></div>${btn('▶','floor',{d:1},state.floor>=state.maxFloor)}</div>
    <div class="prog">${down?'Free roam — the boss will not return':'●'.repeat(Math.min(state.fights,F.fights))+'○'.repeat(Math.max(0,F.fights-state.fights))+' 💀'}</div>
-   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% RP · resets on rest or defeat</div>`:''}
+   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${Math.ceil((state.streak+1)/2)} RP & +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% on the next win · resets on rest or defeat</div>`:''}
    ${state.heroes.map(h=>heroCard(h,true)).join('')}
    <div class="mut sm" style="text-align:center;margin:-2px 0 6px">Tap a hero for their character sheet</div>
    <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'🗼 Enter the Tower','fight',{},false,'primary')}</div>
@@ -1350,7 +1350,7 @@ function musicPlay(n,loop){
 }
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.6.1';
+const VERSION='0.7';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1405,7 +1405,7 @@ async function endBattle(result){
      for(let k=0;k<6;k++){dancers.forEach(h=>setPose(h,k%2?'idleB':'cast'));await sleep(500)}
      dancers.forEach(h=>setPose(h,'idleB'))}
     let anyZero=false;
-    const streakPct=(state.streak||0)*.5;
+    const streakPct=(state.streak||0)*.5,streakFlat=Math.ceil(((state.streak||0)+1)/2);   // flat bonus: half the win-streak count (this win included), rounded up
     const lines=state.heroes.map(h=>{
       const L=lvlOf(h);
       let g=0;B.foes.forEach(f=>{if(L-f.lvl<ZERO_RP_GAP)g+=f.rp});
@@ -1414,6 +1414,7 @@ async function endBattle(result){
       if(g<B.foes.reduce((a,f)=>a+f.rp,0))note=' <span class="mut">(some foes too weak)</span>';
       if(state.heroes.length===1){g=g*2+state.floor+1;note+=' ⚔️ solo bonus'}
       if(streakPct>0){h.frac=(h.frac||0)+g*streakPct/100;const b=Math.floor(h.frac);h.frac-=b;if(b>0){g+=b;note+=` 🔥 +${b} streak`}}
+      g+=streakFlat;note+=` 🔥 +${streakFlat} streak`;
       if(Math.random()<h.luck*.04){const b=Math.ceil(g*.5);g+=b;note+=` 🍀 +${b} lucky`}
       h.rp+=g;return `${h.icon} ${h.name} (Lv ${L}): +${g} RP${note}`;
     });
@@ -1424,7 +1425,7 @@ async function endBattle(result){
       else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p>'}
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
-    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · bonus next fight +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% RP${streakPct>0?` (this fight: +${streakPct}%)`:''}<br><span class="mut">Small bonuses build up and pay out as whole RP.</span></div>`);
+    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} RP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in RP, plus a small % bonus.</span></div>`);
     musicStop('victory');
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
