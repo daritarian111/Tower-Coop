@@ -6,6 +6,10 @@
 - **Normal Click** (button click) — Breviceps, Freesound sound #448086
 - **UI Button Sound – Cancel/Back/Exit** (purchase) — NoMagician, Freesound sound #833628
 - **Sword Swing 1, 2, 3** (blade attacks) — NoMagician, Freesound sounds #840716, #840715, #840717
+- **Footsteps Running Away Fading 2** (retreat) — Rudmer Rotteveel, Freesound sound #316922
+- **Arrow Impact 4** (arrow/staff hits) — LiamG_SFX, Freesound sound #322221
+- **Bow Owi** (arrow fired) — jarryd28, Freesound sound #655860
+- **Glass Bottle Striking, slowed** (hammer hits, pitched down) — pizzazif, Freesound sound #714716
 
 Used as placeholders for a non-commercial prototype. Check each sound's license on Freesound before any commercial release.
 

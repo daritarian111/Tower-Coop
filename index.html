@@ -830,7 +830,7 @@ function preloadAll(){
 function preloadRig(){preloadAll()}
 function setPose(h,name){h._pose=name;const e=h.el&&h.el.querySelector('.spr');if(e)e.innerHTML=rigHtml(h)}
 async function rigFire(h,t){
-  setPose(h,'raise');await sleep(300);setPose(h,'nock');await sleep(380);setPose(h,'fire');
+  setPose(h,'raise');await sleep(300);setPose(h,'nock');await sleep(380);setPose(h,'fire');sfx('bow');
   const S=RIG_S,bs=rigSet(h),g=RIGGS[bs][(((RIGOV[bs]||{}).bow||{}).fire||['releaseB'])[0]+'|bow'],off=(RIGOFF[bs]||0),rig=h.el.querySelector('.rig'),m=RIGW.bow_arrow,ws=m.s*S;
   const hr=h.el.getBoundingClientRect(),SC=(hr.width/(h.el.offsetWidth||hr.width))||1;   // the party row is scaled, so convert screen px to local px
   const ar=document.createElement('img');ar.src='img/w/arrow.png';ar.className='rigarrow';
@@ -960,7 +960,7 @@ async function heroAttack(h,t,o={}){
   const w=wpn(h);
   logLine(o.label?`${h.name} uses ${o.label} on ${t.name}${o.n?` (${o.i}/${o.n})`:''}.`:`${h.name} attacks ${t.name} with ${w.n}.`);
   const rig=hasRig(h);
-  if(w.ranged){if(rig)await rigFire(h,t);else await fly(h.el,t.el,'➶')}
+  if(w.ranged){if(rig)await rigFire(h,t);else{sfx('bow');await fly(h.el,t.el,'➶')}}
   else{if(rig){setPose(h,'wind');await sleep(220)}if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit');if(w.t==='blade')sfx('swing')}
   const line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
   const sure=!!h.hidden;h.hidden=false;
@@ -975,6 +975,7 @@ async function heroAttack(h,t,o={}){
     const m=elemMult(t,w.t);
     let dmg=dmgCalc(raw,t.def,m);
     if(w.el){const em=elemMult(t,w.el);const eb=em===0?0:Math.max(1,Math.round(w.elb*em));if(eb>0){dmg+=eb;fx(t.el,ICON[w.el])}}
+    if(w.ranged)sfx('arrowhit');else if(w.t==='blunt')sfx(/hammer/.test(w.art||'')?'hammer':'arrowhit');   // bow hit; hammers/maces thud; staves reuse the impact
     await hurt(t,dmg,{crit:crit&&dmg>0,el:w.t});
   }
   if(!w.ranged&&!(o.keep&&t.hp>0))await back(h.el);
@@ -1194,7 +1195,7 @@ async function heroTurn(h){
     const c=r;
     if(c==='flee'){
       const ch=fleeChance();logLine(`${h.name} calls for a retreat…`);await sleep(500);
-      if(Math.random()*100<ch){B.fled=true;logLine('The party escapes!');await sleep(500);return}
+      if(Math.random()*100<ch){B.fled=true;sfx('steps');logLine('The party escapes!');await sleep(500);return}
       B.fleeBonus=(B.fleeBonus||0)+10;logLine(`${h.name} can't get away!`);float(h.el,'Blocked','miss');await sleep(550);return;
     }
     if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');await sleep(450);return}
@@ -1341,7 +1342,7 @@ function battlePlay(){
   const s=c.createBufferSource();s.buffer=MUS.buf;s.loop=true;s.connect(MUS.gain);s.start(0);MUS.src=s;return true;
 }
 // sound effects (WebAudio, decoded during preload)
-const SFX={b:{},names:['click','buy','swing1','swing2','swing3'],vol:{click:.6,buy:.8,swing1:.7,swing2:.7,swing3:.7}};
+const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5'],vol:{click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
 function sfxLoad(){
   if(SFX.p)return SFX.p;
   SFX.p=Promise.all(SFX.names.map(n=>new Promise(res=>{
@@ -1350,7 +1351,7 @@ function sfxLoad(){
   return SFX.p;
 }
 function sfx(n){
-  try{if(MUS.muted)return;if(n==='swing')n='swing'+rnd(1,3);const c=MUS.ctx,b=SFX.b[n];if(!c||!b)return;
+  try{if(MUS.muted)return;if(n==='swing')n='swing'+rnd(1,3);else if(n==='hammer')n='hammer'+rnd(1,5);const c=MUS.ctx,b=SFX.b[n];if(!c||!b)return;
     if(c.state==='suspended')c.resume();
     const s=c.createBufferSource(),g=c.createGain();g.gain.value=SFX.vol[n]||.7;s.buffer=b;s.connect(g);g.connect(c.destination);s.start(0)}catch(e){}
 }
@@ -1365,7 +1366,7 @@ function musicPlay(n,loop){
 }
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.10';
+const VERSION='0.11';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1433,7 +1434,6 @@ async function endBattle(result){
       if(Math.random()<h.luck*.04){const b=Math.ceil(g*.5);g+=b;note+=` 🍀 +${b} lucky`}
       h.rp+=g;return `${h.icon} ${h.name} (Lv ${L}): +${g} RP${note}`;
     });
-    const regen=state.heroes.filter(h=>h.hp>0).map(h=>{const a=maxHp(h),b=maxMp(h),h0=h.hp,m0=h.mp;h.hp=Math.min(a,h.hp+Math.ceil(a*.15));h.mp=Math.min(b,h.mp+Math.ceil(b*.15));return h.hp>h0||h.mp>m0?`${h.name} +${h.hp-h0} HP, +${h.mp-m0} MP`:null}).filter(Boolean);
     let msg='';
     if(B.boss){
       state.bossDown[state.floor]=true;
@@ -1441,8 +1441,9 @@ async function endBattle(result){
       else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p>'}
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
-    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div>${regen.length?`<div class="sm" style="margin-top:8px;color:#7fd99a">💚 Catch your breath (+15%): ${regen.join(' · ')}</div>`:''}<div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} RP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in RP, plus a small % bonus.</span></div>`);
+    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} RP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in RP, plus a small % bonus.</span></div>`);
     musicStop('victory');
+    state.heroes.filter(h=>h.hp>0).forEach(h=>{const a=maxHp(h),b=maxMp(h);h.hp=Math.min(a,h.hp+Math.ceil(a*.15));h.mp=Math.min(b,h.mp+Math.ceil(b*.15))});   // catch your breath: +15% HP/MP, applied on the Push Further screen
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
     await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No RP earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
