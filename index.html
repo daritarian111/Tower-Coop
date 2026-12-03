@@ -234,7 +234,6 @@ const TONGUE_CHANCE=.6;   // King Frog: share of attacks that are tongue lashes
 const STATS=[['agi','Agility','Dodge · light weapons'],['spd','Speed','Turn order · Dodge'],['str','Strength','HP · heavy weapons · heavy armor'],['wil','Willpower','HP'],['int','Intelligence','Aptitude → MP & spell power'],['wis','Wisdom','Aptitude → MP · healing']];
 
 const WEAPONS={
-  ratty_sword:{n:'Rusty Sword',t:'blade',min:2,max:4,light:false,cost:0},
   ratty_dirk:{n:'Rusty Short Sword',t:'blade',min:1,max:3,light:true,cost:0},
   ratty_bow:{n:'Weak Bow',t:'pierce',min:1,max:3,light:true,ranged:true,cost:0},
   ratty_staff:{n:'Simple Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'simplestaff',legacy:1},
@@ -259,7 +258,6 @@ const WEAPONS={
 const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Str)'}${w.str?' · needs STR '+w.str:''}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`;
 const ARMORS={
   ratty_rags:{n:'Cloth Shirt',def:0,pen:0,str:0,cost:0},
-  ratty_chain:{n:'Ratty Chain Shirt',def:1,pen:0,str:0,cost:40},
   leather:{n:'Leather Vest',def:1,pen:0,str:0,cost:45},
   robe:{n:'Cloth Robe',def:0,pen:0,str:0,spb:1,intd:1,cost:90},
   robe2:{n:"Adept's Robe",def:1,pen:0,str:0,spb:2,intd:2,cost:300},
@@ -331,7 +329,7 @@ Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:TIERS).forEach(
   ITEMS[fk+'_'+tk]={fam:fk,m,n:pre+f.n,kind:f.kind,el:f.el,val:f.base*m,cost:f.price*pm,d:f.d(f.base*m,m)};
 }));
 const CLASSES={
-  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'ratty_sword',armor:'ratty_rags',spells:[],special:'power'},
+  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'short_sword',armor:'ratty_rags',spells:[],special:'power'},
   lithe:{n:'Lithe',icon:'🏹',st:{agi:5,spd:4,str:2,wil:2,int:3,wis:2},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
   caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4},weapon:'flicker_staff',armor:'ratty_rags',spells:['ember','mend'],special:'burst'},
   slate:{n:'Thief',icon:'🗡️',st:{agi:5,spd:4,str:3,wil:2,int:2,wis:2},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide'],special:'steal',luck:1}
@@ -409,7 +407,7 @@ const slotKey=n=>n===1?'towerRpgProto2':'towerRpgProto2_s'+n;
 function mkHero(key,i){
   const c=CLASSES[key];
   const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},luck:rnd(1,5)+(c.luck||0),gold:0,xp:0,
-    weapon:c.weapon,armor:c.armor,ownW:[c.weapon],ownA:[c.armor],spells:[...c.spells],skills:[...(c.skills||[])],specials:{[c.special]:1},tech:{sword:0,bow:0,magic:0,defense:0}};
+    weapon:c.weapon,armor:c.armor,ownW:[c.weapon],ownA:[c.armor],free:[c.weapon,c.armor],spells:[...c.spells],skills:[...(c.skills||[])],specials:{[c.special]:1},tech:{sword:0,bow:0,magic:0,defense:0}};
   h.lvSeen=1;h.hp=maxHp(h);h.mp=maxMp(h);return h;
 }
 function newState(heroes){
@@ -424,6 +422,9 @@ if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
 (st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
 if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
 (st.heroes||[]).forEach(h=>{if(!h.specials){const sp=CLASSES[h.cls]&&CLASSES[h.cls].special;h.specials=sp?{[sp]:1}:{}}});
+(st.heroes||[]).forEach(h=>{   // removed gear: Rusty Sword becomes a Short Sword, Ratty Chain Shirt is refunded
+  if(h.ownW)h.ownW=h.ownW.map(w=>w==='ratty_sword'?'short_sword':w).filter((w,i,a)=>a.indexOf(w)===i);if(h.weapon==='ratty_sword')h.weapon='short_sword';
+  if(h.ownA&&h.ownA.includes('ratty_chain')){h.ownA=h.ownA.filter(a=>a!=='ratty_chain');h.gold=(h.gold||0)+40}if(h.armor==='ratty_chain')h.armor='ratty_rags'});
 (st.heroes||[]).forEach(h=>{if(h.gold===undefined){h.gold=h.rp||0;h.xp=h.spent||0;delete h.rp}});   // old saves: RP balance becomes gold, RP spent becomes XP
 if(st.entered===undefined)st.entered=(st.maxFloor>0||st.fights>0||(st.heroes||[]).some(h=>h.gold>0||h.xp>0||h.gold>0));
 if(st.maxFloor===undefined){st.maxFloor=st.floor||0;st.bossDown={};for(let i=0;i<st.maxFloor;i++)st.bossDown[i]=true}
@@ -445,6 +446,8 @@ function modal(html,btns=['OK']){return new Promise(res=>{
   m.onclick=e=>{const b=e.target.closest('button[data-i]');if(!b)return;modalVal=(m.querySelector('input')||{}).value;m.classList.remove('on');m.innerHTML='';res(+b.dataset.i)};
 })}
 const btn=(label,act,data={},dis=false,cls='')=>`<button class="${cls}${dis&&act==='buy'?' poor':''}" data-a="${act}" ${Object.entries(data).map(([k,v])=>`data-${k}="${v}"`).join(' ')} ${dis?'disabled':''}>${label}</button>`;
+const sellVal=(h,k,cost)=>(h.free||[]).includes(k)?0:Math.floor((cost||0)/3);   // selling pays one third of the purchase price; starting gear is worth nothing
+const gearBtns=(h,t,k,cost)=>{const v=sellVal(h,k,cost);return `<span style="display:flex;gap:6px">${btn('Equip','buy',{t,k})}${v>0?btn('Sell','sell',{t,k},false,'ghost'):''}</span>`};
 const rowI=(t,d,b)=>`<div class="ri"><div><b>${t}</b><div class="mut sm">${d}</div></div>${b}</div>`;
 
 /* ---------------- HUB ---------------- */
@@ -490,11 +493,11 @@ const CLASS_DESC={
 };
 let SU=null;
 const TOONS=6;const TOONNAME={1:'Chad',2:'Mia',3:'Orianna',4:'Regnar',6:'Fernando'};
-const TOONARM={robe:'robe',robe2:'robe2',leather:'leather',ratty_chain:'chain',chain:'chain',scale:'scale',plate:'plate'};
+const TOONARM={robe:'robe',robe2:'robe2',leather:'leather',chain:'chain',scale:'scale',plate:'plate'};
 const TOONSETS=[1,2,3,4];   // toons with a portrait per armor
 const toonImg=h=>TOONSETS.includes(h.toon)?'toon'+h.toon+'_'+(TOONARM[h.armor]||'base'):'toon'+h.toon;
 const portrait=(h,ht)=>h.toon?`<img src="img/${toonImg(h)}.png" style="height:${ht}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`:heroImg(h,ht);
-const STARTW=['ratty_sword','ratty_dirk','ratty_bow','flicker_staff','static_staff','chill_staff','breeze_staff'];
+const STARTW=['short_sword','ratty_dirk','ratty_bow','flicker_staff','static_staff','chill_staff','breeze_staff'];
 function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._gp0=h.gold;h.gold=999999}else{h.gold=h._gp0||0;delete h._gp0}});x.dev=on}
 function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
 function renderSlots(){
@@ -556,16 +559,16 @@ function renderShop(){
       +rowI(`Luck ${h.luck}`,'Random at start. Crits, crit effects, bonus XP, turn-order ties.','');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
-      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${w.str}`,'x',{},true):own?btn('Equip','buy',{t:'weapon',k}):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
+      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
     const WCAT=[['Swords',k=>/sword/.test(k)],['Daggers',k=>/dagger|dirk/.test(k)],['Axes',k=>/axe/.test(k)],['Hammers & Maces',k=>/hammer|mace/.test(k)],['Bows',k=>WEAPONS[k].ranged],['Staves',k=>/staff/.test(k)]];
     const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));let left=wl.slice();
     const wgroups=WCAT.map(([n,f])=>{const g=left.filter(k=>f(k));left=left.filter(k=>!f(k));return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.sort((a,b)=>WEAPONS[a].cost-WEAPONS[b].cost).map(wrow).join(''):''}).join('')+(left.length?'<div class="mt" style="font-size:13px;opacity:.85">Other</div>'+left.map(wrow).join(''):'');
     body='<div class="mt">Weapons</div>'+wgroups+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
       const a=ARMORS[k],own=h.ownA.includes(k),eq=h.armor===k,weak=h.s.str<a.str;
       const d=`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs STR '+a.str:''}`;
-      return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${a.str}`,'x',{},true):own?btn('Equip','buy',{t:'armor',k}):btn(`${a.cost} GP`,'buy',{t:'armor',k},h.gold<a.cost));
+      return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${a.str}`,'x',{},true):own?gearBtns(h,'armor',k,a.cost):btn(`${a.cost} GP`,'buy',{t:'armor',k},h.gold<a.cost));
     }).join('')+'<div class="mt">Charms</div>'+Object.keys(CHARMS).map(k=>{const c=CHARMS[k],own=(h.ownC||[]).includes(k),eq=h.charm===k;
-      return rowI(c.n,`☠️ Resist poison ${c.res}%`,eq?btn('Equipped','x',{},true):own?btn('Equip','buy',{t:'charm',k}):btn(`${c.cost} GP`,'buy',{t:'charm',k},h.gold<c.cost));
+      return rowI(c.n,`☠️ Resist poison ${c.res}%`,eq?btn('Equipped','x',{},true):own?gearBtns(h,'charm',k,c.cost):btn(`${c.cost} GP`,'buy',{t:'charm',k},h.gold<c.cost));
     }).join('');
   }else if(tab==='tech'){
     body=Object.keys(TECHLINES).map(k=>{
@@ -735,7 +738,7 @@ const A={
   suRemove:d=>{SU.slots.splice(+d.i,1);renderSetup()},
   suStart:()=>{
     if(!SU.slots[0].cls||!SU.slots[0].toon)return;
-    const heroes=SU.slots.filter(x=>x.cls&&x.toon).map((sl,i)=>{const h=mkHero(sl.cls,i);h.name=cleanName(sl.name)||TOONNAME[sl.toon]||CLASSES[sl.cls].n;h.toon=sl.toon;if(sl.weapon){h.weapon=sl.weapon;h.ownW=[sl.weapon]}return h});
+    const heroes=SU.slots.filter(x=>x.cls&&x.toon).map((sl,i)=>{const h=mkHero(sl.cls,i);h.name=cleanName(sl.name)||TOONNAME[sl.toon]||CLASSES[sl.cls].n;h.toon=sl.toon;if(sl.weapon){h.free=[...(h.free||[]),sl.weapon];h.weapon=sl.weapon;h.ownW=[sl.weapon]}return h});
     state=newState(heroes);save();show('hub');renderHub();
   },
   rename:async()=>{
@@ -755,6 +758,12 @@ const A={
   sheetShop:()=>{state.shopHero=state.sheetHero||0;show('shop');renderShop()},
   tab:d=>{state.tab=d.t;renderShop()},
   x:()=>{},
+  sell:async d=>{
+    const h=state.heroes[state.shopHero],t=d.t,k=d.k,tbl=t==='weapon'?WEAPONS:t==='armor'?ARMORS:CHARMS,it=tbl[k],v=sellVal(h,k,it.cost);
+    const cur=t==='weapon'?h.weapon:t==='armor'?h.armor:h.charm;if(!it||v<=0||cur===k)return;
+    const r=await modal(`<p>Sell <b>${it.n}</b> for ${v} gold?</p>`,['Yes','No']);if(r!==0)return;
+    if(t==='weapon')h.ownW=h.ownW.filter(x=>x!==k);else if(t==='armor')h.ownA=h.ownA.filter(x=>x!==k);else h.ownC=(h.ownC||[]).filter(x=>x!==k);
+    h.gold=(h.gold||0)+v;sfx('buy');save();renderShop()},
   buy:d=>{
     const h=state.heroes[state.shopHero],t=d.t,k=d.k;
     const pay=(c,perm=true)=>{if(h.gold<c)return false;if(!state.dev)h.gold-=c;return true};
@@ -792,11 +801,11 @@ const RIGSETS={
   bow:{idle:['ready1','bow',0],raise:['releaseB','bow',-4],nock:['readyB','bow_arrow',-4],fire:['releaseB','bow',-4],wind:['releaseB','bow',-4],hit:['releaseB','bow',-4]}
 };
 const RIGHAND=new Set(['ready1','wind1','hit1','ready2','wind2','hit2','readyS','windS','hitS']),RIGFG=new Set(['readyS','hitS']);
-const ARMORSET={robe:'t1r',robe2:'t1r2',ratty_rags:'t1',leather:'t1l',ratty_chain:'t1c',chain:'t1c',scale:'t1s',plate:'t1p'};
+const ARMORSET={robe:'t1r',robe2:'t1r2',ratty_rags:'t1',leather:'t1l',chain:'t1c',scale:'t1s',plate:'t1p'};
 const hasRig=h=>h.toon>=1&&h.toon<=4;
-const ARMOR2={robe:'t2r',robe2:'t2r2',leather:'t2l',ratty_chain:'t2c',chain:'t2c',scale:'t2s',plate:'t2p'};
-const ARMOR3={robe:'t3r',robe2:'t3r2',leather:'t3l',ratty_chain:'t3c',chain:'t3c',scale:'t3s',plate:'t3p'};
-const ARMOR4={robe:'t4r',robe2:'t4r2',leather:'t4l',ratty_chain:'t4c',chain:'t4c',scale:'t4s',plate:'t4p'};
+const ARMOR2={robe:'t2r',robe2:'t2r2',leather:'t2l',chain:'t2c',scale:'t2s',plate:'t2p'};
+const ARMOR3={robe:'t3r',robe2:'t3r2',leather:'t3l',chain:'t3c',scale:'t3s',plate:'t3p'};
+const ARMOR4={robe:'t4r',robe2:'t4r2',leather:'t4l',chain:'t4c',scale:'t4s',plate:'t4p'};
 const rigSet=h=>h.toon===4?(ARMOR4[h.armor]||'t4'):h.toon===2?(ARMOR2[h.armor]||'t2'):h.toon===3?(ARMOR3[h.armor]||'t3'):(ARMORSET[h.armor]||'t1');
 const RIGOV={t2:{oneh:{wind:['releaseB','sword',-75,'back']},bow:{raise:['readyB','bow',-4],fire:['readyB','bow',-4],wind:['readyB','bow',-4],hit:['readyB','bow',-4]}}};
 ['t2r','t3r','t4r','t2r2','t3r2','t4r2','t2l','t2c','t2s','t2p','t3','t3l','t3c','t3s','t3p','t4','t4l','t4c','t4s','t4p'].forEach(k=>RIGOV[k]=RIGOV.t2);
@@ -1413,7 +1422,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.34';
+const VERSION='0.35';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
