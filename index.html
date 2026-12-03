@@ -1347,9 +1347,9 @@ async function endOfRound(){
 function fitBattle(){
   const bt=$('#battle'),f=$('#field');if(!f||!B)return;
   if(!matchMedia('(orientation:landscape) and (max-height:620px)').matches){bt.style.removeProperty('--hs');bt.style.removeProperty('--fs');return}
-  const H=f.clientHeight,avail=H-34-122-6,st=14,ff=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
+  const H=f.clientHeight,avail=H-34-122-6,st=14,ff=Math.round(H*.66),ff0=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
   // Sizes depend only on the screen height, never on how many heroes or foes are on it (sized as if for 3 heroes and a 4-foe row).
-  const hs=clamp((avail-2*st)/150,.45,1.05),fsz=clamp((ff-6)/184,.45,1.0);
+  const hs=clamp((avail-2*st)/150,.45,1.05),fsz=clamp((ff0-6)/184,.45,1.0);
   bt.style.setProperty('--hs',hs.toFixed(2));bt.style.setProperty('--fs',fsz.toFixed(2));
 }
 addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
@@ -1412,7 +1412,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.29';
+const VERSION='0.30';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1435,7 +1435,7 @@ async function startBattle(boss){
   heroes.forEach((h,i)=>{const e=mkEl(h);e.style.setProperty('--i',i);hc.appendChild(e)});const bi=foes.findIndex(f=>f.boss),les=foes.filter((f,i)=>i!==bi);
   const SL=bi>=0?{1:[[42,-20]],2:[[14,-10],[66,-10]],3:[[0,10],[38,-24],[72,10]],4:[[0,26],[22,-24],[52,-24],[76,26]]}:{1:[[40,34]],2:[[62,66],[14,4]],3:[[66,70],[38,35],[10,0]],4:[[8,70],[66,70],[8,0],[66,0]],5:[[8,72],[68,72],[38,36],[8,0],[68,0]]};
   foes.forEach((f,i)=>{const e=mkEl(f);e.style.setProperty('--i',i);let pos;
-    if(i===bi)pos=[26,40];else{const k=les.indexOf(f),sl=SL[les.length]||SL[4]||[];pos=sl[k]||[40,0]}
+    if(i===bi)pos=[26,40];else{const sl=(SL[les.length]||SL[4]||[]).slice().sort((a,b)=>b[1]-a[1]),ord=les.slice().sort((a,b)=>(/wisp/i.test(b.name||b.key||'')?1:0)-(/wisp/i.test(a.name||a.key||'')?1:0));pos=sl[ord.indexOf(f)]||[40,0]}   // flyers (wisps) take the rear-most slots
     e.style.setProperty('--x',pos[0]+'%');e.style.setProperty('--y',pos[1]+'px');e.style.zIndex=String(200-pos[1]);fc.appendChild(e)});
   hc.style.setProperty('--n',heroes.length);fc.style.setProperty('--n',foes.length);fitBattle();setTimeout(fitBattle,250);setTimeout(fitBattle,900);
   refresh();
