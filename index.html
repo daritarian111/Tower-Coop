@@ -346,16 +346,16 @@ const FOES={
   /* Floor 1 — Ooze & Water */
   slime_green:{name:'Green Slime',img:'slime_green',icon:'🟢',lvl:1,hp:20,min:3,max:5,def:0,spd:1,dodge:0,rp:1,weak:['fire'],resist:['blade','pierce','blunt']},
   slime_blue:{name:'Blue Slime',img:'slime_blue',icon:'🔵',lvl:1,hp:22,min:3,max:5,def:0,spd:2,dodge:0,rp:1,weak:['lightning','blunt'],resist:['ice']},
-  frog:{name:'Bog Frog',img:'frog',imgH:38,icon:'🐸',lvl:1,hp:16,min:2,max:5,def:0,spd:5,dodge:15,rp:1,weak:['lightning'],resist:[]},
+  frog:{name:'Bog Frog',img:'frog',imgH:57,icon:'🐸',lvl:1,hp:16,min:2,max:5,def:0,spd:5,dodge:15,rp:1,weak:['lightning'],resist:[]},
   slime_red:{name:'Red Slime',img:'slime_red',icon:'🔴',lvl:2,hp:24,min:4,max:6,def:0,spd:2,dodge:0,rp:2,weak:['ice','pierce'],resist:['fire']},
   slime_yellow:{name:'Yellow Slime',img:'slime_yellow',icon:'🟡',lvl:2,hp:24,min:4,max:6,def:0,spd:3,dodge:5,rp:2,weak:['blade'],resist:['lightning']},
-  crab:{name:'Drip Crab',img:'crab',imgH:44,icon:'🦀',lvl:3,hp:30,min:4,max:7,def:3,spd:2,dodge:0,rp:4,weak:['lightning','blunt'],resist:['blade','pierce']},
+  crab:{name:'Drip Crab',img:'crab',imgH:77,icon:'🦀',lvl:3,hp:30,min:4,max:7,def:3,spd:2,dodge:0,rp:4,weak:['lightning','blunt'],resist:['blade','pierce']},
   slime_purple:{name:'Purple Slime',img:'slime_purple',icon:'🟣',lvl:3,hp:30,min:5,max:8,def:0,spd:4,dodge:5,rp:4,weak:['pierce'],resist:[],immune:['fire','ice','lightning'],magic:true},
   kingfrog:{name:'King Frog',img:'kingfrog',frames:1,tongue:1,imgH:104,icon:'🐸',lvl:4,hp:80,min:7,max:11,def:1,spd:3,dodge:0,rp:40,weak:[],resist:[],boss:true,noSlam:true},
   kingslime:{name:'King Slime',icon:'🟢',lvl:4,hp:180,min:7,max:11,def:1,spd:2,dodge:0,rp:40,weak:[],resist:[],boss:true,shift:true},
   /* Floor 2 — Fire */
   imp:{name:'Fire Imp',img:'imp',imgH:46,icon:'😈',lvl:5,hp:28,min:5,max:8,def:0,spd:6,dodge:25,rp:4,weak:['ice'],resist:['fire']},
-  redcrab:{name:'Cinder Crab',img:'crab_red',imgH:46,icon:'🦀',lvl:6,hp:46,min:7,max:10,def:4,spd:2,dodge:0,rp:6,weak:['ice','blunt'],resist:['fire','blade','pierce']},
+  redcrab:{name:'Cinder Crab',img:'crab_red',imgH:80,icon:'🦀',lvl:6,hp:46,min:7,max:10,def:4,spd:2,dodge:0,rp:6,weak:['ice','blunt'],resist:['fire','blade','pierce']},
   beetle:{name:'Magma Beetle',img:'beetle',imgH:42,icon:'🪲',lvl:5,hp:44,min:6,max:9,def:4,spd:2,dodge:0,rp:4,weak:['ice','blunt'],resist:['fire','blade']},
   hound:{name:'Ember Hound',img:'hound',imgH:46,icon:'🐕',lvl:6,hp:38,min:7,max:10,def:1,spd:5,dodge:15,rp:5,weak:['ice'],resist:['fire']},
   flamewisp:{name:'Flame Wisp',img:'flamewisp',imgH:52,icon:'🔥',lvl:6,hp:22,min:6,max:10,def:0,spd:5,dodge:30,rp:6,weak:['ice','pierce'],resist:[],immune:['fire'],magic:true,spellEl:'fire'},
@@ -1412,16 +1412,17 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.31';
+const VERSION='0.32';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
   {let done=false;const pr=preloadAll().then(()=>{done=true});await Promise.race([pr,sleep(60)]);
    if(!done){const l=document.createElement('div');l.id='ldg';l.textContent='Loading art…';l.style.cssText='position:fixed;inset:0;z-index:90;background:#0f0d14e0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px';document.body.appendChild(l);await Promise.race([pr,sleep(8000)]);l.remove()}}
   state.entered=true;
-  const F=FLOORS[state.floor];
+  const F=FLOORS[state.floor],heroes0=state.heroes;
   const fac=[1,.4,.6,1.25,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
-  const cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
+  let cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
+  if(heroes0.length===1&&!boss&&state.fights>=F.fights-2)cnt=Math.max(cnt,2);   // solo: the last two fights before the boss send a second creature
   const keys=window.__keys||(boss?[F.boss]:Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
   const foes=keys.map(mkFoe);
   const heroes=state.heroes;
@@ -1493,7 +1494,7 @@ async function endBattle(result){
       else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p>'}
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
-    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:6px;color:var(--gold)">💰 Gold found: ${goldTotal} · +${goldEach} each</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} XP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in XP, plus a small % bonus.</span></div>`);
+    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:6px;color:var(--gold)">💰 ${state.heroes.length===1?(B.foes.length>1?'Creatures dropped':'Creature dropped')+' '+goldTotal+' gold.':'Gold found: '+goldTotal+' · +'+goldEach+' each'}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} XP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in XP, plus a small % bonus.</span></div>`);
     musicStop('victory');
     state.heroes.filter(h=>h.hp>0).forEach(h=>{const a=maxHp(h),b=maxMp(h);h.hp=Math.min(a,h.hp+Math.ceil(a*.05));h.mp=Math.min(b,h.mp+Math.ceil(b*.05))});   // catch your breath: +5% HP/MP, applied on the Push Further screen
   }else if(result==='flee'){
