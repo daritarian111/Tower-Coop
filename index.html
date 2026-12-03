@@ -447,7 +447,7 @@ function modal(html,btns=['OK']){return new Promise(res=>{
 })}
 const btn=(label,act,data={},dis=false,cls='')=>`<button class="${cls}${dis&&act==='buy'?' poor':''}" data-a="${act}" ${Object.entries(data).map(([k,v])=>`data-${k}="${v}"`).join(' ')} ${dis?'disabled':''}>${label}</button>`;
 const sellVal=(h,k,cost)=>(h.free||[]).includes(k)?0:Math.floor((cost||0)/3);   // selling pays one third of the purchase price; starting gear is worth nothing
-const gearBtns=(h,t,k,cost)=>{const v=sellVal(h,k,cost);return `<span style="display:flex;gap:6px">${btn('Equip','buy',{t,k})}${v>0?btn('Sell','sell',{t,k},false,'ghost'):''}</span>`};
+const gearBtns=(h,t,k,cost)=>{const v=sellVal(h,k,cost);return `<span style="display:flex;gap:6px">${btn('Equip','buy',{t,k})}${btn(v>0?'Sell':'Drop',v>0?'sell':'drop',{t,k},false,'ghost')}</span>`};
 const rowI=(t,d,b)=>`<div class="ri"><div><b>${t}</b><div class="mut sm">${d}</div></div>${b}</div>`;
 
 /* ---------------- HUB ---------------- */
@@ -764,6 +764,12 @@ const A={
     const r=await modal(`<p>Sell <b>${it.n}</b> for ${v} gold?</p>`,['Yes','No']);if(r!==0)return;
     if(t==='weapon')h.ownW=h.ownW.filter(x=>x!==k);else if(t==='armor')h.ownA=h.ownA.filter(x=>x!==k);else h.ownC=(h.ownC||[]).filter(x=>x!==k);
     h.gold=(h.gold||0)+v;sfx('buy');save();renderShop()},
+  drop:async d=>{
+    const h=state.heroes[state.shopHero],t=d.t,k=d.k,tbl=t==='weapon'?WEAPONS:t==='armor'?ARMORS:CHARMS,it=tbl[k];
+    const cur=t==='weapon'?h.weapon:t==='armor'?h.armor:h.charm;if(!it||cur===k)return;
+    const r=await modal(`<p>Would you like to discard <b>${it.n}</b>? It has no value.</p>`,['Yes','No']);if(r!==0)return;
+    if(t==='weapon')h.ownW=h.ownW.filter(x=>x!==k);else if(t==='armor')h.ownA=h.ownA.filter(x=>x!==k);else h.ownC=(h.ownC||[]).filter(x=>x!==k);
+    save();renderShop()},
   buy:d=>{
     const h=state.heroes[state.shopHero],t=d.t,k=d.k;
     const pay=(c,perm=true)=>{if(h.gold<c)return false;if(!state.dev)h.gold-=c;return true};
@@ -1422,7 +1428,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.35';
+const VERSION='0.36';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
