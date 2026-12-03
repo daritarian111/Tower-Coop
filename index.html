@@ -222,7 +222,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const ICON={dark:'🌑',fire:'🔥',lightning:'⚡',ice:'❄️',blade:'🗡️',pierce:'🏹',blunt:'🔨',poison:'☠️',wind:'💨'};
 
 /* ---------------- TUNING ---------------- */
-const LEVEL_AT=[0,100,300,650,1000],LEVEL_STEP=500;   // total RP spent on permanent purchases needed for levels 1-5; each level after 5 needs LEVEL_STEP more
+const LEVEL_AT=[0,100,300,650,1000],LEVEL_STEP=500;   // total XP needed for levels 1-5; each level after 5 needs LEVEL_STEP more
 const FOE_HP_MULT=1.25;   // foe HP boost (weapon damage now uses full Agility/Strength)
 const ZERO_RP_GAP=3;       // heroes this many levels above a foe earn no RP from it
 const POISON_TURNS=4;
@@ -388,8 +388,10 @@ const apt=h=>h.s.int+h.s.wis;
 const maxMp=h=>10+apt(h)*3+3*(lvlOf(h)-1);   // base 10 for everyone, plus stats
 const wpn=h=>WEAPONS[h.weapon], arm=h=>ARMORS[h.armor];
 const techSum=(h,line,stat)=>TECHLINES[line].tiers.slice(0,h.tech[line]).reduce((a,t)=>a+(t[stat]||0),0);
-const lvlStart=L=>L<=LEVEL_AT.length?LEVEL_AT[L-1]:LEVEL_AT[LEVEL_AT.length-1]+(L-LEVEL_AT.length)*LEVEL_STEP;   // RP spent needed to reach level L
-const lvlOf=h=>{let L=1;const sp=h.spent||0;while(sp>=lvlStart(L+1))L++;return L};
+// Gold dropped by one creature of level L: 2-3, 4-6, 7-9 for levels 1-3, then each level adds (2 x level - 2) to both ends, plus 5 more on the top end.
+const goldRange=L=>{const MN=[2,4,7],MX=[3,6,9];if(L<=3)return MN[Math.max(1,L)-1]?[MN[Math.max(1,L)-1],MX[Math.max(1,L)-1]]:[2,3];let a=7,b=9;for(let l=4;l<=L;l++){a+=2*l-2;b+=2*l-2+5}return[a,b]};
+const lvlStart=L=>L<=LEVEL_AT.length?LEVEL_AT[L-1]:LEVEL_AT[LEVEL_AT.length-1]+(L-LEVEL_AT.length)*LEVEL_STEP;   // XP needed to reach level L
+const lvlOf=h=>{let L=1;const sp=h.xp||0;while(sp>=lvlStart(L+1))L++;return L};
 const defOf=h=>arm(h).def+techSum(h,'defense','dr');
 const spdOf=h=>Math.max(0,h.s.spd-arm(h).pen+(arm(h).spb||0));
 const dodgeOf=u=>u.isHero?clamp((u.s.agi+spdOf(u))*3+(arm(u).intd||0)*u.s.int+techSum(u,'defense','dodge'),0,75):u.dodge;
@@ -405,7 +407,7 @@ let SLOT=1;try{SLOT=Math.min(3,Math.max(1,+localStorage.getItem('towerRpgSlot')|
 const slotKey=n=>n===1?'towerRpgProto2':'towerRpgProto2_s'+n;
 function mkHero(key,i){
   const c=CLASSES[key];
-  const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},luck:rnd(1,5)+(c.luck||0),rp:0,spent:0,
+  const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},luck:rnd(1,5)+(c.luck||0),gold:0,xp:0,
     weapon:c.weapon,armor:c.armor,ownW:[c.weapon],ownA:[c.armor],spells:[...c.spells],skills:[...(c.skills||[])],specials:{[c.special]:1},tech:{sword:0,bow:0,magic:0,defense:0}};
   h.lvSeen=1;h.hp=maxHp(h);h.mp=maxMp(h);return h;
 }
@@ -421,9 +423,10 @@ if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
 (st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
 if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
 (st.heroes||[]).forEach(h=>{if(!h.specials){const sp=CLASSES[h.cls]&&CLASSES[h.cls].special;h.specials=sp?{[sp]:1}:{}}});
-if(st.entered===undefined)st.entered=(st.maxFloor>0||st.fights>0||(st.heroes||[]).some(h=>h.rp>0||h.spent>0));
+(st.heroes||[]).forEach(h=>{if(h.gold===undefined){h.gold=h.rp||0;h.xp=h.spent||0;delete h.rp}});   // old saves: RP balance becomes gold, RP spent becomes XP
+if(st.entered===undefined)st.entered=(st.maxFloor>0||st.fights>0||(st.heroes||[]).some(h=>h.gold>0||h.xp>0||h.gold>0));
 if(st.maxFloor===undefined){st.maxFloor=st.floor||0;st.bossDown={};for(let i=0;i<st.maxFloor;i++)st.bossDown[i]=true}
-if(st.dev)st.heroes.forEach(h=>{if(h.rp<999999)h.rp=999999});
+if(st.dev)st.heroes.forEach(h=>{if(h.gold<999999)h.gold=999999});
   return st;
 }
 let state=bootState();
@@ -445,8 +448,8 @@ const rowI=(t,d,b)=>`<div class="ri"><div><b>${t}</b><div class="mut sm">${d}</d
 
 /* ---------------- HUB ---------------- */
 function heroCard(h,tap){
-  const s=h.s,L0=lvlOf(h),into=(h.spent||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
-  return `<div class="hc${tap?' tapc':''}"${tap?` data-a="sheet" data-i="${state.heroes.indexOf(h)}"`:''}><div class="hi">${portrait(h,64)}</div><div class="hb"><b>${h.name}</b><span class="lv">Lv ${L0} <span class="mut">(${into}/${need} to next)</span></span><span class="rp">${state.dev?'∞':h.rp} RP</span>
+  const s=h.s,L0=lvlOf(h),into=(h.xp||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
+  return `<div class="hc${tap?' tapc':''}"${tap?` data-a="sheet" data-i="${state.heroes.indexOf(h)}"`:''}><div class="hi">${portrait(h,64)}</div><div class="hb"><b>${h.name}</b><span class="lv">Lv ${L0} <span class="mut">(${into}/${need} to next)</span></span><span class="rp">${state.dev?'∞':h.gold} GP</span>
   <div class="mut sm">HP ${h.hp}/${maxHp(h)} · MP ${h.mp}/${maxMp(h)} · Dodge ${dodgeOf(h)}% · Apt ${apt(h)} · Def ${defOf(h)}</div>
   <div class="sm">AGI ${s.agi} · SPD ${s.spd} · STR ${s.str} · WIL ${s.wil} · INT ${s.int} · WIS ${s.wis} · LCK ${h.luck}</div>
   <div class="mut sm">${wpn(h).n} · ${arm(h).n}</div></div></div>`;
@@ -467,7 +470,7 @@ function renderHub(){try{preloadRig()}catch(e){}
    <div class="hdr"><div class="pix big"><img src="img/tower_icon.png" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> The Tower <span class="mut" style="font-size:11px;font-weight:400">v${VERSION}</span></div></div>
    <div class="nav">${btn('◀','floor',{d:-1},state.floor<=0)}<div><b>${F.name}</b><div class="mut sm">Theme: ${F.theme}${down?' · boss defeated ✔':''}</div></div>${btn('▶','floor',{d:1},state.floor>=state.maxFloor)}</div>
    <div class="prog">${down?'Free roam — the boss will not return':'●'.repeat(Math.min(state.fights,F.fights))+'○'.repeat(Math.max(0,F.fights-state.fights))+' 💀'}</div>
-   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${Math.ceil((state.streak+1)/2)} RP & +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% on the next win · resets on rest or defeat</div>`:''}
+   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${Math.ceil((state.streak+1)/2)} XP & +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% on the next win · resets on rest or defeat</div>`:''}
    ${state.heroes.map(h=>heroCard(h,true)).join('')}
    <div class="mut sm" style="text-align:center;margin:-2px 0 6px">Tap a hero for their character sheet</div>
    <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'<img class="ico" src="img/tower_icon.png" alt=""> Enter the Tower','fight',{},false,'primary')}</div>
@@ -491,7 +494,7 @@ const TOONSETS=[1,2,3,4];   // toons with a portrait per armor
 const toonImg=h=>TOONSETS.includes(h.toon)?'toon'+h.toon+'_'+(TOONARM[h.armor]||'base'):'toon'+h.toon;
 const portrait=(h,ht)=>h.toon?`<img src="img/${toonImg(h)}.png" style="height:${ht}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`:heroImg(h,ht);
 const STARTW=['ratty_sword','ratty_dirk','ratty_bow','flicker_staff','static_staff','chill_staff','breeze_staff'];
-function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._rp0=h.rp;h.rp=999999}else{h.rp=h._rp0||0;delete h._rp0}});x.dev=on}
+function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._gp0=h.gold;h.gold=999999}else{h.gold=h._gp0||0;delete h._gp0}});x.dev=on}
 function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
 function renderSlots(){
   $('#slots').innerHTML=`<div style="margin:2px 0">${btn('← Menu','menu',{},false,'ghost')}</div><h2 style="text-align:center;margin:6px 0">Games</h2><div class="mut sm" style="text-align:center;margin-bottom:8px">Three separate saves.</div>`+[1,2,3].map(n=>{
@@ -548,44 +551,44 @@ function renderShop(){
     .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
   let body='';
   if(tab==='stats'){
-    body=STATS.map(([k,n,d])=>{const c=statCost(h,k);return rowI(`${n} ${h.s[k]}`,d,btn(`→ ${h.s[k]+1} · ${c} RP`,'buy',{t:'stat',k},h.rp<c))}).join('')
-      +rowI(`Luck ${h.luck}`,'Random at start. Crits, crit effects, bonus RP, turn-order ties.','');
+    body=STATS.map(([k,n,d])=>{const c=statCost(h,k);return rowI(`${n} ${h.s[k]}`,d,btn(`→ ${h.s[k]+1} · ${c} GP`,'buy',{t:'stat',k},h.gold<c))}).join('')
+      +rowI(`Luck ${h.luck}`,'Random at start. Crits, crit effects, bonus XP, turn-order ties.','');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
-      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${w.str}`,'x',{},true):own?btn('Equip','buy',{t:'weapon',k}):btn(`${w.cost} RP`,'buy',{t:'weapon',k},h.rp<w.cost))};
+      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${w.str}`,'x',{},true):own?btn('Equip','buy',{t:'weapon',k}):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
     const WCAT=[['Swords',k=>/sword/.test(k)],['Daggers',k=>/dagger|dirk/.test(k)],['Axes',k=>/axe/.test(k)],['Hammers & Maces',k=>/hammer|mace/.test(k)],['Bows',k=>WEAPONS[k].ranged],['Staves',k=>/staff/.test(k)]];
     const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));let left=wl.slice();
     const wgroups=WCAT.map(([n,f])=>{const g=left.filter(k=>f(k));left=left.filter(k=>!f(k));return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.sort((a,b)=>WEAPONS[a].cost-WEAPONS[b].cost).map(wrow).join(''):''}).join('')+(left.length?'<div class="mt" style="font-size:13px;opacity:.85">Other</div>'+left.map(wrow).join(''):'');
     body='<div class="mt">Weapons</div>'+wgroups+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
       const a=ARMORS[k],own=h.ownA.includes(k),eq=h.armor===k,weak=h.s.str<a.str;
       const d=`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs STR '+a.str:''}`;
-      return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${a.str}`,'x',{},true):own?btn('Equip','buy',{t:'armor',k}):btn(`${a.cost} RP`,'buy',{t:'armor',k},h.rp<a.cost));
+      return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${a.str}`,'x',{},true):own?btn('Equip','buy',{t:'armor',k}):btn(`${a.cost} GP`,'buy',{t:'armor',k},h.gold<a.cost));
     }).join('')+'<div class="mt">Charms</div>'+Object.keys(CHARMS).map(k=>{const c=CHARMS[k],own=(h.ownC||[]).includes(k),eq=h.charm===k;
-      return rowI(c.n,`☠️ Resist poison ${c.res}%`,eq?btn('Equipped','x',{},true):own?btn('Equip','buy',{t:'charm',k}):btn(`${c.cost} RP`,'buy',{t:'charm',k},h.rp<c.cost));
+      return rowI(c.n,`☠️ Resist poison ${c.res}%`,eq?btn('Equipped','x',{},true):own?btn('Equip','buy',{t:'charm',k}):btn(`${c.cost} GP`,'buy',{t:'charm',k},h.gold<c.cost));
     }).join('');
   }else if(tab==='tech'){
     body=Object.keys(TECHLINES).map(k=>{
       const L=TECHLINES[k],lv=h.tech[k],next=L.tiers[lv];
-      const rows=L.tiers.map((t,i)=>`<div class="sm ${i<lv?'':'mut'}">${i<lv?'✔':'○'} Tier ${i+1} · ${t.cost} RP — ${tierDesc(t)}</div>`).join('');
-      return `<div class="ri2"><b>${L.n}</b> <span class="mut sm">${L.d}</span>${rows}${next?btn(`Learn Tier ${lv+1} · ${next.cost} RP`,'buy',{t:'tech',k},h.rp<next.cost):'<div class="mut sm">Mastered</div>'}</div>`;
+      const rows=L.tiers.map((t,i)=>`<div class="sm ${i<lv?'':'mut'}">${i<lv?'✔':'○'} Tier ${i+1} · ${t.cost} GP — ${tierDesc(t)}</div>`).join('');
+      return `<div class="ri2"><b>${L.n}</b> <span class="mut sm">${L.d}</span>${rows}${next?btn(`Learn Tier ${lv+1} · ${next.cost} GP`,'buy',{t:'tech',k},h.gold<next.cost):'<div class="mut sm">Mastered</div>'}</div>`;
     }).join('');
   }else if(tab==='special'){
     body=Object.keys(SPECIALS).map(k=>{const sp=SPECIALS[k],t=h.specials[k]||0;
-      const rows=[1,2,3,4].map(i=>`<div class="sm ${i<=t?'':'mut'}">${i<=t?'✔':'○'} Tier ${i}${i===1?' (learn)':''} · ${sp.cls===h.cls&&i===1?'starter':SPEC_COST[i-1]+' RP'} — ${tierText(k,i)}</div>`).join('');
-      return `<div class="ri2"><b>${specName(k,Math.max(1,t))}</b> <span class="mut sm">${specMpTxt(h,k)} · ${sp.d}</span>${rows}${t<4?btn(`${t?'Learn Tier '+(t+1):'Learn'} · ${SPEC_COST[t]} RP`,'buy',{t:'spec',k},h.rp<SPEC_COST[t]):'<div class="mut sm">Mastered</div>'}</div>`;
+      const rows=[1,2,3,4].map(i=>`<div class="sm ${i<=t?'':'mut'}">${i<=t?'✔':'○'} Tier ${i}${i===1?' (learn)':''} · ${sp.cls===h.cls&&i===1?'starter':SPEC_COST[i-1]+' GP'} — ${tierText(k,i)}</div>`).join('');
+      return `<div class="ri2"><b>${specName(k,Math.max(1,t))}</b> <span class="mut sm">${specMpTxt(h,k)} · ${sp.d}</span>${rows}${t<4?btn(`${t?'Learn Tier '+(t+1):'Learn'} · ${SPEC_COST[t]} GP`,'buy',{t:'spec',k},h.gold<SPEC_COST[t]):'<div class="mut sm">Mastered</div>'}</div>`;
     }).join('');
   }else if(tab==='skills'){
     body=Object.keys(SKILLS).map(k=>{const s=SKILLS[k],own=h.skills.includes(k);
-      return rowI(s.n+` <span class="mut sm">${s.mp} MP</span>`,s.d,own?btn('Learned','x',{},true):btn(`${s.cost} RP`,'buy',{t:'skill',k},h.rp<s.cost))}).join('');
+      return rowI(s.n+` <span class="mut sm">${s.mp} MP</span>`,s.d,own?btn('Learned','x',{},true):btn(`${s.cost} GP`,'buy',{t:'skill',k},h.gold<s.cost))}).join('');
   }else if(tab==='magic'){
     body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+Object.keys(SPELLS).map(k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
       const d=(s.cantrip?'Cantrip · free to cast':s.mp+' MP')+' · '+spellTag(s)+(s.minApt?` · needs Apt ${s.minApt}`:'');
-      return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} RP`,'buy',{t:'spell',k},h.rp<s.cost))}).join('');
+      return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} GP`,'buy',{t:'spell',k},h.gold<s.cost))}).join('');
   }else{
     body=Object.keys(FAMS).map(fk=>{
       const f=FAMS[fk];
       return `<div class="ri2"><b>${iimg(fk,34)} ${f.n}</b><div class="g3">${(f.single?[['lo','']]:TIERS).map(([tk,pre])=>{const k=fk+'_'+tk,it=ITEMS[k];
-        return btn(`${pre}<br>${it.cost} RP<br><span class="mut">have ${state.items[k]}</span>`,'buy',{t:'item',k},h.rp<it.cost)}).join('')}</div>
+        return btn(`${pre}<br>${it.cost} GP<br><span class="mut">have ${state.items[k]}</span>`,'buy',{t:'item',k},h.gold<it.cost)}).join('')}</div>
         <div class="mut sm" style="margin-top:4px">${ITEMS[fk+'_lo'].d} ${f.single?'':'<span class="mut">(Lo) · Mid ×2 · Hi ×3</span>'}</div></div>`;
     }).join('')+'<div class="mut sm">Items are shared by the whole party and don’t count toward level.</div>';
   }
@@ -663,7 +666,7 @@ function infoHtml(h,t,k){
 const rowT=(t,k,title,d,b)=>`<div class="ri tapc" data-a="info" data-t="${t}" data-k="${k}"><div><b>${title}</b> <span class="mut sm">ⓘ</span><div class="mut sm">${d}</div></div>${b}</div>`;
 function renderSheet(){
   const h=state.heroes[state.sheetHero]||state.heroes[0],tab=state.sheetTab||'equip',s=h.s;
-  const L0=lvlOf(h),into=(h.spent||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
+  const L0=lvlOf(h),into=(h.xp||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
   const heroTabs=state.heroes.map((x,i)=>`<button class="${x===h?'sel':''}" data-a="sheet" data-i="${i}">${x.icon}</button>`).join('');
   const tabs=[['equip','Equipment'],['skills','Skills'],['specials','Special Attacks'],['spells','Spells'],['techs','Advanced Training']]
     .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="sheetTab" data-t="${k}">${n}</button>`).join('');
@@ -696,10 +699,10 @@ function renderSheet(){
    <div class="tabs">${heroTabs}</div>
    <div class="sheethead"><div>${portrait(h,160)}</div><div style="flex:1;min-width:0">
      <div class="big2">${esc(h.name)}</div><div class="mut sm">${CLASSES[h.cls].n} · Lv ${L0} (${into}/${need} to next)</div>
-     <div style="margin-top:6px">❤️ ${h.hp}/${maxHp(h)}<br>🔷 ${h.mp}/${maxMp(h)}<br><span style="color:var(--gold)">${state.dev?'∞':h.rp} RP</span></div></div></div>
+     <div style="margin-top:6px">❤️ ${h.hp}/${maxHp(h)}<br>🔷 ${h.mp}/${maxMp(h)}<br><span style="color:var(--gold)">${state.dev?'∞':h.gold} GP</span></div></div></div>
    <div class="statg">${stats}</div>
    <div class="tabs">${tabs}</div>${body}
-   <div class="row">${btn('<img class="ico" src="img/icon_shop.png" alt=""> Spend RP','sheetShop',{},false,'primary')}${btn('← Back','hub')}</div>`;
+   <div class="row">${btn('<img class="ico" src="img/icon_shop.png" alt=""> Spend Gold','sheetShop',{},false,'primary')}${btn('← Back','hub')}</div>`;
 }
 
 /* ---------------- ACTIONS ---------------- */
@@ -753,7 +756,7 @@ const A={
   x:()=>{},
   buy:d=>{
     const h=state.heroes[state.shopHero],t=d.t,k=d.k;
-    const pay=(c,perm=true)=>{if(h.rp<c)return false;if(!state.dev)h.rp-=c;if(perm)h.spent=(h.spent||0)+c;return true};
+    const pay=(c,perm=true)=>{if(h.gold<c)return false;if(!state.dev)h.gold-=c;return true};
     if(t==='stat'){if(!pay(statCost(h,k)))return;const a=maxHp(h),b=maxMp(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b}
     else if(t==='weapon'){if(h.s.str<(WEAPONS[k].str||0))return;if(!h.ownW.includes(k)){if(!pay(WEAPONS[k].cost))return;h.ownW.push(k)}h.weapon=k}
     else if(t==='armor'){const a=ARMORS[k];if(h.s.str<a.str)return;if(!h.ownA.includes(k)){if(!pay(a.cost))return;h.ownA.push(k)}h.armor=k}
@@ -766,7 +769,7 @@ const A={
     save();renderShop();
   }
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;try{musicCtx();sfxLoad();sfx(b.dataset.a==='buy'&&/RP/.test(b.textContent)?'buy':'click')}catch(x){}const f=A[b.dataset.a];if(f)f(b.dataset)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;try{musicCtx();sfxLoad();sfx(b.dataset.a==='buy'&&/GP/.test(b.textContent)?'buy':'click')}catch(x){}const f=A[b.dataset.a];if(f)f(b.dataset)});
 
 /* ---------------- BATTLE: SETUP ---------------- */
 const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
@@ -945,7 +948,7 @@ function float(el,text,cls){
 }
 function fx(el,g){const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
 function die(u){if(!u.isHero)sfx('foedie');logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
-  if(u.isHero&&u.rp>0&&!state.dev){const loss=Math.min(u.rp,Math.max(1,Math.floor(u.rp*.05)));u.rp-=loss;logLine(`${u.name} loses ${loss} RP.`);setTimeout(()=>float(u.el,`-${loss} RP`,'crit'),350)}if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone')}
+  if(u.isHero&&u.gold>0&&!state.dev){const loss=Math.min(u.gold,Math.max(1,Math.floor(u.gold*.05)));u.gold-=loss;logLine(`${u.name} loses ${loss} GP.`);setTimeout(()=>float(u.el,`-${loss} GP`,'crit'),350)}if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone')}
 async function hurt(u,dmg,o={}){
   if(dmg<=0){float(u.el,'Immune','miss');logLine(`${u.name} is immune!`);await sleep(450);return}
   u.hp=Math.max(0,u.hp-dmg);
@@ -1409,7 +1412,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.27';
+const VERSION='0.28';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1468,6 +1471,8 @@ async function endBattle(result){
      for(let k=0;k<6;k++){dancers.forEach(h=>setPose(h,k%2?'idleB':'cast'));await sleep(500)}
      dancers.forEach(h=>setPose(h,'idleB'))}
     let anyZero=false;
+    const goldTotal=B.foes.reduce((t,f)=>{const[a,b]=goldRange(f.lvl||1);return t+rnd(a,b)},0),goldEach=Math.ceil(goldTotal/Math.max(1,state.heroes.length));   // party splits the drop evenly, rounded up
+    state.heroes.forEach(h=>{h.gold=(h.gold||0)+goldEach});
     const streakPct=(state.streak||0)*.5,streakFlat=Math.ceil(((state.streak||0)+1)/2);   // flat bonus: half the win-streak count (this win included), rounded up
     const lines=state.heroes.map(h=>{
       const L=lvlOf(h);
@@ -1479,7 +1484,7 @@ async function endBattle(result){
       if(streakPct>0){h.frac=(h.frac||0)+g*streakPct/100;const b=Math.floor(h.frac);h.frac-=b;if(b>0){g+=b;note+=` 🔥 +${b} streak`}}
       g+=streakFlat;note+=` 🔥 +${streakFlat} streak`;
       if(Math.random()<h.luck*.04){const b=Math.ceil(g*.5);g+=b;note+=` 🍀 +${b} lucky`}
-      h.rp+=g;return `${h.icon} ${h.name} (Lv ${L}): +${g} RP${note}`;
+      h.xp=(h.xp||0)+g;return `${h.icon} ${h.name} (Lv ${L}): +${g} XP${note}`;
     });
     let msg='';
     if(B.boss){
@@ -1488,16 +1493,16 @@ async function endBattle(result){
       else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p>'}
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
-    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} RP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in RP, plus a small % bonus.</span></div>`);
+    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:6px;color:var(--gold)">💰 Gold found: ${goldTotal} · +${goldEach} each</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} XP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in XP, plus a small % bonus.</span></div>`);
     musicStop('victory');
     state.heroes.filter(h=>h.hp>0).forEach(h=>{const a=maxHp(h),b=maxMp(h);h.hp=Math.min(a,h.hp+Math.ceil(a*.05));h.mp=Math.min(b,h.mp+Math.ceil(b*.05))});   // catch your breath: +5% HP/MP, applied on the Push Further screen
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
-    await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No RP earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
+    await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No XP or gold earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
   }else{
     state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h)});
     state.fights=0;state.streak=0;
-    await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero who fell lost 5% of their RP (at least 1). Spend what you have and try again.</p>');
+    await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero who fell lost 5% of their gold (at least 1). Spend what you have and try again.</p>');
   }
   state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;delete h.el});
   B=null;save();show('hub');renderHub();lobbyOn();
