@@ -454,7 +454,7 @@ function renderHub(){try{preloadRig()}catch(e){}
    <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'🗼 Enter the Tower','fight',{},false,'primary')}</div>
    <div class="row2">${btn('🛒 Train & Shop','shop')}${btn('🛏️ Rest (full heal)','rest')}</div>
    <div class="mut sm" style="text-align:center">${have}</div>
-   <div class="foot">${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:8px;font-size:11px">Music: “Dungeon” by terrytom (Freesound 561217) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div>`;
+   <div class="foot">${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:8px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div>`;
 }
 
 /* ---------------- PARTY SETUP ---------------- */
@@ -1328,7 +1328,7 @@ function musicPlay(n,loop){
 }
 function musicStop(n){try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m)Object.keys(MUS.a).forEach(musicStop);const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.5.1';
+const VERSION='0.6';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){

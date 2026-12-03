@@ -1,7 +1,7 @@
 # Credits
 
 ## Music / audio
-- **Dungeon** (combat loop) — terrytom, Freesound sound #561217
+- **Battle Scene Music Score** (combat loop, 27s–38s section) — FunWithSound, Freesound sound #369251
 - **Victory Fanfare 8-bit Thunder 4** (victory tune) — SilverIllusionist, Freesound sound #843046
 
 Used as placeholders for a non-commercial prototype. Check each sound's license on Freesound before any commercial release.
