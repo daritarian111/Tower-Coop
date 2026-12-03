@@ -224,7 +224,8 @@ const ICON={dark:'🌑',fire:'🔥',lightning:'⚡',ice:'❄️',blade:'🗡️'
 /* ---------------- TUNING ---------------- */
 const LEVEL_AT=[0,100,300,650,1000],LEVEL_STEP=500;   // total XP needed for levels 1-5; each level after 5 needs LEVEL_STEP more
 const FOE_HP_MULT=1.25;   // foe HP boost (weapon damage now uses full Agility/Strength)
-const ZERO_RP_GAP=3;       // heroes this many levels above a foe earn no RP from it
+const ZERO_RP_GAP=5;       // heroes this many levels above a foe earn no XP from it
+const ZERO_GOLD_GAP=7;     // a creature this many levels below the party's top hero drops no gold
 const POISON_TURNS=4;
 const HERO_POISON_DMG=2,HERO_POISON_END=.2,HERO_POISON_MAX=6;   // venom on heroes: dmg/round, chance to end each round, hard cap in rounds
 const TONGUE_CHANCE=.6;   // King Frog: share of attacks that are tongue lashes
@@ -1412,7 +1413,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.32';
+const VERSION='0.33';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1472,7 +1473,7 @@ async function endBattle(result){
      for(let k=0;k<6;k++){dancers.forEach(h=>setPose(h,k%2?'idleB':'cast'));await sleep(500)}
      dancers.forEach(h=>setPose(h,'idleB'))}
     let anyZero=false;
-    const goldTotal=B.foes.reduce((t,f)=>{const[a,b]=goldRange(f.lvl||1);return t+rnd(a,b)},0),goldEach=Math.ceil(goldTotal/Math.max(1,state.heroes.length));   // party splits the drop evenly, rounded up
+    const topL=Math.max(...state.heroes.map(lvlOf)),goldTotal=B.foes.reduce((t,f)=>{if(topL-(f.lvl||1)>=ZERO_GOLD_GAP)return t;const[a,b]=goldRange(f.lvl||1);return t+rnd(a,b)},0),goldEach=Math.ceil(goldTotal/Math.max(1,state.heroes.length));   // party splits the drop evenly, rounded up
     state.heroes.forEach(h=>{h.gold=(h.gold||0)+goldEach});
     const streakPct=(state.streak||0)*.5,streakFlat=Math.ceil(((state.streak||0)+1)/2);   // flat bonus: half the win-streak count (this win included), rounded up
     const lines=state.heroes.map(h=>{
