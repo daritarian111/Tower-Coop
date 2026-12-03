@@ -775,13 +775,13 @@ const rigHand=(bs,p)=>RIGHAND.has(p)||(/^t[234]/.test(bs)&&p==='releaseB');
 function rigKind(h){const w=wpn(h);if(w.rig)return w.rig;if(w.ranged)return'bow';if(/staff/.test(h.weapon))return'staff';if(w.light===false&&w.t==='blade')return'twoh';return'oneh'}
 function rigHtml(h){
   const pose=h._pose||'idle',S=RIG_S,kind=rigKind(h),bs=rigSet(h),set=Object.assign({},RIGSETS[kind],((RIGOV[bs]||{})[kind])||{}),dim=RIGDIM[bs],GT=RIGGS[bs],off=(RIGOFF[bs]||0);
-  let body,wn=null,ang=0,bk=false,carry=false,grk=null;
+  let body,wn=null,ang=0,bk=false,carry=false,grk=null,cdx=0,cda=0;
   if(pose==='down')body=pose;
   else if(pose==='idle'){   // ready stance: weapon in hand
     let e=set.idle;
     if(PK[bs]&&PKF.indexOf(e[0])<0)e=['ready1',e[1],e[2],null,'ready1|sword'];   // packed robe sheets have no ready2/readyS body: hold it at the ready1 hand
     body=e[0];wn=e[1];ang=e[2];grk=e[4]||null}
-  else if(pose==='cast'||pose==='hurt'){body=pose;carry=true}
+  else if(pose==='cast'||pose==='hurt'){body=pose;carry=true;if(pose==='cast'){cdx=CASTBACK[0];cda=CASTBACK[1]}}   // casting: the back-carried weapon sways right and turns clockwise
   else if(pose==='idleB'){body='ready1';carry=true}   // stance with the weapon on the back (victory dance)
   else if(!set[pose]){body='ready1';carry=true}
   else{const e=set[pose];body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back'}
@@ -791,8 +791,8 @@ function rigHtml(h){
   if(carry){
     const bn=set.idle[1],gr=GT['ready1|sword'],bd=BACKD[+bs[1]],rb=RIGBACK[bn];
     let wimg=bn;if(art&&WBASE[art]===bn)wimg=art;
-    const m=RIGW[wimg],ws=m.s*S,px=gr[0]+bd[0]+rb[1],py=gr[1]+bd[1]+rb[2];
-    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]}deg);z-index:3">`;
+    const m=RIGW[wimg],ws=m.s*S,px=gr[0]+bd[0]+rb[1]+cdx,py=gr[1]+bd[1]+rb[2];
+    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]+cda}deg);z-index:3">`;
   }
   if(wn){
     const key=grk||(body+'|'+gk),g=GT[key],front=kind!=='bow'&&!bk;
@@ -1366,7 +1366,8 @@ function musicPlay(n,loop){
 }
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
-const VERSION='0.11';
+const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
+const VERSION='0.12';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
