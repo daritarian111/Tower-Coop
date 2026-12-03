@@ -931,7 +931,7 @@ function float(el,text,cls){
   $('#field').appendChild(s);setTimeout(()=>s.remove(),1000);
 }
 function fx(el,g){const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
-function die(u){logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
+function die(u){if(!u.isHero)sfx('foedie');logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
   if(u.isHero&&u.rp>0&&!state.dev){const loss=Math.min(u.rp,Math.max(1,Math.floor(u.rp*.05)));u.rp-=loss;logLine(`${u.name} loses ${loss} RP.`);setTimeout(()=>float(u.el,`-${loss} RP`,'crit'),350)}if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone')}
 async function hurt(u,dmg,o={}){
   if(dmg<=0){float(u.el,'Immune','miss');logLine(`${u.name} is immune!`);await sleep(450);return}
@@ -1361,7 +1361,7 @@ function battlePlay(){
   const s=c.createBufferSource();s.buffer=MUS.buf;s.loop=true;s.connect(MUS.gain);s.start(0);MUS.src=s;return true;
 }
 // sound effects (WebAudio, decoded during preload)
-const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6'],vol:{click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
+const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6','foedie'],vol:{foedie:.8,click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
 function sfxLoad(){
   if(SFX.p)return SFX.p;
   SFX.p=Promise.all(SFX.names.map(n=>new Promise(res=>{
@@ -1396,7 +1396,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.textContent=MUS.muted&&MUS.sfxOff?'🔇':'🔊';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.18';
+const VERSION='0.18.1';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){

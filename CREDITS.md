@@ -18,6 +18,7 @@
 - **Male Grunt** (Regnar hit) — SoundsForHim, Freesound sound #399626
 - **Grunt 3** (Chad hit) — aulix24, Freesound sound #795468
 - **Game Music 001** (lobby / start menu) — Phoenix_the_Maker, Freesound sound #719854
+- **Fading Fire Flame** (enemy defeated) — ReincarnatedEchoes, Freesound sound #680696
 
 Used as placeholders for a non-commercial prototype. Check each sound's license on Freesound before any commercial release.
 
