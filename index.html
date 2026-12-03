@@ -1238,14 +1238,14 @@ async function heroTurn(h){
   h.defending=false;h.covering=null;
   while(true){
     const r=await ask(`${esc(h.name)}'s turn <span class="mut">· tap an enemy to attack it</span>`,[
-      {v:'attack',label:`⚔️ Attack<small>${wpn(h).n}</small>`},
+      {v:'attack',label:'⚔️ Attack'},
       {v:'skill',label:'Skills',disabled:!h.skills.length},
       {v:'special',label:'Special',disabled:!Object.keys(h.specials||{}).length},
       {v:'magic',label:'Magic',disabled:!h.spells.length},
       {v:'item',label:'Items',disabled:!anyItems()},
-      {v:'swap',label:'🔄 Swap weapon<small>uses your turn</small>',disabled:!swapList(h).length},
-      {v:'defend',label:'🛡️ Defend<small>half damage</small>'},
-      {v:'flee',label:`🏃 Flee<small>${B.boss?'not from a boss':fleeChance()+'% chance'}</small>`,disabled:B.boss}],{tap:true});
+      {v:'swap',label:'🔄 Swap',disabled:!swapList(h).length},
+      {v:'defend',label:'🛡️ Defend'},
+      {v:'flee',label:'🏃 Flee',disabled:B.boss}],{tap:true});
     if(r&&r.t){await heroAttack(h,r.t);return}
     const c=r;
     if(c==='flee'){
@@ -1437,7 +1437,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.38';
+const VERSION='0.39';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1459,7 +1459,7 @@ async function startBattle(boss){
   hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
   hc.style.paddingLeft=heroes.length===1?'20%':'0';hc.style.gap=heroes.length===2?'44px':'0';
   heroes.forEach((h,i)=>{const e=mkEl(h);e.style.setProperty('--i',i);hc.appendChild(e)});const bi=foes.findIndex(f=>f.boss),les=foes.filter((f,i)=>i!==bi);
-  const SL=bi>=0?{1:[[42,-20]],2:[[14,-10],[66,-10]],3:[[0,10],[38,-24],[72,10]],4:[[0,26],[22,-24],[52,-24],[76,26]]}:{1:[[40,34]],2:[[62,66],[14,4]],3:[[66,70],[38,35],[10,0]],4:[[8,70],[66,70],[8,0],[66,0]],5:[[8,72],[68,72],[38,36],[8,0],[68,0]]};
+  const SL=bi>=0?{1:[[42,-20]],2:[[14,-10],[66,-10]],3:[[0,10],[38,-24],[72,10]],4:[[0,26],[22,-24],[52,-24],[76,26]]}:{1:[[40,34]],2:[[62,54],[14,4]],3:[[66,58],[38,30],[10,0]],4:[[22,58],[52,58],[2,0],[72,0]],5:[[22,60],[54,60],[38,30],[2,0],[72,0]]};
   foes.forEach((f,i)=>{const e=mkEl(f);e.style.setProperty('--i',i);let pos;
     if(i===bi)pos=[26,40];else{const sl=(SL[les.length]||SL[4]||[]).slice().sort((a,b)=>b[1]-a[1]),ord=les.slice().sort((a,b)=>(/wisp/i.test(b.name||b.key||'')?1:0)-(/wisp/i.test(a.name||a.key||'')?1:0));pos=sl[ord.indexOf(f)]||[40,0]}   // flyers (wisps) take the rear-most slots
     e.style.setProperty('--x',pos[0]+'%');e.style.setProperty('--y',pos[1]+'px');e.style.zIndex=String(200-pos[1]);fc.appendChild(e)});
