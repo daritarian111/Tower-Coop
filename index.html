@@ -242,15 +242,15 @@ const WEAPONS={
   chill_staff:{n:'Chill Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'chillstaff',el:'ice',elb:1},
   breeze_staff:{n:'Breeze Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'breezestaff',el:'wind',elb:1},
   dagger:{n:'Dagger',t:'blade',min:2,max:4,light:true,cost:45},
-  short_sword:{n:'Short Sword',t:'blade',min:3,max:5,light:true,cost:60},
+  short_sword:{n:'Short Sword',t:'blade',min:3,max:5,light:true,str:3,cost:60},
   short_bow:{n:'Short Bow',t:'pierce',min:3,max:6,light:true,ranged:true,cost:60},
   staff:{n:'Oak Staff',t:'blunt',min:2,max:4,light:false,magic:1,cost:60},
   iron_sword:{n:'Iron Sword',t:'blade',min:4,max:7,light:false,cost:105},
   mace:{n:'Iron Mace',t:'blunt',min:5,max:8,light:false,cost:135,art:'lighthammer',rig:'oneh'},
   light_hammer:{n:'Light Hammer',t:'blunt',min:4,max:6,light:false,cost:90,art:'lighthammer',rig:'oneh'},
   hand_axe:{n:'Hand Axe',t:'blade',min:4,max:7,light:false,cost:120,art:'handaxe',rig:'oneh'},
-  war_hammer:{n:'War Hammer',t:'blunt',min:7,max:11,light:false,cost:330,art:'warhammer',rig:'twoh'},
-  war_axe:{n:'War Axe',t:'blade',min:8,max:12,light:false,cost:400,art:'waraxe',rig:'twoh'},
+  war_hammer:{n:'War Hammer',t:'blunt',min:8,max:15,light:false,str:5,cost:250,art:'warhammer',rig:'twoh'},
+  war_axe:{n:'War Axe',t:'blade',min:8,max:15,light:false,str:5,cost:250,art:'waraxe',rig:'twoh'},
   steel_sword:{n:'Steel Sword',t:'blade',min:6,max:10,light:false,cost:270},
   great_sword:{n:'Great Sword',t:'blade',min:8,max:15,light:false,str:5,cost:250,art:'greatsword',rig:'twoh'},
   long_bow:{n:'Longbow',t:'pierce',min:5,max:9,light:true,ranged:true,cost:270,art:'longbow'}
@@ -533,7 +533,7 @@ function renderSetup(){
         return `<button class="cpick" data-a="suPick" data-i="${i}" data-k="${k}"><b>${c.icon} ${c.n}</b><div class="mut sm">${CLASS_DESC[k]}</div><div class="sm" style="margin-top:3px">${STATS.map(([a])=>a.toUpperCase()+' '+c.st[a]).join(' · ')}</div></button>`}).join('')}</div>`;
     }else{         // step 3: weapons + name
       right=`<div class="r"><div class="mut sm" style="margin-bottom:6px">Starting weapon</div>${STARTW.map(k=>{const w=WEAPONS[k];
-        return `<button class="wrow ${sl.weapon===k?'sel':''}" data-a="suWeapon" data-i="${i}" data-k="${k}"><b>${w.n}</b><div class="mut sm">${wdesc(w)}</div></button>`}).join('')}
+        const weak=CLASSES[sl.cls].st.str<(w.str||0);return `<button class="wrow ${sl.weapon===k?'sel':''}" data-a="${weak?'x':'suWeapon'}" data-i="${i}" data-k="${k}" ${weak?'disabled':''}><b>${w.n}</b><div class="mut sm">${wdesc(w)}</div></button>`}).join('')}
         <input class="nameinp" data-i="${i}" maxlength="14" placeholder="Name (default: ${TOONNAME[sl.toon]})" value="${esc(sl.name)}"></div>`;
     }
     return `<div class="ri2" style="display:block">${title}<div class="su">${left}${right}</div></div>`;
@@ -895,6 +895,7 @@ async function rigFire(h,t){
 }
 const spr=u=>u.isHero?(hasRig(u)?rigHtml(u):heroImg(u)):((u.shift||u.crown)&&u.img?`<div class="kwrap" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s"><span class="crown" style="left:${u.crownX||'50%'};top:${u.crownY===undefined?-8:u.crownY}px">👑</span>${foeImg(u)}</div>`:((u.shift||u.crown)?'<span class="crown">👑</span>':'')+(u.img?foeImg(u):u.icon));
 const isMagic=f=>f.magic||(f.shift&&f.color==='purple');
+['flamewisp','windwisp','galebat','harpy','raven','roc','drake'].forEach(k=>{if(FOES[k])FOES[k].fly=1});   // flyers take +50% from ranged weapons and thrown daggers
 function mkFoe(key,i){
   const t=FOES[key];
   const hpx=Math.round(t.hp*FOE_HP_MULT);
@@ -917,7 +918,7 @@ function updateUnit(u){
     {const k=u.shift?u.color:'x';if(u._k!==k){u._k=k;u.el.querySelector('.spr').innerHTML=spr(u)}}
     u.el.classList.toggle('burrowed',!!u.burrowed);
     const parts=[];
-    if(u.known)parts.push('Weak '+(u.weak.map(x=>ICON[x]).join('')||'–')+(u.resist.length?' Res '+u.resist.map(x=>ICON[x]).join(''):''));
+    if(u.known)parts.push('Weak '+(u.weak.map(x=>ICON[x]).join('')||'–')+(u.fly?' 🏹':'')+(u.resist.length?' Res '+u.resist.map(x=>ICON[x]).join(''):''));
     const st=(u.burrowed?'🕳️':'')+(u.poison?'🧪':'')+(u.slow>0?'🐌':'')+(u.blind>0?'🌫️':'')+(u.stun>0?'💫':'');
     if(st)parts.push(st);
     u.el.querySelector('.tag').textContent=parts.join(' ');
@@ -1023,7 +1024,8 @@ async function heroAttack(h,t,o={}){
     let raw=rnd(w.min,w.max)+stat+(line?techSum(h,line,'dmg'):0);
     if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult)raw=Math.ceil(raw*o.mult);
     const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(crit)raw=Math.ceil(raw*1.5);
-    const m=elemMult(t,w.t);
+    const flyW=t.fly&&(w.ranged||h.weapon==='dagger');   // flyers are weak to ranged weapons; a dagger can be thrown
+    const m=elemMult(t,w.t)*(flyW?1.5:1);
     let dmg=dmgCalc(raw,t.def,m);
     if(w.el){const em=elemMult(t,w.el);const eb=em===0?0:Math.max(1,Math.round(w.elb*em));if(eb>0){dmg+=eb;fx(t.el,ICON[w.el])}}
     if(w.ranged)sfx('arrowhit');else if(w.t==='blunt')sfx(/hammer/.test(w.art||'')?'hammer':'arrowhit');   // bow hit; hammers/maces thud; staves reuse the impact
@@ -1231,6 +1233,7 @@ function fleeChance(){
   const avg=a=>a.reduce((x,u)=>x+effSpd(u),0)/Math.max(1,a.length);
   return Math.round(clamp(50+6*(avg(hs)-avg(fs))+(B.fleeBonus||0),20,95));
 }
+const swapList=h=>(h.ownW||[]).filter(k=>k!==h.weapon&&WEAPONS[k]&&h.s.str>=(WEAPONS[k].str||0));
 async function heroTurn(h){
   h.defending=false;h.covering=null;
   while(true){
@@ -1240,6 +1243,7 @@ async function heroTurn(h){
       {v:'special',label:'Special',disabled:!Object.keys(h.specials||{}).length},
       {v:'magic',label:'Magic',disabled:!h.spells.length},
       {v:'item',label:'Items',disabled:!anyItems()},
+      {v:'swap',label:'🔄 Swap weapon<small>uses your turn</small>',disabled:!swapList(h).length},
       {v:'defend',label:'🛡️ Defend<small>half damage</small>'},
       {v:'flee',label:`🏃 Flee<small>${B.boss?'not from a boss':fleeChance()+'% chance'}</small>`,disabled:B.boss}],{tap:true});
     if(r&&r.t){await heroAttack(h,r.t);return}
@@ -1248,6 +1252,11 @@ async function heroTurn(h){
       const ch=fleeChance();logLine(`${h.name} calls for a retreat…`);await sleep(500);
       if(Math.random()*100<ch){B.fled=true;sfx('steps');logLine('The party escapes!');await sleep(500);return}
       B.fleeBonus=(B.fleeBonus||0)+10;logLine(`${h.name} can't get away!`);float(h.el,'Blocked','miss');await sleep(550);return;
+    }
+    if(c==='swap'){
+      const k=await ask('Swap weapon',[...swapList(h).map(k=>({v:k,label:`${WEAPONS[k].n}<small>${ICON[WEAPONS[k].t]} ${WEAPONS[k].min}-${WEAPONS[k].max}${WEAPONS[k].ranged?' · ranged':''}</small>`})),{v:'back',label:'← Back'}]);
+      if(k==='back')continue;
+      h.weapon=k;sfx('click');logLine(`${h.name} switches to ${WEAPONS[k].n}.`);float(h.el,'Swap','heal');try{setPose(h,'idle')}catch(e){}save();await sleep(500);return;
     }
     if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');await sleep(450);return}
     if(c==='attack'){const t=await pickTarget('foe');if(!t)continue;await heroAttack(h,t);return}
@@ -1428,7 +1437,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.36';
+const VERSION='0.37';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
