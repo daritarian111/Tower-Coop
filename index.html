@@ -14,6 +14,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-app
 .pix{font-family:'Pixelify Sans',system-ui,sans-serif}
 #app{max-width:520px;margin:0 auto;padding:10px;min-height:100dvh}
 .screen{display:none}.screen.on{display:block}
+.startbtns{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:14px auto 0}.startbtns button{width:100%;min-height:50px;font-size:16px}.startbtns button:disabled{opacity:.5}
 button{font:inherit;color:var(--tx);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 8px;min-height:44px;cursor:pointer}
 button:active:not(:disabled){background:#35294d}
 button:disabled{opacity:1;color:#c4bdd4;background:#1d1929;border-color:#34294a;cursor:default}
@@ -188,6 +189,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn{display:none}
 <body>
 <div id="app">
   <div id="hub" class="screen on"></div>
+  <div id="start" class="screen"></div>
   <div id="setup" class="screen"></div>
   <div id="slots" class="screen"></div>
   <div id="shop" class="screen"></div>
@@ -395,7 +397,6 @@ const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.
 /* ---------------- STATE ---------------- */
 let SLOT=1;try{SLOT=Math.min(3,Math.max(1,+localStorage.getItem('towerRpgSlot')||1))}catch(e){}
 const slotKey=n=>n===1?'towerRpgProto2':'towerRpgProto2_s'+n;
-const SAVE_KEY=slotKey(SLOT);
 function mkHero(key,i){
   const c=CLASSES[key];
   const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},luck:rnd(1,5)+(c.luck||0),rp:0,spent:0,
@@ -406,17 +407,21 @@ function newState(heroes){
   const items={};Object.keys(ITEMS).forEach(k=>items[k]=0);items.potion_lo=3;items.bomb_lo=1;
   return{heroes:heroes||['brute','lithe','caster','slate'].map(mkHero),items,known:{},fv:2,floor:0,maxFloor:0,bossDown:{},fights:0,streak:0,cleared:false,shopHero:0,tab:'stats'};
 }
-function load(){try{const s=localStorage.getItem(SAVE_KEY);return s?JSON.parse(s):null}catch(e){return null}}
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison'].includes(k)?undefined:v))}catch(e){}}
-const _saved=load();
-let state=_saved||newState();
-if(state.items)Object.keys(ITEMS).forEach(k=>{if(state.items[k]==null)state.items[k]=0});
-(state.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
-if(!state.fv){state.fv=2;const bd=state.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;state.bossDown=nb;state.floor=(state.floor||0)+1;state.maxFloor=(state.maxFloor||0)+1}}
-(state.heroes||[]).forEach(h=>{if(!h.specials){const sp=CLASSES[h.cls]&&CLASSES[h.cls].special;h.specials=sp?{[sp]:1}:{}}});
-if(state.entered===undefined)state.entered=(state.maxFloor>0||state.fights>0||(state.heroes||[]).some(h=>h.rp>0||h.spent>0));
-if(state.maxFloor===undefined){state.maxFloor=state.floor||0;state.bossDown={};for(let i=0;i<state.maxFloor;i++)state.bossDown[i]=true}
-if(state.dev)state.heroes.forEach(h=>{if(h.rp<999999)h.rp=999999});
+function load(){try{const s=localStorage.getItem(slotKey(SLOT));return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison'].includes(k)?undefined:v))}catch(e){}}
+function bootState(){
+  const _s=load();let st=_s||newState();
+if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
+(st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
+if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
+(st.heroes||[]).forEach(h=>{if(!h.specials){const sp=CLASSES[h.cls]&&CLASSES[h.cls].special;h.specials=sp?{[sp]:1}:{}}});
+if(st.entered===undefined)st.entered=(st.maxFloor>0||st.fights>0||(st.heroes||[]).some(h=>h.rp>0||h.spent>0));
+if(st.maxFloor===undefined){st.maxFloor=st.floor||0;st.bossDown={};for(let i=0;i<st.maxFloor;i++)st.bossDown[i]=true}
+if(st.dev)st.heroes.forEach(h=>{if(h.rp<999999)h.rp=999999});
+  return st;
+}
+let state=bootState();
+function useSlot(n){SLOT=n;try{localStorage.setItem('towerRpgSlot',n)}catch(e){}state=bootState()}
 let B=null;
 
 /* ---------------- UI HELPERS ---------------- */
@@ -455,7 +460,7 @@ function renderHub(){try{preloadRig()}catch(e){}
    <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'<img class="ico" src="img/tower_icon.png" alt=""> Enter the Tower','fight',{},false,'primary')}</div>
    <div class="row2">${btn('<img class="ico" src="img/icon_shop.png" alt=""> Train & Shop','shop')}${btn('<img class="ico" src="img/icon_inn.png" alt=""> Rest (full heal)','rest')}</div>
    <div class="mut sm" style="text-align:center">${have}</div>
-   <div class="foot">${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:8px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div>`;
+   <div class="foot">${btn('Menu','menu',{},false,'ghost')} ${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:8px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div>`;
 }
 
 /* ---------------- PARTY SETUP ---------------- */
@@ -475,11 +480,18 @@ const STARTW=['ratty_sword','ratty_dirk','ratty_bow','flicker_staff','static_sta
 function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._rp0=h.rp;h.rp=999999}else{h.rp=h._rp0||0;delete h._rp0}});x.dev=on}
 function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
 function renderSlots(){
-  $('#slots').innerHTML=`<h2 style="text-align:center;margin:6px 0">Games</h2><div class="mut sm" style="text-align:center;margin-bottom:8px">Three separate saves. Switching reloads the page.</div>`+[1,2,3].map(n=>{
+  $('#slots').innerHTML=`<div style="margin:2px 0">${btn('← Menu','menu',{},false,'ghost')}</div><h2 style="text-align:center;margin:6px 0">Games</h2><div class="mut sm" style="text-align:center;margin-bottom:8px">Three separate saves.</div>`+[1,2,3].map(n=>{
     const x=slotInfo(n),on=n===SLOT;
     const body=x?`<div>${x.heroes.map(h=>h.icon+' '+h.name).join(' · ')}</div><div class="mut sm">Floor ${(x.floor||0)+1} · best ${(x.maxFloor||0)+1}</div>`:'<div class="mut">Empty</div>';
     return `<div class="ri2" style="display:block;${on?'border-color:#ffb347':''}"><b>Game ${n}${on?' (playing)':''}</b>${body}
       <div class="row2">${on?(x?btn('Continue','hub',{},false,'primary'):btn('New Game','setup',{},false,'primary')):btn(x?'Play':'New Game','slotGo',{n},false,'primary')}${x?btn('Delete','slotDel',{n},false,'ghost'):''}</div>${x?`<label class="sm" style="display:block;margin-top:6px"><input type="checkbox" data-a="slotDev" data-n="${n}" ${x.dev?'checked':''}> DEV mode (infinite RP)</label>`:''}</div>`}).join('')+`<div class="row">${btn('← Back','slotBack')}</div>`;
+}
+function openStart(){
+  const n=[1,2,3].filter(k=>slotInfo(k)).length;
+  $('#start').innerHTML=`<div style="text-align:center;padding:26px 10px 10px"><img src="img/tower_icon.png" alt="" style="width:96px;height:96px"><div class="pix" style="font-size:26px;margin:8px 0 2px">The Tower</div><div class="mut sm">v${VERSION}</div></div>
+   <div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div>
+   ${n>=3?'<div class="mut sm" style="text-align:center;margin-top:8px">All three save slots are full. Delete one to start a new adventure.</div>':''}`;
+  show('start');
 }
 function openSetup(){SU={slots:[{cls:null,name:'',toon:null,weapon:null}]};show('setup');renderSetup()}
 function renderSetup(){
@@ -683,11 +695,13 @@ const A={
   shop:()=>{show('shop');renderShop()},
   hub:()=>{show('hub');renderHub()},
   slots:()=>{renderSlots();show('slots')},
+  menu:()=>openStart(),
+  startNew:()=>{const n=[1,2,3].find(k=>!slotInfo(k));if(!n)return;useSlot(n);openSetup()},
   setup:()=>openSetup(),
   slotBack:()=>{if(slotInfo(SLOT)){show('hub');renderHub()}else openSetup()},
   slotDev:d=>{const n=+d.n;if(n===SLOT){setDev(state,!state.dev);save()}else{const x=slotInfo(n);if(x){setDev(x,!x.dev);try{localStorage.setItem(slotKey(n),JSON.stringify(x))}catch(e){}}}renderSlots()},
-  slotGo:d=>{try{localStorage.setItem('towerRpgSlot',d.n)}catch(e){}location.reload()},
-  slotDel:async d=>{if(await modal('Delete Game '+d.n+' permanently?',['Cancel','Delete'])!==1)return;try{localStorage.removeItem(slotKey(+d.n))}catch(e){}if(+d.n===SLOT)location.reload();else renderSlots()},
+  slotGo:d=>{useSlot(+d.n);if(slotInfo(SLOT)){show('hub');renderHub()}else openSetup()},
+  slotDel:async d=>{if(await modal('Delete Game '+d.n+' permanently?',['Cancel','Delete'])!==1)return;try{localStorage.removeItem(slotKey(+d.n))}catch(e){}if(+d.n===SLOT)state=newState();renderSlots()},
   rest:async()=>{
     if(!state.bossDown[state.floor]&&state.fights>0&&await modal('Resting heals everyone, but sends you back to the <b>start of this floor</b>. Rest anyway?',['Cancel','Rest'])!==1)return;
     state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h)});state.fights=0;state.streak=0;save();renderHub();
@@ -1365,10 +1379,18 @@ function musicPlay(n,loop){
     const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});
   }catch(e){}
 }
+// lobby music: streams (the song is long), pauses (not restarts) when a fight begins, resumes on return to the hub
+function lobbyOn(){
+  if(MUS.muted)return;
+  try{let a=MUS.lob;if(!a){const t=document.createElement('audio'),ogg=t.canPlayType('audio/ogg; codecs="vorbis"');a=MUS.lob=new Audio('audio/lobby'+(ogg?'.ogg':'.mp3')+'?v='+VERSION);a.loop=true;a.volume=.6}
+    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
+}
+function lobbyOff(){try{MUS.lob&&MUS.lob.pause()}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(!B)lobbyOn()},{capture:true});   // browsers need a tap before sound can start
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
-function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
+function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();lobbyOff();Object.keys(MUS.a).forEach(musicStop)}else if(!B)lobbyOn();const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.14';
+const VERSION='0.15';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1383,7 +1405,7 @@ async function startBattle(boss){
   const heroes=state.heroes;
   heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null});
   B={heroes,foes,round:0,pick:null,boss,cur:null};
-  show('battle');musicStop('victory');musicPlay('battle',true);
+  show('battle');lobbyOff();musicStop('victory');musicPlay('battle',true);
   applyBg();$('#floorname').textContent=F.name;$('#log').innerHTML='';$('#menu').innerHTML='';$('#turnbar').textContent='';$('#turnbar').className='';
   const hc=$('#heroes'),fc=$('#foes');hc.innerHTML='';fc.innerHTML='';
   hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
@@ -1455,11 +1477,11 @@ async function endBattle(result){
     await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero who fell lost 5% of their RP (at least 1). Spend what you have and try again.</p>');
   }
   state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;delete h.el});
-  B=null;save();show('hub');renderHub();
+  B=null;save();show('hub');renderHub();lobbyOn();
 }
 
 const _preF=[];Object.values(FOES).forEach(f=>{if(f.img&&!f.frames){const i=new Image();i.src='img/'+f.img+'.png';_preF.push(i)}});
-if(_saved)renderHub();else openSetup();
+openStart();
 
 /* ---- fullscreen + landscape ---- */
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}

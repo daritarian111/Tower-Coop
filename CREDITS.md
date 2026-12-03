@@ -17,6 +17,7 @@
 - **Male Attack Grunt** (Fernando hit) — elynch0901, Freesound sound #464485
 - **Voice Adult Male Pain Grunts 09** (Regnar hit) — mrfossy, Freesound sound #547209
 - **Grunt 3** (Chad hit) — aulix24, Freesound sound #795468
+- **Game Music 001** (lobby / start menu) — Phoenix_the_Maker, Freesound sound #719854
 
 Used as placeholders for a non-commercial prototype. Check each sound's license on Freesound before any commercial release.
 
