@@ -10,6 +10,13 @@
 - **Arrow Impact 4** (arrow/staff hits) — LiamG_SFX, Freesound sound #322221
 - **Bow Owi** (arrow fired) — jarryd28, Freesound sound #655860
 - **Glass Bottle Striking, slowed** (hammer hits, pitched down) — pizzazif, Freesound sound #714716
+- **Rolled Paper Slapping 8** (frog attack) — NahmanDub, Freesound sound #131359
+- **Splat/Squish 4** (slime attack) — mrickey13, Freesound sound #515621
+- **Female Grunts for Games** (Mia hit) — SkyRaeVoicing, Freesound sound #368843
+- **What Evans Screams 2** (Orianna hit) — MousePatrol, Freesound sound #405272
+- **Male Attack Grunt** (Fernando hit) — elynch0901, Freesound sound #464485
+- **Voice Adult Male Pain Grunts 09** (Regnar hit) — mrfossy, Freesound sound #547209
+- **Grunt 3** (Chad hit) — aulix24, Freesound sound #795468
 
 Used as placeholders for a non-commercial prototype. Check each sound's license on Freesound before any commercial release.
 

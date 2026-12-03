@@ -918,6 +918,7 @@ function die(u){logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
 async function hurt(u,dmg,o={}){
   if(dmg<=0){float(u.el,'Immune','miss');logLine(`${u.name} is immune!`);await sleep(450);return}
   u.hp=Math.max(0,u.hp-dmg);
+  if(u.isHero&&!o.quiet)sfx('hit_t'+u.toon);   // each hero has their own pain grunt
   u.el.classList.add('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'hurt');
   float(u.el,o.crit?`${dmg} CRIT!`:`${dmg}`,o.crit?'crit':o.cls||'dmg');
   refresh();await sleep(o.quick?250:360);u.el.classList.remove('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'idle');
@@ -1238,7 +1239,7 @@ async function foeAttack(f,t,ambush){
   const bl=f.blind>0?30:0,chance=clamp(90-dodgeOf(t)-bl,bl?5:25,95);
   if(t.hidden)float(t.el,'Unseen','miss');
   else if(Math.random()*100>=chance)float(t.el,'Dodge!','miss');
-  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t));if(t.defending)d=Math.ceil(d/2);await hurt(t,d)}
+  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t));if(t.defending)d=Math.ceil(d/2);{const k=f.key||'';if(/frog/.test(k))sfx('sfx_frog');else if(/slime/.test(k))sfx('sfx_slime')}await hurt(t,d)}
   await back(f.el);
 }
 async function slam(f){
@@ -1278,7 +1279,7 @@ async function tongueLash(f,t){
   else if(Math.random()*100>=chance)float(t.el,'Dodge!','miss');
   else{
     const d=Math.max(1,Math.round(rnd(f.min,f.max)*.7)-defOf(t));
-    await hurt(t,t.defending?Math.ceil(d/2):d,{cls:'poison'});
+    sfx('sfx_frog');await hurt(t,t.defending?Math.ceil(d/2):d,{cls:'poison'});
     if(t.hp>0){
       const c=charmOf(t);
       if(c&&Math.random()*100<c.res){float(t.el,'Resisted!','heal');logLine(`${t.name}'s charm blocks the venom!`)}
@@ -1292,7 +1293,7 @@ async function endOfRound(){
   for(const h of B.heroes){
     if(h.hp>0&&h.poison){
       logLine(`${h.name} suffers from venom.`);
-      await hurt(h,HERO_POISON_DMG,{cls:'poison',quick:true});
+      await hurt(h,HERO_POISON_DMG,{cls:'poison',quick:true,quiet:true});
       if(h.hp>0&&h.poison){h.poison.n++;if(h.poison.n>=HERO_POISON_MAX||Math.random()<HERO_POISON_END){h.poison=null;logLine(`${h.name}'s venom wears off.`);float(h.el,'Cured','heal')}}
     }else if(h.hp<=0)h.poison=null;
   }
@@ -1342,7 +1343,7 @@ function battlePlay(){
   const s=c.createBufferSource();s.buffer=MUS.buf;s.loop=true;s.connect(MUS.gain);s.start(0);MUS.src=s;return true;
 }
 // sound effects (WebAudio, decoded during preload)
-const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5'],vol:{click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
+const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6'],vol:{click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
 function sfxLoad(){
   if(SFX.p)return SFX.p;
   SFX.p=Promise.all(SFX.names.map(n=>new Promise(res=>{
@@ -1367,7 +1368,7 @@ function musicPlay(n,loop){
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();Object.keys(MUS.a).forEach(musicStop)}const b=$('#mutebtn');if(b)b.textContent=m?'🔇':'🔊'}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.12';
+const VERSION='0.13';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
