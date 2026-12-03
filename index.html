@@ -135,7 +135,8 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 .ri2 .ghost{width:auto;float:right;margin:0}
 .nav{display:flex;align-items:center;gap:8px;margin:2px 0 8px}.nav>div{flex:1;text-align:center}.nav button{width:48px;min-height:44px}
 
-.unit.foe.big{width:auto;min-width:62px}
+.unit.foe{width:max-content;min-width:80px;flex:none}   /* the click box is as wide as the creature, and its name/bar are centred under it */
+.unit.foe.big{width:max-content;min-width:62px}
 .unit.foe.big .spr{display:block;width:fit-content;margin:0 auto}
 @media (orientation:landscape) and (max-height:620px){
  #app:has(#battle.on){max-width:none;padding:0}
@@ -170,7 +171,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
  #battle #field.hasbg{padding-top:34px;padding-bottom:122px;background-size:cover;background-position:center bottom}
  #battle #heroes{transform:scale(var(--hs,1.2));transform-origin:50% 100%;width:50%;margin-right:auto;justify-content:center!important;gap:6px!important}
  #battle #foes{transform:scale(var(--fs,1.4));transform-origin:50% 100%;width:50%;gap:0}
- #battle .unit.foe{width:112px}
+ #battle .unit.foe{width:max-content;min-width:112px}
  #battle #heroes .unit{top:calc((var(--i,0) - (var(--n,1) - 1))*var(--st,14px))}
  #battle #foes .unit{top:calc(var(--i,0)*var(--st,14px)*-1)}
  #battle #party{position:absolute;left:8px;right:8px;bottom:76px;width:auto;z-index:4;margin:0;gap:6px}
@@ -539,11 +540,12 @@ function renderShop(){
     body=STATS.map(([k,n,d])=>{const c=statCost(h,k);return rowI(`${n} ${h.s[k]}`,d,btn(`→ ${h.s[k]+1} · ${c} RP`,'buy',{t:'stat',k},h.rp<c))}).join('')
       +rowI(`Luck ${h.luck}`,'Random at start. Crits, crit effects, bonus RP, turn-order ties.','');
   }else if(tab==='gear'){
-    body='<div class="mt">Weapons</div>'+Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k)).map(k=>{
-      const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k;
-      const d=wdesc(w);
-      return rowI(w.n,d,eq?btn('Equipped','x',{},true):own?btn('Equip','buy',{t:'weapon',k}):btn(`${w.cost} RP`,'buy',{t:'weapon',k},h.rp<w.cost));
-    }).join('')+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
+    const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k;
+      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):own?btn('Equip','buy',{t:'weapon',k}):btn(`${w.cost} RP`,'buy',{t:'weapon',k},h.rp<w.cost))};
+    const WCAT=[['Swords',k=>/sword/.test(k)],['Daggers',k=>/dagger|dirk/.test(k)],['Axes',k=>/axe/.test(k)],['Hammers & Maces',k=>/hammer|mace/.test(k)],['Bows',k=>WEAPONS[k].ranged],['Staves',k=>/staff/.test(k)]];
+    const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));let left=wl.slice();
+    const wgroups=WCAT.map(([n,f])=>{const g=left.filter(k=>f(k));left=left.filter(k=>!f(k));return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.sort((a,b)=>WEAPONS[a].cost-WEAPONS[b].cost).map(wrow).join(''):''}).join('')+(left.length?'<div class="mt" style="font-size:13px;opacity:.85">Other</div>'+left.map(wrow).join(''):'');
+    body='<div class="mt">Weapons</div>'+wgroups+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
       const a=ARMORS[k],own=h.ownA.includes(k),eq=h.armor===k,weak=h.s.str<a.str;
       const d=`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs STR '+a.str:''}`;
       return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${a.str}`,'x',{},true):own?btn('Equip','buy',{t:'armor',k}):btn(`${a.cost} RP`,'buy',{t:'armor',k},h.rp<a.cost));
@@ -1394,7 +1396,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.textContent=MUS.muted&&MUS.sfxOff?'🔇':'🔊';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.17.1';
+const VERSION='0.18';
 const BGS={0:['bg1_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
