@@ -282,6 +282,10 @@ const SPELLS={
   identify:{n:'Identify',mp:2,type:'identify',minApt:0,cost:35,d:'🔍 Reveal a foe’s weaknesses & resistances (Intelligence)'},
   drain:{n:'Drain',mp:6,type:'drain',el:'dark',base:[7,10],minApt:8,cost:145}
 };
+// Spell tiers: II-IV double the damage (base and Intelligence bonus), MP x1.7 per tier, +2 Aptitude per tier; each needs the tier below
+const TIERCOST=[0,0,160,480,960],TIERN=['','','II','III','IV'];
+['shock','icicle','firelance','drain'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
+  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),base:[s.base[0]*2**(t-1),s.base[1]*2**(t-1)],minApt:s.minApt+2*(t-1),cost:TIERCOST[t],prev:pk})}});
 const spellTag=s=>s.type==='heal'?'💚 heal '+s.base[0]+'-'+s.base[1]:s.type==='drain'?ICON[s.el]+' '+s.base[0]+'-'+s.base[1]+' · heals you for half':s.type?s.d:ICON[s.el]+' '+s.base[0]+'-'+s.base[1];
 const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
@@ -396,7 +400,10 @@ const maxSta=h=>10+(h.s.str+h.s.spd)*3+lvSta(h)*(lvlOf(h)-1);   // green bar: Br
 const hasMp=h=>(h.spells&&h.spells.length>0)||!!(h.specials&&h.specials.burst);
 const hasSta=h=>(h.skills||[]).some(k=>SKILLS[k])||Object.keys(h.specials||{}).some(k=>k!=='burst');
 const spTier=sp=>sp.minApt>=8?2:sp.minApt>=6?1.5:1;
-const spBonus=(h,sp)=>Math.floor(h.s.int*spTier(sp));   // flat spell bonus: Intelligence x tier multiplier
+const spMul=sp=>sp.tier?2**(sp.tier-1):spTier(sp);
+const cantripInt=L=>L>=40?2:L>=30?1.5:L>=20?1:L>=10?.5:0;
+const cantripFlat=h=>2*Math.floor(lvlOf(h)/2);
+const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
 const spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98);
 const effChance=(h,b)=>clamp(b+h.s.wis*6,10,90);
 const rollDmg=(lo,hi,lk)=>{let r=rnd(lo,hi);if(Math.random()<lk*.05)r=Math.max(r,rnd(lo,hi));return r};   // Luck: a chance to re-roll upward
@@ -614,7 +621,7 @@ function renderShop(){
     body=Object.keys(SKILLS).map(k=>{const s=SKILLS[k],own=h.skills.includes(k);
       return rowI(s.n+` <span class="mut sm">${s.sta} STA</span>`,s.d+` · needs ${reqTxt(s.req)}`,own?btn('Learned','x',{},true):!reqOk(h,s.req)?btn('Needs '+reqTxt(s.req),'x',{},true):btn(`${s.cost} GP`,'buy',{t:'skill',k},h.gold<s.cost))}).join('');
   }else if(tab==='magic'){
-    body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+Object.keys(SPELLS).map(k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
+    body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+Object.keys(SPELLS).filter(k=>!SPELLS[k].prev||h.spells.includes(SPELLS[k].prev)).map(k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
       const d=(s.cantrip?'Cantrip · free to cast':s.mp+' MP')+' · '+spellTag(s)+(s.minApt?` · needs Apt ${s.minApt}`:'');
       return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} GP`,'buy',{t:'spell',k},h.gold<s.cost))}).join('');
   }else{
@@ -659,7 +666,7 @@ function infoHtml(h,t,k){
   if(t==='spell'){
     const sp=SPELLS[k],power=techSum(h,'magic','dmg')+(wpn(h).magic||0);
     if(sp.type==='heal'){
-      const m=spTier(sp),b=spBonus(h,sp);
+      const m=spMul(sp),b=spBonus(h,sp);
       return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
         `<b>Healing</b> = ${sp.base[0]}-${sp.base[1]} + Intelligence × ${m} (+${b})${power?` + magic power (+${power})`:''}<br>= <b>${sp.base[0]+b+power}-${sp.base[1]+b+power}</b> with Intelligence ${h.s.int}`,
         `Costs ${sp.mp} MP. It can't heal above max HP.`]);
@@ -672,7 +679,7 @@ function infoHtml(h,t,k){
     if(sp.type==='shield')return hd+L(['<b>Effect</b>: the ally takes 2 less damage from magic attacks for 2 rounds (never below 1).',`Costs ${sp.mp} MP.`]);
     const ap=spBonus(h,sp),sx=techSum(h,'magic','splash');
     return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
-      `<b>Damage</b> = ${sp.base[0]}-${sp.base[1]} + Intelligence × ${spTier(sp)} (+${ap})${power?` + magic power (+${power})`:''}<br>= <b>${sp.base[0]+ap+power}-${sp.base[1]+ap+power}</b> with Intelligence ${h.s.int}`,
+      `<b>Damage</b> = ${sp.base[0]}-${sp.base[1]} + ${sp.cantrip?`level bonus (+${cantripFlat(h)}) + Intelligence × ${cantripInt(lvlOf(h))}`:`Intelligence × ${spMul(sp)}`} (+${ap})${power?` + magic power (+${power})`:''}<br>= <b>${sp.base[0]+ap+power}-${sp.base[1]+ap+power}</b> with Intelligence ${h.s.int}`,
       `<b>Hit chance</b> = 90% + Wisdom = ${clamp(90+h.s.wis,50,98)}%. Spells ignore dodge.`,
       `${ICON[sp.el]} The target's Defense counts at half. Weakness ×1.5, resistance ×0.5, immune none.`,
       `<b>Crit</b> = Luck × 2 = ${critOf(h,'magic')}%, for ×1.5 damage and a chance of an elemental effect.`,
@@ -809,7 +816,7 @@ const A={
     else if(t==='armor'){const a=ARMORS[k];if(h.s.str<a.str)return;if(!h.ownA.includes(k)){if(!pay(a.cost))return;h.ownA.push(k)}h.armor=k}
     else if(t==='charm'){h.ownC=h.ownC||[];if(!h.ownC.includes(k)){if(!pay(CHARMS[k].cost))return;h.ownC.push(k)}h.charm=k}
     else if(t==='skill'){if(!reqOk(h,SKILLS[k].req)||!pay(SKILLS[k].cost))return;h.skills.push(k)}
-    else if(t==='spell'){if(apt(h)<SPELLS[k].minApt||!pay(SPELLS[k].cost))return;h.spells.push(k)}
+    else if(t==='spell'){if(apt(h)<SPELLS[k].minApt||(SPELLS[k].prev&&!h.spells.includes(SPELLS[k].prev))||!pay(SPELLS[k].cost))return;h.spells.push(k)}
     else if(t==='tech'){const nx=TECHLINES[k].tiers[h.tech[k]];if(!nx||!pay(nx.cost))return;h.tech[k]++}
     else if(t==='spec'){const cur=h.specials[k]||0;if(cur>=4||!pay(SPEC_COST[cur]))return;h.specials[k]=cur+1}
     else if(t==='item'){if(!pay(ITEMS[k].cost,false))return;state.items[k]++}
@@ -1003,7 +1010,7 @@ function float(el,text,cls){
 }
 function fx(el,g){const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
 function die(u){if(!u.isHero)sfx('foedie');logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
-  if(u.isHero&&u.gold>0&&!state.dev){const loss=Math.min(u.gold,Math.max(1,Math.floor(u.gold*.05)));u.gold-=loss;logLine(`${u.name} loses ${loss} GP.`);setTimeout(()=>float(u.el,`-${loss} GP`,'crit'),350)}if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone')}
+  if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone')}
 async function hurt(u,dmg,o={}){
   if(dmg<=0){float(u.el,'Immune','miss');logLine(`${u.name} is immune!`);await sleep(450);return}
   u.hp=Math.max(0,u.hp-dmg);
@@ -1478,7 +1485,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.54';
+const VERSION='0.55';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1568,9 +1575,10 @@ async function endBattle(result){
     const lost=state.streak||0;state.streak=0;
     await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No XP or gold earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
   }else{
+    const lossTxt=state.heroes.map(h=>{let g=0,x=0;if(!state.dev){g=Math.floor((h.gold||0)*.10);h.gold-=g;const L=lvlOf(h),into=(h.xp||0)-lvlStart(L);x=Math.floor(into*.25);h.xp-=x}return `${h.icon} ${h.name}: −${g} GP, −${x} XP`}).join('<br>');
     state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)});
     state.fights=0;state.streak=0;
-    await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero who fell lost 5% of their gold (at least 1). Spend what you have and try again.</p>');
+    await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero loses 10% of their gold and 25% of their progress toward the next level (never a level itself).</p><p class="sm">'+lossTxt+'</p>');
   }
   state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;delete h.el});
   B=null;save();show('hub');renderHub();lobbyOn();
