@@ -477,9 +477,9 @@ function heroCard(h,tap){
 function levelBanner(){   // announce any levels gained since the player last looked at the hub
   const got=[];
   (state.heroes||[]).forEach(h=>{const L=lvlOf(h);if(h.lvSeen===undefined){h.lvSeen=L;return}
-    if(L>h.lvSeen){const n=L-h.lvSeen;h.lvSeen=L;h.hp=Math.min(maxHp(h),h.hp+lvHp(h)*n);h.mp=Math.min(maxMp(h),h.mp+lvMp(h)*n);h.sta=Math.min(maxSta(h),(h.sta||0)+lvSta(h)*n);got.push([h,n])}});
+    if(L>h.lvSeen){const n=L-h.lvSeen;h.lvSeen=L;h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);got.push([h,n])}});
   if(!got.length)return;save();
-  modal(`<h3 class="pix" style="margin:0 0 8px">🎉 Level up!</h3>`+got.map(([h,n])=>`<p>Congratulations! <b>${esc(h.name)}</b> has gained ${n>1?n+' levels':'a level'}. HP is increased by ${lvHp(h)*n} and MP by ${lvMp(h)*n}.</p>`).join(''),['OK']);
+  modal(`<h3 class="pix" style="margin:0 0 8px">🎉 Level up!</h3>`+got.map(([h,n])=>`<p>Congratulations! <b>${esc(h.name)}</b> has gained ${n>1?n+' levels':'a level'}. Max HP is up by ${lvHp(h)*n} and max MP by ${lvMp(h)*n}, and ${esc(h.name)} is fully restored.</p>`).join(''),['OK']);
 }
 function renderHub(){try{preloadRig()}catch(e){}
   const F=FLOORS[state.floor];
@@ -1477,7 +1477,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.52';
+const VERSION='0.53';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1555,13 +1555,14 @@ async function endBattle(result){
     let msg='';
     if(B.boss){
       state.bossDown[state.floor]=true;
-      if(state.floor<FLOORS.length-1){state.floor++;state.maxFloor=Math.max(state.maxFloor,state.floor);state.fights=0;msg=`<p><b>The boss falls! You climb to ${FLOORS[state.floor].name}.</b></p>`}
-      else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p>'}
+      if(state.floor<FLOORS.length-1){state.floor++;state.maxFloor=Math.max(state.maxFloor,state.floor);state.fights=0;msg=`<p><b>The boss falls! You climb to ${FLOORS[state.floor].name}.</b></p><p>The whole party is fully restored.</p>`}
+      else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p><p>The whole party is fully restored.</p>'}
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
     await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:6px;color:var(--gold)">💰 ${state.heroes.length===1?(B.foes.length>1?'Creatures dropped':'Creature dropped')+' '+goldTotal+' gold.':'Gold found: '+goldTotal+' · +'+goldEach+' each'}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} XP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in XP, plus a small % bonus.</span></div>`);
     musicStop('victory');
     state.heroes.filter(h=>h.hp>0).forEach(h=>{const a=maxHp(h),b=maxMp(h);h.hp=Math.min(a,h.hp+Math.ceil(a*.05));h.mp=Math.min(b,h.mp+Math.ceil(b*.05));h.sta=maxSta(h)});   // catch your breath: +5% HP/MP, Stamina fully recovered, applied on the Push Further screen
+    if(B.boss)state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)});   // a boss victory restores everyone, fallen heroes included
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
     await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No XP or gold earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
