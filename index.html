@@ -835,7 +835,7 @@ function rigHtml(h){
     if(PK[bs]&&PKF.indexOf(e[0])<0)e=['ready1',e[1],e[2],null,'ready1|sword'];   // packed robe sheets have no ready2/readyS body: hold it at the ready1 hand
     body=e[0];wn=e[1];ang=e[2];grk=e[4]||null}
   else if(pose==='cast'){body=pose;carry=true}
-  else if(pose==='hurt'){const e=set.idle;body='hurt';wn=e[1];ang=HURTANG[kind]||30;bk=true;grk='HURT'}   // recoil: the weapon stays gripped in the fist (a closed fist is painted onto the hurt frame)
+  else if(pose==='hurt'){const e=set.idle;body='hurt';wn=e[1];ang=HURTANG[kind]||30;grk='HURT'}   // recoil: the weapon stays gripped in the fist (a closed fist is painted onto the hurt frame)
   else if(pose==='idleB'){body='ready1';carry=true;cdx=CASTBACK[0];cda=CASTBACK[1]}   // dance stance: the back-carried weapon sways right and turns clockwise (cast frame keeps it in place)   // stance with the weapon on the back (victory dance)
   else if(!set[pose]){body='ready1';carry=true}
   else{const e=set[pose];body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back'}
@@ -849,7 +849,7 @@ function rigHtml(h){
     o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]+cda}deg);z-index:3">`;
   }
   if(wn){
-    const key=grk||(body+'|'+gk),g=grk==='HURT'?RIGHURT[bs]:GT[key],front=kind!=='bow'&&!bk;
+    const key=grk||(body+'|'+gk),g=grk==='HURT'?RIGHURT[bs]:GT[key],front=grk==='HURT'||(kind!=='bow'&&!bk);
     let wimg=wn;if(art&&wn==='bow_arrow')wimg=art; else if(art&&WBASE[art]===wn)wimg=art;
     const m=RIGW[wimg],ws=m.s*S;
     o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(g[0]-off)*S-m.gx*ws}px;top:${g[1]*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${ang}deg);z-index:${front?3:1}">`;
@@ -858,6 +858,7 @@ function rigHtml(h){
   o+=L(body,2);
   if(wn&&kind!=='bow'&&rigHand(bs,body)&&!bk)o+=L(body+'_hand',4);
   if(wn&&RIGFG.has(body))o+=L(body+'_fg',5);
+  if(body==='hurt')o+=`<img src="img/hh_${bs}.png" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:4">`;   // the fist sits over the weapon
   return `<div class="rig" style="width:${(dim[0]-off)*S}px;height:${dim[1]*S}px;margin-bottom:${-(RIGPAD[bs]??45)*S}px">${o}</div>`;   // empty space under the feet differs per sheet: pull it in so every hero's feet sit on the same line
 }
 const _pre={};
@@ -872,6 +873,7 @@ function preloadAll(){
     (state.heroes||[]).filter(hasRig).forEach(h=>{
       const sets=new Set([rigSet(h)]);(h.ownA||[]).forEach(k=>sets.add(rigSet(Object.assign({},h,{armor:k}))));
       sets.forEach(bs=>{
+        go(`img/hh_${bs}.png`);
         if(PK[bs]){go(`img/${bs}.png`);return}
         poses.forEach(q=>{go(`img/${bs}/${q}.png`);if(RIGHAND.has(q)||q==='releaseB')go(`img/${bs}/${q}_hand.png`);if(RIGFG.has(q))go(`img/${bs}/${q}_fg.png`)});
       });
@@ -1441,7 +1443,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.46';
+const VERSION='0.47';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
