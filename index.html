@@ -285,7 +285,7 @@ const SPELLS={
 const TIERCOST=[0,0,160,480,960],TIERN=['','','II','III','IV'];
 ['shock','icicle','firelance','drain','mend','shield'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
   SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),base:s.base?[s.base[0]*2**(t-1),s.base[1]*2**(t-1)]:undefined,d:s.type==='shield'?`🔰 Ally takes ${2*t} less magic damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:TIERCOST[t],prev:pk})}});
-const spellTag=s=>s.type==='heal'?'💚 heal '+s.base[0]+'-'+s.base[1]:s.type==='drain'?ICON[s.el]+' '+s.base[0]+'-'+s.base[1]+' · heals you for half':s.type?s.d:ICON[s.el]+' '+s.base[0]+'-'+s.base[1];
+const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+(wpn(h).magic||0):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heal '+r:s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.type?s.d:ICON[s.el]+' '+r};
 const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
   cover:{n:'Cover',sta:2,cost:45,req:{str:3,wis:2},d:'Take hits aimed at an ally until your next turn'},
@@ -624,7 +624,7 @@ function renderShop(){
       return rowI(s.n+` <span class="mut sm">${s.sta} STA</span>`,s.d+` · needs ${reqTxt(s.req)}`,own?btn('Learned','x',{},true):!reqOk(h,s.req)?btn('Needs '+reqTxt(s.req),'x',{},true):btn(`${s.cost} GP`,'buy',{t:'skill',k},h.gold<s.cost))}).join('');
   }else if(tab==='magic'){
     body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+Object.keys(SPELLS).filter(k=>!SPELLS[k].prev||h.spells.includes(SPELLS[k].prev)).map(k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
-      const d=(s.cantrip?'Cantrip · free to cast':s.mp+' MP')+' · '+spellTag(s)+(s.minApt?` · needs Apt ${s.minApt}`:'');
+      const d=(s.cantrip?'Cantrip · free to cast':s.mp+' MP')+' · '+spellTag(s,h)+(s.minApt?` · needs Apt ${s.minApt}`:'');
       return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} GP`,'buy',{t:'spell',k},h.gold<s.cost))}).join('');
   }else{
     body=Object.keys(FAMS).map(fk=>{
@@ -733,7 +733,7 @@ function renderSheet(){
     body=ks.length?ks.map(k=>{const t=h.specials[k];return rowT('special',k,`${specName(k,t)} <span class="mut sm">Tier ${t} · ${specMpTxt(h,k)}</span>`,tierText(k,t),'')}).join(''):'<div class="mut" style="padding:10px">No special attacks learned yet. Learn them in Train & Shop.</div>';
   }else if(tab==='spells'){
     body=`<div class="mut sm" style="margin-bottom:6px">Aptitude ${apt(h)} · MP ${h.mp}/${maxMp(h)}</div>`
-      +(h.spells.length?h.spells.map(k=>{const x=SPELLS[k];return rowT('spell',k,x.n,(x.cantrip?'Cantrip · free to cast':x.mp+' MP')+' · '+spellTag(x),'')}).join(''):'<div class="mut" style="padding:10px">No spells learned yet.</div>');
+      +(h.spells.length?h.spells.map(k=>{const x=SPELLS[k];return rowT('spell',k,x.n,(x.cantrip?'Cantrip · free to cast':x.mp+' MP')+' · '+spellTag(x,h),'')}).join(''):'<div class="mut" style="padding:10px">No spells learned yet.</div>');
   }else{
     body=Object.keys(TECHLINES).map(k=>{const Lx=TECHLINES[k],lv=h.tech[k];
       const rows=Lx.tiers.map((t,i)=>`<div class="sm ${i<lv?'':'mut'}">${i<lv?'✔':'○'} Tier ${i+1} — ${tierDesc(t)}</div>`).join('');
@@ -1488,7 +1488,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.56';
+const VERSION='0.57';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
