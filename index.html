@@ -234,13 +234,13 @@ const TONGUE_CHANCE=.6;   // King Frog: share of attacks that are tongue lashes
 const STATS=[['agi','Agility','Dodge · light weapons'],['spd','Speed','Turn order · Dodge'],['str','Strength','HP · heavy weapons · heavy armor'],['wil','Willpower','HP'],['int','Intelligence','Aptitude → MP & spell power'],['wis','Wisdom','Aptitude → MP · healing']];
 
 const WEAPONS={
-  ratty_dirk:{n:'Rusty Short Sword',t:'blade',min:1,max:3,light:true,cost:0},
-  ratty_bow:{n:'Weak Bow',t:'pierce',min:1,max:3,light:true,ranged:true,cost:0},
+  ratty_dirk:{n:'Rusty Short Sword',t:'blade',min:1,max:3,light:true,cost:10},
+  ratty_bow:{n:'Weak Bow',t:'pierce',min:1,max:3,light:true,ranged:true,cost:10},
   ratty_staff:{n:'Simple Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'simplestaff',legacy:1},
-  flicker_staff:{n:'Flicker Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'flickerstaff',el:'fire',elb:1},
-  static_staff:{n:'Static Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'staticstaff',el:'lightning',elb:1},
-  chill_staff:{n:'Chill Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'chillstaff',el:'ice',elb:1},
-  breeze_staff:{n:'Breeze Staff',t:'blunt',min:1,max:2,light:false,cost:0,art:'breezestaff',el:'wind',elb:1},
+  flicker_staff:{n:'Flicker Staff',t:'blunt',min:1,max:2,light:false,cost:10,art:'flickerstaff',el:'fire',elb:1},
+  static_staff:{n:'Static Staff',t:'blunt',min:1,max:2,light:false,cost:10,art:'staticstaff',el:'lightning',elb:1},
+  chill_staff:{n:'Chill Staff',t:'blunt',min:1,max:2,light:false,cost:10,art:'chillstaff',el:'ice',elb:1},
+  breeze_staff:{n:'Breeze Staff',t:'blunt',min:1,max:2,light:false,cost:10,art:'breezestaff',el:'wind',elb:1},
   dagger:{n:'Dagger',t:'blade',min:2,max:4,light:true,cost:45},
   short_sword:{n:'Short Sword',t:'blade',min:3,max:5,light:true,str:3,cost:60},
   short_bow:{n:'Short Bow',t:'pierce',min:3,max:6,light:true,ranged:true,cost:60},
@@ -819,7 +819,7 @@ const RIGOV={t2:{oneh:{wind:['releaseB','sword',-75,'back']},bow:{raise:['readyB
 ['t4','t4l','t4c','t4s','t4p','t4r','t4r2'].forEach(k=>RIGOV[k]=Object.assign({},RIGOV.t2,{twoh:{idle:['ready2','greatsword',45]}}));   // Regnar holds the blade at about 40° clockwise
 // Weapon carried on the back, over the rear shoulder and behind the body, whenever the hero isn't mid-attack.
 const BACKD={1:[-73.4,-32.4],2:[-98.4,-50.4],3:[-100,-58],4:[-131.4,-30.4]};   // rear-shoulder point minus the ready1 grip point, per toon (set-image px)
-const RIGBACK={sword:[150,-16,-30],greatsword:[150,-18,-46],staff:[-30,0,0],bow:[-25,-6,32]};   // base weapon -> [rotation deg, extra dx, extra dy]
+const RIGBACK={sword:[150,-16,-30],greatsword:[150,-18,-46],staff:[-30,0,0],bow:[-25,34,32]};   // base weapon -> [rotation deg, extra dx, extra dy]
 const PKF=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down','wind1_hand','hit1_hand','wind2_hand','hit2_hand','windS_hand','hitS_hand','hitS_fg','releaseB_hand'];
 const PK={t1r2:1,t2r2:1,t3r2:1,t4r2:1,t1r:1,t2r:1,t3r:1,t4r:1};   // sets packed into one sprite sheet (img/<set>.png, 5 columns)
 const rigHand=(bs,p)=>RIGHAND.has(p)||(/^t[234]/.test(bs)&&p==='releaseB');
@@ -1438,7 +1438,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.42';
+const VERSION='0.43';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
