@@ -111,7 +111,8 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 #party{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:7px 0}
 .pc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 5px;font-size:11px}
 .pc.act{border-color:var(--gold);box-shadow:0 0 6px var(--gold)}.pc.ko{opacity:.6}
-.pc .bar{height:6px}.pc .mp i{background:var(--blu)}.pc .sta i{background:#b6e24b}
+.pc .bar{height:14px;position:relative;margin-top:3px}.pc .mp i{background:var(--blu)}.pc .sta i{background:#d2ff4d}
+.pc .bar span{position:absolute;inset:0;text-align:center;font:700 10px/14px system-ui,sans-serif;background:linear-gradient(90deg,#0b0b10 var(--p),#fff var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;pointer-events:none}
 #log{height:54px;overflow:hidden;font-size:12px;color:var(--mut);margin:4px 0;display:flex;flex-direction:column;justify-content:flex-end}
 .mt{font-size:12px;color:var(--gold);margin:2px 0 5px}
 .mg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
@@ -976,8 +977,8 @@ function updateUnit(u){
 }
 function updateParty(){
   $('#party').style.gridTemplateColumns=`repeat(${B.heroes.length},1fr)`;
-  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${esc(h.name)} <span class="mut">${h.hp}/${maxHp(h)}</span></b>
-   <div class="bar"><i style="width:${100*h.hp/maxHp(h)}%"></i></div>${hasMp(h)?`<div class="bar mp"><i style="width:${100*h.mp/Math.max(1,maxMp(h))}%"></i></div>`:''}${hasSta(h)?`<div class="bar sta"><i style="width:${100*(h.sta||0)/Math.max(1,maxSta(h))}%"></i></div>`:''}</div>`).join('');
+  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${esc(h.name)}</b>
+   ${[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('')}</div>`).join('');
 }
 function refresh(){B.heroes.concat(B.foes).forEach(updateUnit);updateParty()}
 function setActive(u){
@@ -1490,7 +1491,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.58';
+const VERSION='0.59';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
