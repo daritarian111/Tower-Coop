@@ -543,7 +543,7 @@ function renderSlots(){
     return `<div class="ri2" style="display:block;${on?'border-color:#ffb347':''}"><b>Game ${n}${on?' (playing)':''}</b>${body}
       <div class="row2">${on?(x?btn('Continue','hub',{},false,'primary'):btn('New Game','setup',{},false,'primary')):btn(x?'Play':'New Game','slotGo',{n},false,'primary')}${x?btn('Delete','slotDel',{n},false,'ghost'):''}</div>${x?`<label class="sm" style="display:block;margin-top:6px"><input type="checkbox" data-a="slotDev" data-n="${n}" ${x.dev?'checked':''}> DEV mode (infinite RP)</label>`:''}</div>`}).join('')+`<div class="row">${btn('← Back','slotBack')}</div>`;
 }
-function openStart(){
+function openStart(){try{preloadAll(true).then(()=>{Object.keys(_pre).forEach(k=>{if(k.endsWith('#')&&!(_pre[k]&&_pre[k]._keep))delete _pre[k]})})}catch(e){}
   const n=[1,2,3].filter(k=>slotInfo(k)).length;
   $('#start').innerHTML=`<div style="text-align:center;padding:26px 10px 10px"><img src="img/tower_icon.png" alt="" style="width:96px;height:96px"><div class="pix" style="font-size:26px;margin:8px 0 2px">The Tower</div><div class="mut sm">v${VERSION}</div></div>
    <div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div>
@@ -904,7 +904,7 @@ function rigHtml(h){
   return `<div class="rig" style="width:${(dim[0]-off)*S}px;height:${dim[1]*S}px;margin-bottom:${-(RIGPAD[bs]??45)*S}px">${o}</div>`;   // empty space under the feet differs per sheet: pull it in so every hero's feet sit on the same line
 }
 const _pre={};
-function preloadAll(){
+function preloadAll(everyone){
   const ps=[],go=u=>{if(!_pre[u])_pre[u]=new Promise(r=>{const i=new Image();const to=setTimeout(r,7000);const fin=()=>{clearTimeout(to);r()};i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(fin)};i.onerror=fin;i.src=u;_pre[u+'#']=i});ps.push(_pre[u])};
   try{
     Object.values(FOES).forEach(f=>{if(f.frames)['closed','open','tongue'].forEach(m=>go(`img/${f.img}_${m}.png`));else if(f.img)go(`img/${f.img}.png`)});
@@ -912,7 +912,9 @@ function preloadAll(){
     Object.values(BGS).forEach(l=>l.forEach(n=>go(`img/${n}.jpg`)));
     Object.keys(RIGW).forEach(k=>go(`img/w/${k}.png`));go('img/w/arrow.png');
     const poses=['ready1','ready2','readyS','readyB','drawB','wind1','hit1','wind2','hit2','windS','hitS','releaseB','cast','hurt','down'];
-    (state.heroes||[]).filter(hasRig).forEach(h=>{
+    const hl=(state&&state.heroes||[]).slice();
+    if(everyone)[1,2,3,4].forEach(t=>Object.keys(ARMORS).forEach(a=>hl.push({toon:t,armor:a,ownA:[a]})));   // first load: every avatar in every outfit
+    hl.filter(hasRig).forEach(h=>{
       const sets=new Set([rigSet(h)]);(h.ownA||[]).forEach(k=>sets.add(rigSet(Object.assign({},h,{armor:k}))));
       sets.forEach(bs=>{
         go(`img/hh_${bs}.png`);
@@ -1488,7 +1490,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.57';
+const VERSION='0.58';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
