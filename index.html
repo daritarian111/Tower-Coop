@@ -512,7 +512,19 @@ const TOONS=6;const TOONNAME={1:'Chad',2:'Mia',3:'Orianna',4:'Regnar',6:'Fernand
 const TOONARM={robe:'robe',robe2:'robe2',leather:'leather',chain:'chain',scale:'scale',plate:'plate'};
 const TOONSETS=[1,2,3,4];   // toons with a portrait per armor
 const toonImg=h=>TOONSETS.includes(h.toon)?'toon'+h.toon+'_'+(TOONARM[h.armor]||'base'):'toon'+h.toon;
-const portrait=(h,ht)=>h.toon?`<img src="img/${toonImg(h)}.png" style="height:${ht}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`:heroImg(h,ht);
+const PBASE={oneh:'sword',twoh:'greatsword',staff:'staff',bow:'bow'};
+// portrait weapon: big weapons (bows, staves, swords, great swords, war hammer/axe) peek over the left shoulder; small ones hang on the belt
+function portraitWeapon(h,ht){
+  if(!hasRig(h))return '';
+  const w=wpn(h),kind=rigKind(h),bn=PBASE[kind]||'sword',art=w.art;
+  let wimg=bn;if(art&&WBASE[art]===bn)wimg=art;
+  const m=RIGW[wimg];if(!m)return '';
+  const big=kind!=='oneh'||wimg==='sword',k=m.s*(kind==='staff'?.95:1.4)*ht/305,P=PORTPOS[big?'back':'belt'];
+  const pos=big?(kind==='bow'?P.bow:kind==='staff'?P.staff:P.blade):P.belt;
+  const L=pos[0],T=pos[1]*ht,rot=pos[2];
+  return `<img src="img/w/${wimg}.png" alt="" style="position:absolute;width:${m.w*k}px;height:${m.h*k}px;left:calc(${L}% - ${m.gx*k}px);top:${T-m.gy*k}px;transform-origin:${m.gx*k}px ${m.gy*k}px;transform:rotate(${rot}deg);z-index:${big?0:2};pointer-events:none">`}
+const PORTPOS={back:{blade:[78,.15,194],bow:[76,.40,14],staff:[80,.44,8]},belt:{belt:[26,.50,190]}};
+const portrait=(h,ht)=>h.toon?`<span style="position:relative;display:inline-block;line-height:0;isolation:isolate">${portraitWeapon(h,ht)}<img src="img/${toonImg(h)}.png" style="height:${ht}px;width:auto;position:relative;z-index:1" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'"></span>`:heroImg(h,ht);
 const STARTW=['ratty_dirk','ratty_bow','flicker_staff','static_staff','chill_staff','breeze_staff'];
 function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._gp0=h.gold;h.gold=999999}else{h.gold=h._gp0||0;delete h._gp0}});x.dev=on}
 function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
@@ -613,7 +625,7 @@ function renderShop(){
     }).join('')+'<div class="mut sm">Items are shared by the whole party and don’t count toward level.</div>';
   }
   $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big"><img class="ico" src="img/icon_shop.png" alt=""> Train & Shop</div></div>
-   <div class="tabs">${heroTabs}</div>${heroCard(h)}<div style="text-align:right;margin:-2px 0 4px">${btn('✏️ Rename','rename',{},false,'ghost')}</div>
+   <div class="tabs">${heroTabs}</div>${heroCard(h,true)}<div style="text-align:right;margin:-2px 0 4px">${btn('✏️ Rename','rename',{},false,'ghost')}</div>
    <div class="tabs">${tabs}</div>${body}
    <div class="row">${btn('← Back to the Tower','hub')}</div>`;
 }
@@ -838,6 +850,7 @@ const RIGOV={t2:{bow:{raise:['readyB','bow',-4],fire:['readyB','bow',-4],wind:['
 ['t4','t4l','t4c','t4s','t4p','t4r','t4r2'].forEach(k=>RIGOV[k]=Object.assign({},RIGOV.t2,{twoh:{idle:['ready2','greatsword',45]}}));   // Regnar holds the blade at about 40° clockwise
 // Weapon carried on the back, over the rear shoulder and behind the body, whenever the hero isn't mid-attack.
 const BACKD={1:[-73.4,-32.4],2:[-98.4,-50.4],3:[-100,-58],4:[-131.4,-30.4]};   // rear-shoulder point minus the ready1 grip point, per toon (set-image px)
+const RIGBACKART={lighthammer:[20,36,40,{1:-16}]};   // per-art override of the back-carry [rotation, extra dx, extra dy]
 const RIGBACK={sword:[150,-16,-30],greatsword:[150,-18,-46],staff:[-30,0,0],bow:[-25,34,32]};   // base weapon -> [rotation deg, extra dx, extra dy]
 const PKF=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down','wind1_hand','hit1_hand','wind2_hand','hit2_hand','windS_hand','hitS_hand','hitS_fg','releaseB_hand'];
 const PK={t1r2:1,t2r2:1,t3r2:1,t4r2:1,t1r:1,t2r:1,t3r:1,t4r:1};   // sets packed into one sprite sheet (img/<set>.png, 5 columns)
@@ -860,9 +873,10 @@ function rigHtml(h){
   const L=(src,z)=>{if(PK[bs]){const i=PKF.indexOf(src);if(i<0)return '';const w=dim[0]*S,h2=dim[1]*S;return `<div style="position:absolute;left:${-off*S}px;top:0;width:${w}px;height:${h2}px;z-index:${z};background:url(img/${bs}.png) ${-(i%5)*w}px ${-Math.floor(i/5)*h2}px/${5*w}px ${4*h2}px no-repeat"></div>`}return `<img src="img/${bs}/${src}.png" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:${z}">`};
   let o='';
   if(carry){
-    const bn=set.idle[1],gr=GT['ready1|sword'],bd=BACKD[+bs[1]],rb=RIGBACK[bn];
+    const bn=set.idle[1],gr=GT['ready1|sword'],bd=BACKD[+bs[1]];
     let wimg=bn;if(art&&WBASE[art]===bn)wimg=art;
-    const m=RIGW[wimg],ws=m.s*S,px=gr[0]+bd[0]+rb[1]+cdx,py=gr[1]+bd[1]+rb[2];
+    const rb=RIGBACKART[wimg]||RIGBACK[bn];
+    const m=RIGW[wimg],ws=m.s*S,px=gr[0]+bd[0]+rb[1]+cdx+((rb[3]&&rb[3][+bs[1]])||0),py=gr[1]+bd[1]+rb[2];
     o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]+cda}deg);z-index:3">`;
   }
   if(wn){
@@ -1463,7 +1477,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.51';
+const VERSION='0.52';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
