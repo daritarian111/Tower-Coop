@@ -223,7 +223,7 @@ const ICON={dark:'🌑',fire:'🔥',lightning:'⚡',ice:'❄️',blade:'🗡️'
 
 /* ---------------- TUNING ---------------- */
 const LEVEL_AT=[0,100,300,650,1000],LEVEL_STEP=500;   // total XP needed for levels 1-5; each level after 5 needs LEVEL_STEP more
-const FOE_HP_MULT=1.25;   // foe HP boost (weapon damage now uses full Agility/Strength)
+const FOE_HP_MULT=1.25;   // foe HP boost (weapon damage now uses full Agility/Brawn)
 const ZERO_RP_GAP=5;       // heroes this many levels above a foe earn no XP from it
 const ZERO_GOLD_GAP=7;     // a creature this many levels below the party's top hero drops no gold
 const POISON_TURNS=4;
@@ -231,7 +231,7 @@ const HERO_POISON_DMG=2,HERO_POISON_END=.2,HERO_POISON_MAX=6;   // venom on hero
 const TONGUE_CHANCE=.6;   // King Frog: share of attacks that are tongue lashes
 
 /* ---------------- DATA ---------------- */
-const STATS=[['agi','Agility','Dodge · light weapons'],['spd','Speed','Turn order · Dodge'],['str','Strength','HP · heavy weapons · heavy armor'],['wil','Willpower','HP'],['int','Intelligence','Aptitude → MP & spell power'],['wis','Wisdom','Aptitude → MP · healing']];
+const STATS=[['agi','Agility','Dodge · light weapons'],['spd','Speed','Turn order · Dodge'],['str','Brawn','HP · heavy weapons · heavy armor'],['wil','Willpower','HP'],['int','Intelligence','Aptitude → MP & spell power'],['wis','Wisdom','Aptitude → MP · healing']];
 
 const WEAPONS={
   ratty_dirk:{n:'Rusty Short Sword',t:'blade',min:1,max:3,light:true,cost:10,art:'shortsword'},
@@ -255,7 +255,7 @@ const WEAPONS={
   great_sword:{n:'Great Sword',t:'blade',min:8,max:15,light:false,str:5,cost:250,art:'greatsword',rig:'twoh'},
   long_bow:{n:'Longbow',t:'pierce',min:5,max:9,light:true,ranged:true,cost:270,art:'longbow'}
 };
-const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Str)'}${w.str?' · needs STR '+w.str:''}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`;
+const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Brw)'}${w.str?' · needs BRW '+w.str:''}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`;
 const ARMORS={
   ratty_rags:{n:'Cloth Shirt',def:0,pen:0,str:0,cost:0},
   leather:{n:'Leather Vest',def:1,pen:0,str:0,cost:45},
@@ -382,7 +382,7 @@ const FLOORS=[
 ];
 
 /* ---------------- DERIVED STATS ---------------- */
-const lvHp=h=>5+h.s.str,lvMp=h=>Math.ceil(apt(h)/2);   // each level gained: HP +5 plus Strength, MP +half Aptitude (rounded up)
+const lvHp=h=>5+h.s.str,lvMp=h=>Math.ceil(apt(h)/2);   // each level gained: HP +5 plus Brawn, MP +half Aptitude (rounded up)
 const maxHp=h=>(h.s.str+h.s.wil)*5+10+lvHp(h)*(lvlOf(h)-1);
 const apt=h=>h.s.int+h.s.wis;
 const maxMp=h=>10+apt(h)*3+lvMp(h)*(lvlOf(h)-1);   // base 10 for everyone, plus stats
@@ -456,7 +456,7 @@ function heroCard(h,tap){
   const s=h.s,L0=lvlOf(h),into=(h.xp||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
   return `<div class="hc${tap?' tapc':''}"${tap?` data-a="sheet" data-i="${state.heroes.indexOf(h)}"`:''}><div class="hi">${portrait(h,64)}</div><div class="hb"><b>${h.name}</b><span class="lv">Lv ${L0} <span class="mut">(${into}/${need} to next)</span></span><span class="rp">${state.dev?'∞':h.gold} GP</span>
   <div class="mut sm">HP ${h.hp}/${maxHp(h)} · MP ${h.mp}/${maxMp(h)} · Dodge ${dodgeOf(h)}% · Apt ${apt(h)} · Def ${defOf(h)}</div>
-  <div class="sm">AGI ${s.agi} · SPD ${s.spd} · STR ${s.str} · WIL ${s.wil} · INT ${s.int} · WIS ${s.wis} · LCK ${h.luck}</div>
+  <div class="sm">AGI ${s.agi} · SPD ${s.spd} · BRW ${s.str} · WIL ${s.wil} · INT ${s.int} · WIS ${s.wis} · LCK ${h.luck}</div>
   <div class="mut sm">${wpn(h).n} · ${arm(h).n}</div></div></div>`;
 }
 function levelBanner(){   // announce any levels gained since the player last looked at the hub
@@ -560,14 +560,14 @@ function renderShop(){
       +rowI(`Luck ${h.luck}`,'Random at start. Crits, crit effects, bonus XP, turn-order ties.','');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
-      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
+      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
     const WCAT=[['Swords',k=>/sword/.test(k)],['Daggers',k=>/dagger|dirk/.test(k)],['Axes',k=>/axe/.test(k)],['Hammers & Maces',k=>/hammer|mace/.test(k)],['Bows',k=>WEAPONS[k].ranged],['Staves',k=>/staff/.test(k)]];
     const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));let left=wl.slice();
     const wgroups=WCAT.map(([n,f])=>{const g=left.filter(k=>f(k));left=left.filter(k=>!f(k));return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.sort((a,b)=>WEAPONS[a].cost-WEAPONS[b].cost).map(wrow).join(''):''}).join('')+(left.length?'<div class="mt" style="font-size:13px;opacity:.85">Other</div>'+left.map(wrow).join(''):'');
     body='<div class="mt">Weapons</div>'+wgroups+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
       const a=ARMORS[k],own=h.ownA.includes(k),eq=h.armor===k,weak=h.s.str<a.str;
-      const d=`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs STR '+a.str:''}`;
-      return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs STR ${a.str}`,'x',{},true):own?gearBtns(h,'armor',k,a.cost):btn(`${a.cost} GP`,'buy',{t:'armor',k},h.gold<a.cost));
+      const d=`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs BRW '+a.str:''}`;
+      return rowI(a.n,d,eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${a.str}`,'x',{},true):own?gearBtns(h,'armor',k,a.cost):btn(`${a.cost} GP`,'buy',{t:'armor',k},h.gold<a.cost));
     }).join('')+'<div class="mt">Charms</div>'+Object.keys(CHARMS).map(k=>{const c=CHARMS[k],own=(h.ownC||[]).includes(k),eq=h.charm===k;
       return rowI(c.n,`☠️ Resist poison ${c.res}%`,eq?btn('Equipped','x',{},true):own?gearBtns(h,'charm',k,c.cost):btn(`${c.cost} GP`,'buy',{t:'charm',k},h.gold<c.cost));
     }).join('');
@@ -609,7 +609,7 @@ function infoHtml(h,t,k){
   if(t==='charm'){const c=CHARMS[k];return `<h3 class="pix" style="margin:0 0 6px">${c.n}</h3><div class="sm">When the King Frog's barbed tongue would poison the wearer, there is a <b>${c.res}%</b> chance the venom is resisted. Venom deals ${HERO_POISON_DMG} per round, may end on its own (${Math.round(HERO_POISON_END*100)}% each round) and lasts at most ${HERO_POISON_MAX} rounds. An Antidote cures it at once.</div>`}
   const L=a=>a.filter(Boolean).map(x=>`<div class="sm" style="margin:5px 0">${x}</div>`).join('');
   if(t==='weapon'){
-    const w=WEAPONS[k],stat=w.light?h.s.agi:h.s.str,sn=w.light?'Agility':'Strength',line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
+    const w=WEAPONS[k],stat=w.light?h.s.agi:h.s.str,sn=w.light?'Agility':'Brawn',line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
     const b=stat,td=line?techSum(h,line,'dmg'):0,th=line?techSum(h,line,'hit'):0;
     return `<h3 class="pix" style="margin:0 0 6px">${w.n}</h3>`+L([
       `<b>Damage</b> = ${w.min}-${w.max} + ${sn} (+${b})${td?` + technique (+${td})`:''}<br>= <b>${w.min+b+td}-${w.max+b+td}</b> with ${sn} ${stat}`,
@@ -626,7 +626,7 @@ function infoHtml(h,t,k){
       a.pen?`<b>Speed −${a.pen}</b>: heavy gear lowers your turn order and your dodge.`:a.spb?'':'No Speed penalty.',
       a.spb?`<b>Speed +${a.spb}</b>: raises your turn order, and every point of Speed adds 3% dodge.`:'',
       a.intd?`<b>Dodge +Int×${a.intd}</b>: your Intelligence (${h.s.int}) adds ${a.intd*h.s.int}% dodge.`:'',
-      a.str?`<b>Needs STR ${a.str}</b> to wear (you have ${h.s.str}).`:'No Strength needed.']);
+      a.str?`<b>Needs BRW ${a.str}</b> to wear (you have ${h.s.str}).`:'No Brawn needed.']);
   }
   if(t==='spell'){
     const sp=SPELLS[k],power=techSum(h,'magic','dmg')+(wpn(h).magic||0);
@@ -673,15 +673,15 @@ function renderSheet(){
   const h=state.heroes[state.sheetHero]||state.heroes[0],tab=state.sheetTab||'equip',s=h.s;
   const L0=lvlOf(h),into=(h.xp||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
   const heroTabs=state.heroes.map((x,i)=>`<button class="${x===h?'sel':''}" data-a="sheet" data-i="${i}">${x.icon}</button>`).join('');
-  const tabs=[['equip','Equipment'],['skills','Skills'],['specials','Special Attacks'],['spells','Spells'],['techs','Advanced Training']]
+  const tabs=[['equip','Equipment'],['skills','Skills'],['specials','Special Attacks'],['spells','Spell Books'],['techs','Advanced Training']]
     .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="sheetTab" data-t="${k}">${n}</button>`).join('');
-  const stats=[['AGI',s.agi],['SPD',s.spd],['STR',s.str],['WIL',s.wil],['INT',s.int],['WIS',s.wis],['LCK',h.luck],['APT',apt(h)]].map(([n,v])=>`<div>${n}<b>${v}</b></div>`).join('');
+  const stats=[['AGI',s.agi],['SPD',s.spd],['BRW',s.str],['WIL',s.wil],['INT',s.int],['WIS',s.wis],['LCK',h.luck],['APT',apt(h)]].map(([n,v])=>`<div>${n}<b>${v}</b></div>`).join('');
   let body='';
   if(tab==='equip'){
     const w=wpn(h),a=arm(h);
     body=`<div class="mt">Equipped</div>`
       +rowT('weapon',h.weapon,`🗡️ ${w.n}`,wdesc(w),'')
-      +rowT('armor',h.armor,`🛡️ ${a.n}`,`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs STR '+a.str:''}`,'')
+      +rowT('armor',h.armor,`🛡️ ${a.n}`,`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs BRW '+a.str:''}`,'')
       +`<div class="mut sm" style="margin:4px 0">Total: Defense ${defOf(h)} · Dodge ${dodgeOf(h)}% · Speed ${spdOf(h)}</div>`
       +`<div class="mt">Weapons owned</div>`+h.ownW.map(k=>{const x=WEAPONS[k];return rowT('weapon',k,x.n,wdesc(x),h.weapon===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'weapon',k}))}).join('')
       +`<div class="mt">Armor owned</div>`+h.ownA.map(k=>{const x=ARMORS[k];return rowT('armor',k,x.n,`Defense ${x.def}${x.pen?' · Speed −'+x.pen:''}${x.spb?' · Speed +'+x.spb:''}${x.intd?' · Dodge +Int×'+x.intd:''}`,h.armor===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'armor',k}))}).join('')
@@ -1443,7 +1443,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.47';
+const VERSION='0.48';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
