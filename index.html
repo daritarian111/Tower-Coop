@@ -224,6 +224,7 @@ const ICON={dark:'🌑',fire:'🔥',lightning:'⚡',ice:'❄️',blade:'🗡️'
 /* ---------------- TUNING ---------------- */
 const LEVEL_AT=[0,100,300,650,1000],LEVEL_STEP=500;   // total XP needed for levels 1-5; each level after 5 needs LEVEL_STEP more
 const FOE_HP_MULT=1.25;   // foe HP boost (weapon damage now uses full Agility/Brawn)
+const STREAK_CAP=20;       // the win-streak bonus stops growing at this many wins (the streak itself keeps counting)
 const ZERO_RP_GAP=5;       // heroes this many levels above a foe earn no XP from it
 const ZERO_GOLD_GAP=7;     // a creature this many levels below the party's top hero drops no gold
 const POISON_TURNS=4;
@@ -490,7 +491,7 @@ function renderHub(){try{preloadRig()}catch(e){}
    <div class="hdr"><div class="pix big"><img src="img/tower_icon.png" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> The Tower <span class="mut" style="font-size:11px;font-weight:400">v${VERSION}</span></div></div>
    <div class="nav">${btn('◀','floor',{d:-1},state.floor<=0)}<div><b>${F.name}</b><div class="mut sm">Theme: ${F.theme}${down?' · boss defeated ✔':''}</div></div>${btn('▶','floor',{d:1},state.floor>=state.maxFloor)}</div>
    <div class="prog">${down?'Free roam — the boss will not return':'●'.repeat(Math.min(state.fights,F.fights))+'○'.repeat(Math.max(0,F.fights-state.fights))+' 💀'}</div>
-   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${Math.ceil((state.streak+1)/2)} XP & +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}% on the next win · resets on rest or defeat</div>`:''}
+   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${Math.ceil(Math.min(state.streak+1,STREAK_CAP+1)/2)} XP & +${(Math.min(state.streak,STREAK_CAP)*.5).toFixed(1).replace(/\.0$/,'')}% on the next win${state.streak>=STREAK_CAP?' (max)':''} · resets on rest or defeat</div>`:''}
    ${state.heroes.map(h=>heroCard(h,true)).join('')}
    <div class="mut sm" style="text-align:center;margin:-2px 0 6px">Tap a hero for their character sheet</div>
    <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'<img class="ico" src="img/tower_icon.png" alt=""> Enter the Tower','fight',{},false,'primary')}</div>
@@ -1477,7 +1478,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.53';
+const VERSION='0.54';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1539,7 +1540,7 @@ async function endBattle(result){
     let anyZero=false;
     const topL=Math.max(...state.heroes.map(lvlOf)),goldTotal=B.foes.reduce((t,f)=>{if(topL-(f.lvl||1)>=ZERO_GOLD_GAP)return t;const[a,b]=goldRange(f.lvl||1);return t+rnd(a,b)},0),goldEach=Math.ceil(goldTotal/Math.max(1,state.heroes.length));   // party splits the drop evenly, rounded up
     state.heroes.forEach(h=>{h.gold=(h.gold||0)+goldEach});
-    const streakPct=(state.streak||0)*.5,streakFlat=Math.ceil(((state.streak||0)+1)/2);   // flat bonus: half the win-streak count (this win included), rounded up
+    const sk=Math.min(state.streak||0,STREAK_CAP),streakPct=sk*.5,streakFlat=Math.ceil((Math.min((state.streak||0)+1,STREAK_CAP+1))/2);   // flat bonus: half the win-streak count (this win included), rounded up
     const lines=state.heroes.map(h=>{
       const L=lvlOf(h);
       let g=0;B.foes.forEach(f=>{if(L-f.lvl<ZERO_RP_GAP)g+=f.rp});
