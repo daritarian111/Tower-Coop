@@ -142,7 +142,7 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 @media (orientation:landscape) and (max-height:620px){
  #app:has(#battle.on){max-width:none;padding:0}
  #battle.on{position:fixed;inset:0;z-index:5;background:#000;overflow:hidden;display:block}
- #battle #field{position:absolute;inset:0;height:auto;border:0;border-radius:0;flex-direction:row;justify-content:flex-start;align-items:flex-end;padding:46px 3% 114px}
+ #battle #field{position:absolute;inset:0;height:auto;border:0;border-radius:0;flex-direction:row;justify-content:flex-start;align-items:flex-end;padding:46px 3% 142px}
  #battle #field.hasbg{padding-top:46px;background-position:center center}
  #battle #field .row3{width:46%;margin:0;flex-wrap:nowrap;justify-content:center!important;padding:0!important;gap:8px!important;align-items:flex-end}
  #battle #top{position:absolute;top:6px;left:10px;z-index:4;gap:12px;font-size:12px;color:#fff;text-shadow:0 1px 3px #000;justify-content:flex-start}
@@ -170,7 +170,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
 .cpick{display:block;width:100%;text-align:left;margin-bottom:6px;min-height:0;padding:8px 10px}.cpick.sel,.wrow.sel{border-color:#9a78e8;background:#35294d}.wrow{display:block;width:100%;text-align:left;margin-bottom:6px;min-height:0;padding:8px 10px}
 
 @media (orientation:landscape) and (max-height:620px){
- #battle #field.hasbg{padding-top:34px;padding-bottom:122px;background-size:cover;background-position:center bottom}
+ #battle #field.hasbg{padding-top:34px;padding-bottom:150px;background-size:cover;background-position:center bottom}
  #battle #heroes{transform:scale(var(--hs,1.2));transform-origin:50% 100%;width:50%;margin-right:auto;justify-content:center!important;gap:6px!important}
  #battle #foes{transform:scale(var(--fs,1.4));transform-origin:50% 100%;width:56%;gap:10px!important}
  #battle #foes{height:184px}
@@ -1441,7 +1441,7 @@ async function endOfRound(){
 function fitBattle(){
   const bt=$('#battle'),f=$('#field');if(!f||!B)return;
   if(!matchMedia('(orientation:landscape) and (max-height:620px)').matches){bt.style.removeProperty('--hs');bt.style.removeProperty('--fs');return}
-  const H=f.clientHeight,avail=H-34-122-6,st=14,ff=Math.round(H*.66),ff0=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
+  const H=f.clientHeight,avail=H-34-150-6,st=14,ff=Math.round(H*.66),ff0=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
   // Sizes depend only on the screen height, never on how many heroes or foes are on it (sized as if for 3 heroes and a 4-foe row).
   const hs=clamp((avail-2*st)/150,.45,1.05),fsz=clamp((ff0-6)/184,.45,1.0);
   bt.style.setProperty('--hs',hs.toFixed(2));bt.style.setProperty('--fs',fsz.toFixed(2));
@@ -1506,7 +1506,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.61';
+const VERSION='0.62';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
