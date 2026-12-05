@@ -387,7 +387,7 @@ Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:TIERS).forEach(
 const CLASSES={
   brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'rusty_sword',armor:'ratty_rags',spells:[],special:'power'},
   lithe:{n:'Lithe',icon:'🏹',st:{agi:5,spd:4,str:2,wil:2,int:3,wis:2},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
-  caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4},weapon:'flicker_staff',armor:'ratty_rags',spells:['ember'],pick:true,special:'burst'},
+  caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4},weapon:'flicker_staff',armor:'ratty_rags',spells:['ember'],pick:true,special:null},
   slate:{n:'Thief',icon:'🗡️',st:{agi:5,spd:4,str:3,wil:2,int:2,wis:2},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide'],special:'steal',luck:1}
 };
 const KING={  // King Slime: hit its weakness and it shifts to the next colour
@@ -487,7 +487,7 @@ const slotKey=n=>n===1?'towerRpgProto2':'towerRpgProto2_s'+n;
 function mkHero(key,i){
   const c=CLASSES[key];
   const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},luck:rnd(1,5)+(c.luck||0),gold:0,xp:0,
-    weapon:c.weapon,armor:c.armor,ownW:[c.weapon],ownA:[c.armor],free:[c.weapon,c.armor],spells:[...c.spells],skills:[...(c.skills||[])],specials:{[c.special]:1},tech:{sword:0,bow:0,magic:0,defense:0}};
+    weapon:c.weapon,armor:c.armor,ownW:[c.weapon],ownA:[c.armor],free:[c.weapon,c.armor],spells:[...c.spells],skills:[...(c.skills||[])],specials:c.special?{[c.special]:1}:{},tech:{sword:0,bow:0,magic:0,defense:0}};
   h.lvSeen=1;h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);return h;
 }
 function newState(heroes){
@@ -1611,7 +1611,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.79';
+const VERSION='0.80';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
