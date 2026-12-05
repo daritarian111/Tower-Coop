@@ -551,7 +551,7 @@ function levelBanner(){   // announce any levels gained since the player last lo
   if(!got.length)return;save();
   modal(`<h3 class="pix" style="margin:0 0 8px">🎉 Level up!</h3>`+got.map(([h,n])=>`<p>Congratulations! <b>${esc(h.name)}</b> has gained ${n>1?n+' levels':'a level'}. Max HP is up by ${lvHp(h)*n} and max MP by ${lvMp(h)*n}, and ${esc(h.name)} is fully restored.${statPts(h)>0?` <b style="color:var(--gold)">${statPts(h)} stat point${statPts(h)>1?'s':''} to spend at the Training Center!</b>`:''}</p>`).join(''),['OK']);
 }
-const TILE_IC=new Set(['tower_icon','icon_inn']);
+const TILE_IC=new Set(['tower_icon','icon_inn']),TILE_HAVE=new Set(['tower_icon','icon_inn']);   // add a name here when its picture exists
 function hubCard(h,i){
   const L0=lvlOf(h),pts=statPts(h),bars=[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('');
   return `<div class="hcc tapc" data-a="sheet" data-i="${i}"><div class="hcp">${portrait(h,38)}</div><div class="hcb"><b>${esc(h.name)}</b> <span class="lv">Lv ${L0}${pts>0?' ⭐':''}</span><div class="pc">${bars}</div></div>${i===0?`<button class="bagbtn" data-a="bag" title="Party bag" aria-label="Bag">🎒${nItems()>0?`<i>${nItems()}</i>`:''}</button>`:''}</div>`;
@@ -559,7 +559,7 @@ function hubCard(h,i){
 const nItems=()=>Object.keys(ITEMS).reduce((a,k)=>a+(state.items[k]>0?state.items[k]:0),0);
 function tileHtml(act,data,cap,img,emoji,main){
   const ds=Object.entries(data||{}).map(([k,v])=>`data-${k}="${v}"`).join(' ');
-  const pic=img?`<img class="${TILE_IC.has(img)?'ic':''}" src="img/${img}.png" alt="" onerror="this.outerHTML='${emoji}'">`:emoji;
+  const pic=img&&TILE_HAVE.has(img)?`<img class="${TILE_IC.has(img)?'ic':''}" src="img/${img}.png" alt="" onerror="this.outerHTML='${emoji}'">`:emoji;
   return `<button class="tile${main?' main':''}" data-a="${act}" ${ds}><div class="tq">${pic}</div><div class="tc">${cap}</div></button>`;
 }
 function renderHub(){try{preloadRig()}catch(e){}
@@ -1008,13 +1008,15 @@ function preloadAll(everyone){
     ps.push(_pre[u])};
   const goB=go;
   try{
-    Object.values(FOES).forEach(f=>{if(f.frames)['closed','open','tongue'].forEach(m=>go(`img/${f.img}_${m}.png`));else if(f.img){go(`img/${f.img}.png`);(f.fr||[]).forEach(n=>go(`img/${f.img}_${n}.png`))}});
+    const fls=[state.floor,state.floor+1].map(i=>FLOORS[i]).filter(Boolean),fk=new Set();   // this floor and the next only
+    fls.forEach(F=>{(F.pool||[]).forEach(k=>fk.add(k));if(F.boss)fk.add(F.boss)});
+    fk.forEach(k=>{const f=FOES[k];if(!f)return;if(f.frames)['closed','open','tongue'].forEach(m=>go(`img/${f.img}_${m}.png`));else if(f.img){go(`img/${f.img}.png`);(f.fr||[]).forEach(n=>go(`img/${f.img}_${n}.png`))}});
     Object.keys(IMGFAM).forEach(k=>go(`img/item_${k}.png`));
-    Object.values(BGS).forEach(l=>l.forEach(n=>go(`img/${n}.jpg`)));
+    [state.floor,state.floor+1].forEach(i=>(BGS[i]||[]).forEach(n=>go(`img/${n}.jpg`)));
     Object.keys(RIGW).forEach(k=>go(`img/w/${k}.png`));go('img/w/arrow.png');
     const poses=['ready1','ready2','readyS','readyB','drawB','wind1','hit1','wind2','hit2','windS','hitS','releaseB','cast','hurt','down'];
     const hl=(state&&state.heroes||[]).slice();
-    if(everyone)[1,2,3,4].forEach(t=>Object.keys(ARMORS).forEach(a=>hl.push({toon:t,armor:a,ownA:[a],_syn:1})));   // first load: every avatar in every outfit
+       // first load: every avatar in every outfit
     hl.filter(hasRig).forEach(h=>{
       const go=u=>goB(u,h._syn);
       const sets=new Set([rigSet(h)]);(h.ownA||[]).forEach(k=>sets.add(rigSet(Object.assign({},h,{armor:k}))));
@@ -1570,7 +1572,7 @@ function musicLoad(name='battle'){
     try{const c=musicCtx();if(!c)return res();
       const t=document.createElement('audio'),ogg=t.canPlayType('audio/ogg; codecs="vorbis"');
       const to=setTimeout(res,15000);
-      fetch('audio/'+name+(ogg?'.ogg':'.mp3')+'?v='+VERSION,{cache:'reload'}).then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=c.decodeAudioData(ab,ok,no);if(q&&q.then)q.then(ok,no)})).then(buf=>{MUS.bufs[name]=buf;clearTimeout(to);res()}).catch(()=>{clearTimeout(to);res()});
+      fetch('audio/'+name+(ogg?'.ogg':'.mp3')+'?v='+VERSION,{cache:'force-cache'}).then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=c.decodeAudioData(ab,ok,no);if(q&&q.then)q.then(ok,no)})).then(buf=>{MUS.bufs[name]=buf;clearTimeout(to);res()}).catch(()=>{clearTimeout(to);res()});
     }catch(e){res()}
   });
 }
@@ -1616,7 +1618,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.81';
+const VERSION='0.82';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
