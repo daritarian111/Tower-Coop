@@ -6,8 +6,17 @@
 <title>Tower RPG – Prototype</title>
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f0d14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- non-blocking: a slow font host must never hold up the first paint -->
 <style>
+#boot{position:fixed;inset:0;z-index:99999;background:#0f0d14 url(img/splash.jpg) center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:7vh;transition:opacity .5s}
+#boot::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#000c,#0000 55%)}
+#boot .bt{position:relative;font:700 34px system-ui,sans-serif;color:#ece6f5;text-shadow:0 2px 8px #000;margin-bottom:10px}
+#boot .bb{position:relative;width:min(420px,70vw);height:14px;border:1.5px solid #e6dcc3;border-radius:8px;background:#08070c;overflow:hidden;box-shadow:0 0 0 1px #000}
+#boot .bb i{display:block;height:100%;width:8%;border-radius:7px;background:#d2ff4d;box-shadow:inset 0 -5px 6px #0004,inset 0 2px 2px #fff5;transition:width .25s}
+#boot.ind .bb i{width:30%;animation:bind 1.1s ease-in-out infinite alternate}
+@keyframes bind{from{margin-left:0}to{margin-left:70%}}
+#boot .bs{position:relative;margin-top:8px;font:13px system-ui,sans-serif;color:#ece6f5;text-shadow:0 1px 4px #000}
+#boot.off{opacity:0;pointer-events:none}
 :root{--bg:#0f0d14;--panel:#1a1724;--panel2:#262036;--line:#3d3354;--tx:#ece6f5;--mut:#b8b0cc;--gold:#e6b85c;--red:#d9534f;--grn:#5cc08a;--blu:#5c9ce6}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -18,6 +27,10 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-app
 #start .stitle{text-align:left;padding:14px 18px 0;text-shadow:0 2px 6px #000,0 0 14px #000a}
 #start .startbtns{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:none;margin:0;padding:10px 12px 14px;background:linear-gradient(0deg,#000d,#0000)}
 #start .startbtns button{width:auto;min-width:150px;box-shadow:0 2px 8px #000a}
+#start .artbar{position:absolute;left:14px;bottom:14px;width:210px;font-size:12px;text-shadow:0 1px 4px #000;transition:opacity .6s}
+#start .artbar .bb2{height:10px;border:1.5px solid #e6dcc3;border-radius:6px;background:#08070c;overflow:hidden;margin-bottom:3px}
+#start .artbar .bb2 i{display:block;height:100%;width:4%;border-radius:5px;background:#d2ff4d;transition:width .3s}
+.updnote{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9000;background:#1a1724ee;border:1px solid #9a78e8;border-radius:10px;padding:6px 14px;font-size:13px;color:#ece6f5}
 #start .smsg{text-align:center;padding:0 10px 4px;text-shadow:0 1px 4px #000}
 .startbtns{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:14px auto 0}.startbtns button{width:100%;min-height:50px;font-size:16px}.startbtns button:disabled{opacity:.5}
 button{font:inherit;color:var(--tx);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 8px;min-height:44px;cursor:pointer}
@@ -198,6 +211,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
 </style>
 </head>
 <body>
+<div id="boot" class="ind"><div class="bt">The Tower</div><div class="bb"><i></i></div><div class="bs">Loading…</div></div>
 <div id="app">
   <div id="hub" class="screen on"></div>
   <div id="start" class="screen"></div>
@@ -555,8 +569,8 @@ function renderSlots(){
 function openStart(){try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre[u+'#']})})}catch(e){}
   const n=[1,2,3].filter(k=>slotInfo(k)).length;
   $('#start').innerHTML=`<div class="stitle"><div class="pix" style="font-size:30px">The Tower</div><div class="sm" style="opacity:.85">v${VERSION}</div></div>
-   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div>`;
-  show('start');
+   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span></span></div>`;
+  show('start');bootBar();
 }
 const startSpells=cls=>{const c=CLASSES[cls],a=c.st.int+c.st.wis;return Object.keys(SPELLS).filter(k=>{const p=SPELLS[k];return !p.cantrip&&!p.prev&&(p.tier||1)===1&&p.minApt<=a&&!c.spells.includes(k)&&p.cost<=100})};   // a starting spell has to be a cheap one
 function openSetup(){SU={slots:[{cls:null,name:'',toon:null,weapon:null}]};show('setup');renderSetup()}
@@ -911,20 +925,21 @@ function rigHtml(h){
   if(body==='hurt')o+=`<img src="img/hh_${bs}.png" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:4">`;   // the fist sits over the weapon
   return `<div class="rig" style="width:${(dim[0]-off)*S}px;height:${dim[1]*S}px;margin-bottom:${-(RIGPAD[bs]??45)*S}px">${o}</div>`;   // empty space under the feet differs per sheet: pull it in so every hero's feet sit on the same line
 }
-const _pre={};
+const _pre={},PT={total:0,done:0};
+function bootBar(){try{const p=PT.total?Math.round(100*PT.done/PT.total):0,st=document.getElementById('artbar');if(st){st.firstElementChild.firstElementChild.style.width=Math.max(4,p)+'%';st.lastElementChild.textContent=p>=100?'':'Loading art… '+p+'%';st.style.opacity=p>=100?0:1}}catch(e){}}
 const _syn=new Set(),_q=[],_qm={};let _qa=0;
 function _pump(){while(_qa<4&&_q.length){const it=_q.shift();delete _qm[it.u];_qa++;it.run()}}
 function preloadAll(everyone){
   const ps=[];
-  const load=u=>new Promise(r=>{const i=new Image();const to=setTimeout(r,15000);const fin=()=>{clearTimeout(to);_pre[u+'!']=true;r()};i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(fin)};i.onerror=fin;i.src=u;_pre[u+'#']=i});
+  const load=(u,again)=>new Promise(r=>{const i=new Image();const cnt=()=>{if(!again){PT.done++;bootBar()}};const to=setTimeout(()=>{cnt();r()},15000);const fin=()=>{clearTimeout(to);_pre[u+'!']=true;cnt();r()};i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(fin)};i.onerror=fin;i.src=u;_pre[u+'#']=i});
   const go=(u,syn)=>{
     if(!_pre[u]){
-      if(syn){_syn.add(u);_pre[u]=new Promise(r=>{const it={u,run:()=>load(u).then(()=>{_qa--;_pump();r()}),r};_qm[u]=it;_q.push(it)});_pump()}
-      else _pre[u]=load(u);
+      if(syn){_syn.add(u);PT.total++;_pre[u]=new Promise(r=>{const it={u,run:()=>load(u).then(()=>{_qa--;_pump();r()}),r};_qm[u]=it;_q.push(it)});_pump()}
+      else{PT.total++;_pre[u]=load(u)}
     }else if(!syn){
       _syn.delete(u);
       const it=_qm[u];if(it){_q.splice(_q.indexOf(it),1);delete _qm[u];_qa++;it.run()}   // queued in the background: jump the line
-      else if(_pre[u+'!']&&!_pre[u+'#'])_pre[u]=load(u);   // dropped after the background pass: decode it again from cache
+      else if(_pre[u+'!']&&!_pre[u+'#'])_pre[u]=load(u,1);   // dropped after the background pass: decode it again from cache
     }
     ps.push(_pre[u])};
   const goB=go;
@@ -1515,7 +1530,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.71';
+const VERSION='0.72';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1616,6 +1631,12 @@ async function endBattle(result){
 
 const _preF=[];Object.values(FOES).forEach(f=>{if(f.img&&!f.frames){const i=new Image();i.src='img/'+f.img+'.png';_preF.push(i)}});
 openStart();
+{const b=document.getElementById('boot');if(b){const st=b.querySelector('.bs'),bar=b.querySelector('.bb i');
+  let gone=false;const hide=()=>{if(gone)return;gone=true;b.classList.add('off');setTimeout(()=>b.remove(),700)};
+  st.textContent='Starting…';
+  const im=new Image();im.onload=im.onerror=()=>setTimeout(hide,250);im.src='img/splash.jpg';setTimeout(hide,6000);}}
+try{const pv=localStorage.getItem('towerVer');localStorage.setItem('towerVer',VERSION);
+  if(pv&&pv!==VERSION){const n=document.createElement('div');n.className='updnote';n.textContent='Updated to v'+VERSION;document.body.appendChild(n);setTimeout(()=>n.remove(),6000)}}catch(e){}
 
 /* ---- fullscreen + landscape ---- */
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
