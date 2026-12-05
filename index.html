@@ -947,7 +947,7 @@ function preloadAll(everyone){
       go(`img/${toonImg(h)}.png`);
     });
   }catch(e){}
-  ps.push(musicLoad(),sfxLoad());
+  ps.push(musicLoad(),musicLoad('battle2'),sfxLoad());
   return Promise.all(ps);
 }
 function preloadRig(){preloadAll()}
@@ -1461,22 +1461,23 @@ const MUS={a:{},muted:(()=>{try{return localStorage.getItem('towerMute')==='1'}c
 // battle music: WebAudio so the loop (38s -> back to 27s) is gapless; the whole file is decoded during preload
 const BLOOP={start:27,end:38};
 function musicCtx(){if(!MUS.ctx){const C=window.AudioContext||window.webkitAudioContext;if(C){MUS.ctx=new C();MUS.gain=MUS.ctx.createGain();MUS.gain.gain.value=.7;MUS.gain.connect(MUS.ctx.destination)}}return MUS.ctx}
-function musicLoad(){
-  if(MUS.bp)return MUS.bp;
-  MUS.bp=new Promise(res=>{
+MUS.bufs={};MUS.bps={};
+const trackName=()=>state&&state.floor===2?'battle2':'battle';   // each floor can have its own battle loop
+function musicLoad(name='battle'){
+  if(MUS.bps[name])return MUS.bps[name];
+  return MUS.bps[name]=new Promise(res=>{
     try{const c=musicCtx();if(!c)return res();
       const t=document.createElement('audio'),ogg=t.canPlayType('audio/ogg; codecs="vorbis"');
       const to=setTimeout(res,15000);
-      fetch('audio/battle'+(ogg?'.ogg':'.mp3')+'?v='+VERSION,{cache:'reload'}).then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=c.decodeAudioData(ab,ok,no);if(q&&q.then)q.then(ok,no)})).then(buf=>{MUS.buf=buf;clearTimeout(to);res()}).catch(()=>{clearTimeout(to);res()});
+      fetch('audio/'+name+(ogg?'.ogg':'.mp3')+'?v='+VERSION,{cache:'reload'}).then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=c.decodeAudioData(ab,ok,no);if(q&&q.then)q.then(ok,no)})).then(buf=>{MUS.bufs[name]=buf;clearTimeout(to);res()}).catch(()=>{clearTimeout(to);res()});
     }catch(e){res()}
   });
-  return MUS.bp;
 }
 function battleStop(){try{if(MUS.src){MUS.src.onended=null;MUS.src.stop();MUS.src.disconnect();MUS.src=null}}catch(e){}}
 function battlePlay(){
-  const c=musicCtx();if(!c||!MUS.buf)return false;
+  const nm=trackName(),c=musicCtx();if(!c||!MUS.bufs[nm])return false;
   battleStop();if(c.state==='suspended')c.resume();
-  const s=c.createBufferSource();s.buffer=MUS.buf;s.loop=true;s.connect(MUS.gain);s.start(0);MUS.src=s;return true;
+  const s=c.createBufferSource();s.buffer=MUS.bufs[trackName()];s.loop=true;s.connect(MUS.gain);s.start(0);MUS.src=s;return true;
 }
 // sound effects (WebAudio, decoded during preload)
 const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6','foedie'],vol:{foedie:.8,click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
@@ -1494,7 +1495,7 @@ function sfx(n){
 }
 function musicPlay(n,loop){
   if(MUS.muted)return;
-  if(n==='battle'){if(battlePlay())return;if(!MUS.buf){musicLoad().then(()=>{if(B&&!MUS.muted&&!MUS.src)battlePlay()});return}}
+  if(n==='battle'){if(battlePlay())return;if(!MUS.bufs[trackName()]){musicLoad(trackName()).then(()=>{if(B&&!MUS.muted&&!MUS.src)battlePlay()});return}}
   try{
     let a=MUS.a[n];if(!a){const t=document.createElement('audio'),ogg=n==='battle'&&t.canPlayType('audio/ogg; codecs="vorbis"');a=MUS.a[n]=new Audio('audio/'+n+(ogg?'.ogg':'.mp3')+'?v='+VERSION);a.preload='auto'}
     a.loop=!!loop;a.currentTime=0;a.volume=n==='battle'?.7:.8;
@@ -1514,7 +1515,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.69';
+const VERSION='0.70';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
