@@ -624,7 +624,10 @@ function renderSlots(){
     return `<div class="ri2" style="display:block;${on?'border-color:#ffb347':''}"><b>Game ${n}${on?' (playing)':''}</b>${body}
       <div class="row2">${on?(x?btn('Continue','hub',{},false,'primary'):btn('New Game','setup',{},false,'primary')):btn(x?'Play':'New Game','slotGo',{n},false,'primary')}${x?btn('Delete','slotDel',{n},false,'ghost'):''}</div>${x?`<label class="sm" style="display:block;margin-top:6px"><input type="checkbox" data-a="slotDev" data-n="${n}" ${x.dev?'checked':''}> DEV mode (infinite RP)</label>`:''}</div>`}).join('')+`<div class="row">${btn('← Back','slotBack')}</div>`;
 }
-function openStart(){try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre[u+'#']})})}catch(e){}
+function openStart(){
+  const kick=()=>{try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre[u+'#']})})}catch(e){}};
+  // music first: start the lobby song (it plays at once where the browser allows it, otherwise on the first tap) and let it buffer before the art download competes for the connection
+  try{lobbyOn();const a=MUS.lob;if(a&&!MUS.muted&&a.readyState<3){let d=0;const f=()=>{if(!d++)kick()};a.addEventListener('canplay',f,{once:true});setTimeout(f,6000)}else kick()}catch(e){kick()}
   const n=[1,2,3].filter(k=>slotInfo(k)).length;
   $('#start').innerHTML=`<div class="stitle"><div class="pix" style="font-size:30px">Tower of Champions</div><div class="sm" style="opacity:.85">v${VERSION}</div></div>
    <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span></span></div>`;
@@ -1620,7 +1623,7 @@ function musicPlay(n,loop){
 // lobby music: streams (the song is long), pauses (not restarts) when a fight begins, resumes on return to the hub
 function lobbyOn(){
   if(MUS.muted)return;
-  try{let a=MUS.lob;if(!a){const t=document.createElement('audio'),ogg=t.canPlayType('audio/ogg; codecs="vorbis"');a=MUS.lob=new Audio('audio/lobby'+(ogg?'.ogg':'.mp3')+'?v='+VERSION);a.loop=true;a.volume=.6}
+  try{let a=MUS.lob;if(!a){const t=document.createElement('audio'),ogg=t.canPlayType('audio/ogg; codecs="vorbis"');a=MUS.lob=new Audio('audio/lobby'+(ogg?'.ogg':'.mp3')+'?v='+VERSION);a.preload='auto';a.loop=true;a.volume=.6}
     const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){}
 }
 function lobbyOff(){try{MUS.lob&&MUS.lob.pause()}catch(e){}}
@@ -1630,7 +1633,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.83';
+const VERSION='0.84';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
