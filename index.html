@@ -358,35 +358,35 @@ const KING={  // King Slime: hit its weakness and it shifts to the next colour
 };
 const FOES={
   /* Floor 1 — Ooze & Water */
-  slime_green:{name:'Green Slime',img:'slime_green',icon:'🟢',lvl:1,hp:20,min:3,max:5,def:0,spd:1,dodge:0,rp:1,weak:['fire'],resist:['blade','pierce','blunt']},
-  slime_blue:{name:'Blue Slime',img:'slime_blue',icon:'🔵',lvl:1,hp:22,min:3,max:5,def:0,spd:2,dodge:0,rp:1,weak:['lightning','blunt'],resist:['ice']},
-  frog:{name:'Bog Frog',img:'frog',imgH:57,icon:'🐸',lvl:1,hp:16,min:2,max:5,def:0,spd:5,dodge:15,rp:1,weak:['lightning'],resist:[]},
-  slime_red:{name:'Red Slime',img:'slime_red',icon:'🔴',lvl:2,hp:24,min:4,max:6,def:0,spd:2,dodge:0,rp:2,weak:['ice','pierce'],resist:['fire']},
-  slime_yellow:{name:'Yellow Slime',img:'slime_yellow',icon:'🟡',lvl:2,hp:24,min:4,max:6,def:0,spd:3,dodge:5,rp:2,weak:['blade'],resist:['lightning']},
-  crab:{name:'Drip Crab',img:'crab',imgH:77,icon:'🦀',lvl:3,hp:30,min:4,max:7,def:3,spd:2,dodge:0,rp:4,weak:['lightning','blunt'],resist:['blade','pierce']},
-  slime_purple:{name:'Purple Slime',img:'slime_purple',icon:'🟣',lvl:3,hp:30,min:5,max:8,def:0,spd:4,dodge:5,rp:4,weak:['pierce'],resist:[],immune:['fire','ice','lightning'],magic:true},
-  kingfrog:{name:'King Frog',img:'kingfrog',frames:1,tongue:1,imgH:104,icon:'🐸',lvl:4,hp:80,min:7,max:11,def:1,spd:3,dodge:0,rp:40,weak:[],resist:[],boss:true,noSlam:true},
+  slime_green:{name:'Green Slime',img:'slime_green',icon:'🟢',lvl:1,hp:20,min:3,max:5,def:0,spd:1,dodge:0,rp:1,weak:['fire'],resist:['blade','pierce','blunt','poison']},
+  slime_blue:{name:'Blue Slime',img:'slime_blue',icon:'🔵',lvl:1,hp:22,min:3,max:5,def:0,spd:2,dodge:0,rp:1,weak:['lightning','blunt'],resist:['ice','poison']},
+  frog:{name:'Bog Frog',img:'frog',imgH:57,icon:'🐸',lvl:1,hp:16,min:2,max:5,def:0,spd:5,dodge:15,rp:1,weak:['lightning'],resist:['poison']},
+  slime_red:{name:'Red Slime',img:'slime_red',icon:'🔴',lvl:2,hp:24,min:4,max:6,def:0,spd:2,dodge:0,rp:2,weak:['ice','pierce'],resist:['fire','poison']},
+  slime_yellow:{name:'Yellow Slime',img:'slime_yellow',icon:'🟡',lvl:2,hp:24,min:4,max:6,def:0,spd:3,dodge:5,rp:2,weak:['blade'],resist:['lightning','poison']},
+  crab:{name:'Drip Crab',img:'crab',imgH:77,icon:'🦀',lvl:3,hp:30,min:4,max:7,def:3,spd:2,dodge:0,rp:4,weak:['lightning','blunt','poison'],resist:['blade','pierce']},
+  slime_purple:{name:'Purple Slime',img:'slime_purple',icon:'🟣',lvl:3,hp:30,min:5,max:8,def:0,spd:4,dodge:5,rp:4,weak:['pierce'],resist:[],immune:['fire','ice','lightning','poison'],magic:true},
+  kingfrog:{name:'King Frog',img:'kingfrog',frames:1,tongue:1,imgH:104,icon:'🐸',lvl:4,hp:80,min:7,max:11,def:1,spd:3,dodge:0,rp:40,weak:[],resist:['poison'],boss:true,noSlam:true},
   kingslime:{name:'King Slime',icon:'🟢',lvl:4,hp:180,min:7,max:11,def:1,spd:2,dodge:0,rp:40,weak:[],resist:[],boss:true,shift:true},
   /* Floor 2 — Fire */
-  imp:{name:'Fire Imp',img:'imp',imgH:46,icon:'😈',lvl:5,hp:28,min:5,max:8,def:0,spd:6,dodge:25,rp:4,weak:['ice'],resist:['fire']},
-  redcrab:{name:'Cinder Crab',img:'crab_red',imgH:80,icon:'🦀',lvl:6,hp:46,min:7,max:10,def:4,spd:2,dodge:0,rp:6,weak:['ice','blunt'],resist:['fire','blade','pierce']},
-  beetle:{name:'Magma Beetle',img:'beetle',imgH:42,icon:'🪲',lvl:5,hp:44,min:6,max:9,def:4,spd:2,dodge:0,rp:4,weak:['ice','blunt'],resist:['fire','blade']},
-  hound:{name:'Ember Hound',img:'hound',imgH:46,icon:'🐕',lvl:6,hp:38,min:7,max:10,def:1,spd:5,dodge:15,rp:5,weak:['ice'],resist:['fire']},
-  flamewisp:{name:'Flame Wisp',img:'flamewisp',imgH:52,icon:'🔥',lvl:6,hp:22,min:6,max:10,def:0,spd:5,dodge:30,rp:6,weak:['ice','pierce'],resist:[],immune:['fire'],magic:true,spellEl:'fire'},
-  forgegolem:{name:'Forge Golem',img:'forgegolem',imgH:64,icon:'⚙️',lvl:7,hp:70,min:8,max:12,def:5,spd:1,dodge:0,rp:7,weak:['ice','lightning'],resist:['fire','blade','pierce']},
-  drake:{name:'Cinder Drake',img:'drake',imgH:96,icon:'🐉',lvl:8,hp:260,min:11,max:16,def:3,spd:3,dodge:5,rp:80,weak:['ice'],resist:['fire'],boss:true},
+  imp:{name:'Fire Imp',img:'imp',imgH:46,icon:'😈',lvl:5,hp:28,min:5,max:8,def:0,spd:6,dodge:25,rp:4,weak:['ice'],resist:['fire','poison']},
+  redcrab:{name:'Cinder Crab',img:'crab_red',imgH:80,icon:'🦀',lvl:6,hp:46,min:7,max:10,def:4,spd:2,dodge:0,rp:6,weak:['ice','blunt'],resist:['fire','blade','pierce','poison']},
+  beetle:{name:'Magma Beetle',img:'beetle',imgH:42,icon:'🪲',lvl:5,hp:44,min:6,max:9,def:4,spd:2,dodge:0,rp:4,weak:['ice','blunt'],resist:['fire','blade','poison']},
+  hound:{name:'Ember Hound',img:'hound',imgH:46,icon:'🐕',lvl:6,hp:38,min:7,max:10,def:1,spd:5,dodge:15,rp:5,weak:['ice','poison'],resist:['fire']},
+  flamewisp:{name:'Flame Wisp',img:'flamewisp',imgH:52,icon:'🔥',lvl:6,hp:22,min:6,max:10,def:0,spd:5,dodge:30,rp:6,weak:['ice','pierce'],resist:[],immune:['fire','poison'],magic:true,spellEl:'fire'},
+  forgegolem:{name:'Forge Golem',img:'forgegolem',imgH:64,icon:'⚙️',lvl:7,hp:70,min:8,max:12,def:5,spd:1,dodge:0,rp:7,immune:['poison'],weak:['ice','lightning'],resist:['fire','blade','pierce']},
+  drake:{name:'Cinder Drake',img:'drake',imgH:96,icon:'🐉',lvl:8,hp:260,min:11,max:16,def:3,spd:3,dodge:5,rp:80,weak:['ice'],resist:['fire','poison'],boss:true},
   /* Floor 3 — Flying */
-  galebat:{name:'Gale Bat',img:'galebat',imgH:44,icon:'🦇',lvl:9,hp:30,min:8,max:12,def:0,spd:8,dodge:30,rp:8,weak:['pierce','lightning'],resist:['blunt']},
-  harpy:{name:'Harpy',img:'harpy',imgH:56,icon:'🦜',lvl:10,hp:48,min:9,max:13,def:1,spd:7,dodge:25,rp:10,weak:['pierce','lightning'],resist:['blade','blunt']},
-  windwisp:{name:'Wind Wisp',img:'windwisp',imgH:52,icon:'🌪️',lvl:10,hp:34,min:8,max:12,def:0,spd:8,dodge:35,rp:10,weak:['lightning','fire'],resist:[],immune:['blunt'],magic:true,spellEl:'ice'},
-  raven:{name:'Storm Raven',img:'raven',imgH:48,icon:'🐦‍⬛',lvl:11,hp:60,min:10,max:14,def:2,spd:7,dodge:25,rp:12,weak:['lightning'],resist:['ice','blunt']},
+  galebat:{name:'Gale Bat',img:'galebat',imgH:44,icon:'🦇',lvl:9,hp:30,min:8,max:12,def:0,spd:8,dodge:30,rp:8,weak:['pierce','lightning','poison'],resist:['blunt']},
+  harpy:{name:'Harpy',img:'harpy',imgH:56,icon:'🦜',lvl:10,hp:48,min:9,max:13,def:1,spd:7,dodge:25,rp:10,weak:['pierce','lightning','poison'],resist:['blade','blunt']},
+  windwisp:{name:'Wind Wisp',img:'windwisp',imgH:52,icon:'🌪️',lvl:10,hp:34,min:8,max:12,def:0,spd:8,dodge:35,rp:10,weak:['lightning','fire'],resist:[],immune:['blunt','poison'],magic:true,spellEl:'ice'},
+  raven:{name:'Storm Raven',img:'raven',imgH:48,icon:'🐦‍⬛',lvl:11,hp:60,min:10,max:14,def:2,spd:7,dodge:25,rp:12,weak:['lightning','poison'],resist:['ice','blunt']},
   roc:{name:'Storm Roc',img:'roc',imgH:110,icon:'🦅',lvl:12,hp:340,min:12,max:18,def:3,spd:7,dodge:20,rp:150,weak:['pierce','lightning'],resist:['blade','blunt'],boss:true},
   /* Floor 4 — Burrowing */
-  ant:{name:'Tunnel Ant',img:'ant',imgH:40,icon:'🐜',lvl:13,hp:60,min:12,max:16,def:3,spd:6,dodge:5,rp:14,weak:['fire'],resist:['ice'],burrows:true},
-  mole:{name:'Rock Mole',img:'mole',imgH:40,icon:'🐹',lvl:14,hp:90,min:13,max:18,def:5,spd:3,dodge:0,rp:17,weak:['lightning'],resist:['blade','pierce'],burrows:true},
-  scorpion:{name:'Sand Scorpion',img:'scorpion',imgH:52,icon:'🦂',lvl:14,hp:70,min:14,max:19,def:3,spd:5,dodge:10,rp:18,weak:['ice','pierce'],resist:['fire'],burrows:true},
-  worm:{name:'Cave Worm',img:'worm',imgH:66,icon:'🪱',lvl:15,hp:110,min:15,max:20,def:2,spd:3,dodge:0,rp:20,weak:['fire','blunt'],resist:['lightning'],burrows:true},
-  wyrm:{name:'Tremor Wyrm',img:'wyrm',imgH:110,icon:'🐛',lvl:16,hp:520,min:16,max:22,def:4,spd:4,dodge:0,rp:250,weak:['blunt','fire'],resist:['lightning','blade'],boss:true}
+  ant:{name:'Tunnel Ant',img:'ant',imgH:40,icon:'🐜',lvl:13,hp:60,min:12,max:16,def:3,spd:6,dodge:5,rp:14,weak:['fire','poison'],resist:['ice'],burrows:true},
+  mole:{name:'Rock Mole',img:'mole',imgH:40,icon:'🐹',lvl:14,hp:90,min:13,max:18,def:5,spd:3,dodge:0,rp:17,weak:['lightning','poison'],resist:['blade','pierce'],burrows:true},
+  scorpion:{name:'Sand Scorpion',img:'scorpion',imgH:52,icon:'🦂',lvl:14,hp:70,min:14,max:19,def:3,spd:5,dodge:10,rp:18,immune:['poison'],weak:['ice','pierce'],resist:['fire'],burrows:true},
+  worm:{name:'Cave Worm',img:'worm',imgH:66,icon:'🪱',lvl:15,hp:110,min:15,max:20,def:2,spd:3,dodge:0,rp:20,weak:['fire','blunt','poison'],resist:['lightning'],burrows:true},
+  wyrm:{name:'Tremor Wyrm',img:'wyrm',imgH:110,icon:'🐛',lvl:16,hp:520,min:16,max:22,def:4,spd:4,dodge:0,rp:250,weak:['blunt','fire'],resist:['lightning','blade','poison'],boss:true}
 };
 const FLOORS=[
   {name:'Floor 1 — The Dripping Cellar',theme:'Ooze & Water',pool:['slime_green','slime_green','slime_blue','slime_blue','frog','frog','slime_red','slime_yellow','crab'],n:[2,3],fights:8,boss:'kingfrog'},
@@ -990,7 +990,7 @@ function updateUnit(u){
     {const k=u.shift?u.color:'x';if(u._k!==k){u._k=k;u.el.querySelector('.spr').innerHTML=spr(u)}}
     u.el.classList.toggle('burrowed',!!u.burrowed);
     const parts=[];
-    if(u.known)parts.push('Weak '+(u.weak.map(x=>ICON[x]).join('')||'–')+(u.fly?' 🏹':'')+(u.resist.length?' Res '+u.resist.map(x=>ICON[x]).join(''):''));
+    if(u.known)parts.push('Weak '+(u.weak.map(x=>ICON[x]).join('')||'–')+(u.fly?' 🏹':'')+(u.resist.length?' Res '+u.resist.map(x=>ICON[x]).join(''):'')+(u.immune&&u.immune.length?' Imm '+u.immune.map(x=>ICON[x]).join(''):''));
     const st=(u.burrowed?'🕳️':'')+(u.poison?'🧪':'')+(u.slow>0?'🐌':'')+(u.blind>0?'🌫️':'')+(u.stun>0?'💫':'');
     if(st)parts.push(st);
     u.el.querySelector('.tag').textContent=parts.join(' ');
@@ -1297,8 +1297,9 @@ async function useItem(h,k){
     await fly(h.el,t.el,'☠️');
     const chance=30+10*it.m,hit=[t];
     B.foes.filter(f=>f!==t&&f.hp>0).forEach(f=>{if(Math.random()*100<chance)hit.push(f)});
-    hit.forEach(f=>{f.poison={dmg:it.val,turns:POISON_TURNS};fx(f.el,'☠️');float(f.el,'Poisoned','poison')});
-    logLine(hit.length>1?`${hit.length} foes are poisoned!`:`${t.name} is poisoned!`);
+    const pz=hit.filter(f=>elemMult(f,'poison')>0);hit.filter(f=>!pz.includes(f)).forEach(f=>float(f.el,'Immune','miss'));
+    pz.forEach(f=>{f.poison={dmg:Math.max(1,Math.round(it.val*elemMult(f,'poison'))),turns:POISON_TURNS};fx(f.el,'☠️');float(f.el,'Poisoned','poison')});
+    logLine(!pz.length?`${t.name} is immune to poison.`:pz.length>1?`${pz.length} foes are poisoned!`:`${pz[0].name} is poisoned!`);
     refresh();await sleep(650);return true;
   }
   return false;
@@ -1512,7 +1513,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.66';
+const VERSION='0.67';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
