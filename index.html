@@ -179,6 +179,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
  #battle #heroes{transform:scale(var(--hs,1.2));transform-origin:50% 100%;width:50%;margin-right:auto;justify-content:center!important;gap:6px!important}
  #battle #foes{transform:scale(var(--fs,1.4));transform-origin:50% 100%;width:56%;gap:10px!important}
  #battle #foes{height:184px}
+ #battle #heroes,#battle #foes{pointer-events:none}#battle #heroes .unit,#battle #foes .unit{pointer-events:auto}   /* the scaled rows are wider than their units; only the units take taps */
  #battle #foes .unit.foe{position:absolute;left:var(--x,0%);bottom:var(--y,0px);top:auto;margin:0}
  #battle .unit.foe{width:max-content;min-width:0;flex:0 1 auto}
  #battle #heroes .unit{top:calc((var(--i,0) - (var(--n,1) - 1))*var(--st,14px))}
@@ -286,12 +287,12 @@ const SPELLS={
   blind:{n:'Blind',mp:5,type:'blind',minApt:6,cost:72,d:'🌫️ 45% chance: target’s hit chance −30% for 1-3 rounds'},
   shield:{n:'Shield',mp:6,type:'shield',minApt:6,cost:90,d:'🔰 Ally takes 2 less magic damage for 2 rounds'},
   identify:{n:'Identify',mp:2,type:'identify',minApt:0,cost:35,d:'🔍 Reveal a foe’s weaknesses & resistances (Intelligence)'},
-  drain:{n:'Drain',mp:6,type:'drain',el:'dark',base:[7,10],minApt:8,cost:145}
+  drain:{n:'Drain',mp:6,type:'drain',el:'dark',base:[7,10],minApt:8,cost:360}
 };
 // Spell tiers: II-IV double the damage (base and Intelligence bonus), MP x1.7 per tier, +2 Aptitude per tier; each needs the tier below
 const TIERCOST=[0,0,160,480,960],TIERN=['','','II','III','IV'];
 ['shock','icicle','firelance','drain','mend','shield'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
-  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),base:s.base?[s.base[0]*2**(t-1),s.base[1]*2**(t-1)]:undefined,d:s.type==='shield'?`🔰 Ally takes ${2*t} less magic damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:TIERCOST[t],prev:pk})}});
+  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),base:s.base?[s.base[0]*2**(t-1),s.base[1]*2**(t-1)]:undefined,d:s.type==='shield'?`🔰 Ally takes ${2*t} less magic damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
 const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+(wpn(h).magic||0):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heal '+r:s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.type?s.d:ICON[s.el]+' '+r};
 const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
@@ -557,7 +558,7 @@ function openStart(){try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre
    <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div>`;
   show('start');
 }
-const startSpells=cls=>{const c=CLASSES[cls],a=c.st.int+c.st.wis;return Object.keys(SPELLS).filter(k=>{const p=SPELLS[k];return !p.cantrip&&!p.prev&&(p.tier||1)===1&&p.minApt<=a&&!c.spells.includes(k)})};
+const startSpells=cls=>{const c=CLASSES[cls],a=c.st.int+c.st.wis;return Object.keys(SPELLS).filter(k=>{const p=SPELLS[k];return !p.cantrip&&!p.prev&&(p.tier||1)===1&&p.minApt<=a&&!c.spells.includes(k)&&p.cost<=100})};   // a starting spell has to be a cheap one
 function openSetup(){SU={slots:[{cls:null,name:'',toon:null,weapon:null}]};show('setup');renderSetup()}
 function renderSetup(){
   const usedT=SU.slots.map(x=>x.toon).filter(Boolean);
@@ -596,7 +597,7 @@ document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.
 function renderShop(){
   const h=state.heroes[state.shopHero],tab=state.tab;
   const heroTabs=state.heroes.map((x,i)=>`<button class="${i===state.shopHero?'sel':''}" data-a="hero" data-i="${i}">${x.icon}</button>`).join('');
-  const tabs=[['stats','Stats'],['gear','Gear'],['tech','Advanced Training'],['skills','Skills'],['special','Special Attacks'],['magic','Magic'],['items','Items']]
+  const tabs=[['stats','Stats'],['gear','Gear'],['tech','Advanced Training'],['skills','Skills'],['special','Special Attacks'],['magic','Spell Books'],['items','Items']]
     .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
   let body='';
   if(tab==='stats'){
@@ -1513,7 +1514,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.68';
+const VERSION='0.69';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
