@@ -256,10 +256,10 @@ body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:fle
   </div>
 </div>
 <div id="modal"></div>
-<button id="mutebtn" title="Sound" aria-label="Sound"><img src="img/ui_sound.png" alt="Sound"></button>
+<button id="mutebtn" title="Sound" aria-label="Sound"><img src="img/ui_sound.webp" alt="Sound"></button>
 <div id="sndmenu"><button id="snd_m"></button><button id="snd_f"></button></div>
 <button id="backbtn" title="Back to character selection" aria-label="Back">↩</button>
-<button id="fsbtn" title="Full screen" aria-label="Full screen"><img src="img/ui_fs.png" alt="Full screen"></button>
+<button id="fsbtn" title="Full screen" aria-label="Full screen"><img src="img/ui_fs.webp" alt="Full screen"></button>
 <div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower of Champions plays in landscape.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
 
 <script>
@@ -382,7 +382,7 @@ const FAMS={
 const CHARMS={venom:{n:'Venom Charm',res:50,cost:120},venom2:{n:'Greater Venom Charm',res:80,cost:320}};
 const charmOf=h=>h.charm&&CHARMS[h.charm]||null;
 const IMGFAM={bomb:1,poison:1,chillbomb:1,shockvile:1,potion:1};
-const iimg=(fam,ht=30)=>IMGFAM[fam]?`<img src="img/item_${fam}.png" style="height:${ht}px;width:auto;vertical-align:middle" alt="" onerror="this.remove()">`:'';
+const iimg=(fam,ht=30)=>IMGFAM[fam]?`<img src="img/item_${fam}.webp" style="height:${ht}px;width:auto;vertical-align:middle" alt="" onerror="this.remove()">`:'';
 const ITEMS={};
 Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:TIERS).forEach(([tk,pre,m,pm])=>{
   ITEMS[fk+'_'+tk]={fam:fk,m,n:pre+f.n,kind:f.kind,el:f.el,val:f.base*m,cost:f.price*pm,d:f.d(f.base*m,m)};
@@ -559,7 +559,7 @@ function hubCard(h,i){
 const nItems=()=>Object.keys(ITEMS).reduce((a,k)=>a+(state.items[k]>0?state.items[k]:0),0);
 function tileHtml(act,data,cap,img,emoji,main){
   const ds=Object.entries(data||{}).map(([k,v])=>`data-${k}="${v}"`).join(' ');
-  const pic=img&&TILE_HAVE.has(img)?`<img class="${TILE_IC.has(img)?'ic':''}" src="img/${img}.png" alt="" onerror="this.outerHTML='${emoji}'">`:emoji;
+  const pic=img&&TILE_HAVE.has(img)?`<img class="${TILE_IC.has(img)?'ic':''}" src="img/${img}.webp" alt="" onerror="this.outerHTML='${emoji}'">`:emoji;
   return `<button class="tile${main?' main':''}" data-a="${act}" ${ds}><div class="tq">${pic}</div><div class="tc">${cap}</div></button>`;
 }
 function renderHub(){try{preloadRig()}catch(e){}
@@ -611,9 +611,9 @@ function portraitWeapon(h,ht){
   const big=kind!=='oneh'||wimg==='sword'||wimg.startsWith('sword_'),k=m.s*(kind==='staff'?.95:1.4)*ht/305,P=PORTPOS[big?'back':'belt'];
   const pos=big?(kind==='bow'?P.bow:kind==='staff'?P.staff:P.blade):P.belt;
   const L=pos[0],T=pos[1]*ht,rot=pos[2];
-  return `<img src="img/w/${wimg}.png" alt="" style="position:absolute;width:${m.w*k}px;height:${m.h*k}px;left:calc(${L}% - ${m.gx*k}px);top:${T-m.gy*k}px;transform-origin:${m.gx*k}px ${m.gy*k}px;transform:rotate(${rot}deg);z-index:${big?0:2};pointer-events:none">`}
+  return `<img src="img/w/${wimg}.webp" alt="" style="position:absolute;width:${m.w*k}px;height:${m.h*k}px;left:calc(${L}% - ${m.gx*k}px);top:${T-m.gy*k}px;transform-origin:${m.gx*k}px ${m.gy*k}px;transform:rotate(${rot}deg);z-index:${big?0:2};pointer-events:none">`}
 const PORTPOS={back:{blade:[78,.15,194],bow:[76,.40,14],staff:[80,.44,8]},belt:{belt:[26,.50,190]}};
-const portrait=(h,ht)=>h.toon?`<span style="position:relative;display:inline-block;line-height:0;isolation:isolate">${portraitWeapon(h,ht)}<img src="img/${toonImg(h)}.png" style="height:${ht}px;width:auto;position:relative;z-index:1" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'"></span>`:heroImg(h,ht);
+const portrait=(h,ht)=>h.toon?`<span style="position:relative;display:inline-block;line-height:0;isolation:isolate">${portraitWeapon(h,ht)}<img src="img/${toonImg(h)}.webp" style="height:${ht}px;width:auto;position:relative;z-index:1" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'"></span>`:heroImg(h,ht);
 const STARTW=['ratty_dirk','rusty_sword','ratty_bow','flicker_staff','static_staff','chill_staff','venom_staff'];
 function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._gp0=h.gold;h.gold=999999}else{h.gold=h._gp0||0;delete h._gp0}});x.dev=on}
 function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
@@ -642,9 +642,9 @@ function renderSetup(){
     if(!sl.toon){   // step 1: pick an avatar
       return `<div class="ri2" style="display:block">${title}<div class="mut sm">Choose an avatar</div>
       <div class="toons">${[1,2,3,4,6].map(t=>{const soon=t===6,dis=soon||usedT.includes(t);
-        return `<button class="clsb toonb" data-a="suLook" data-i="${i}" data-t="${t}" ${dis?'disabled':''}><img src="img/toon${t}.png" alt="look ${t}" ${soon?'style="opacity:.35"':''}><span class="sm" style="display:block">${soon?'Fernando<br>soon':TOONNAME[t]}</span></button>`}).join('')}</div></div>`;
+        return `<button class="clsb toonb" data-a="suLook" data-i="${i}" data-t="${t}" ${dis?'disabled':''}><img src="img/toon${t}.webp" alt="look ${t}" ${soon?'style="opacity:.35"':''}><span class="sm" style="display:block">${soon?'Fernando<br>soon':TOONNAME[t]}</span></button>`}).join('')}</div></div>`;
     }
-    const left=`<div class="l"><img class="big" src="img/toon${sl.toon}.png" alt="${TOONNAME[sl.toon]}"><div class="pix" style="font-size:18px">${TOONNAME[sl.toon]}</div>
+    const left=`<div class="l"><img class="big" src="img/toon${sl.toon}.webp" alt="${TOONNAME[sl.toon]}"><div class="pix" style="font-size:18px">${TOONNAME[sl.toon]}</div>
       ${sl.cls?`<div class="mut sm" style="margin-top:2px">${CLASSES[sl.cls].n}</div><div class="sm" style="margin-top:4px;line-height:1.6">${STATS.map(([k,n])=>`<span style="display:inline-block;min-width:44%">${n} <b>${CLASSES[sl.cls].st[k]}</b></span>`).join('')}</div>`:''}
       <div style="margin-top:6px">${sl.cls?btn('Change stats','suStats',{i},false,'ghost'):''}${btn('Change avatar','suAvatar',{i},false,'ghost')}</div></div>`;
     let right;
@@ -660,7 +660,7 @@ function renderSetup(){
     return `<div class="ri2" style="display:block">${title}<div class="su">${left}${right}</div></div>`;
   };
   const canAdd=SU.slots.length<3&&SU.slots.every(x=>x.cls&&x.toon);
-  $('#setup').innerHTML=`<div class="hdr"><div class="pix big"><img src="img/tower_icon.png" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> Form Your Party</div><div class="mut sm">Pick and name your hero. Then add up to two companions, or climb alone.</div></div>
+  $('#setup').innerHTML=`<div class="hdr"><div class="pix big"><img src="img/tower_icon.webp" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> Form Your Party</div><div class="mut sm">Pick and name your hero. Then add up to two companions, or climb alone.</div></div>
     ${SU.slots.map(slot).join('')}
     ${canAdd?`<div class="row">${btn('＋ Add a companion','suAdd')}</div>`:''}
     <div class="row">${btn(SU.slots.length>1?'⚔️ Start Climbing':'⚔️ Climb Solo','suStart',{},!(SU.slots[0].cls&&SU.slots[0].toon),'primary')}</div>
@@ -720,7 +720,7 @@ function renderShop(){
         <div class="mut sm" style="margin-top:4px">${ITEMS[fk+'_lo'].d} ${f.single?'':'<span class="mut">(Lo) · Mid ×2 · Hi ×3</span>'}</div></div>`;
     }).join('')+'<div class="mut sm">Items are shared by the whole party and don’t count toward level.</div>';
   }
-  $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big"><img class="ico" src="img/icon_shop.png" alt=""> ${SM?SM.n:'Train & Shop'}</div></div>
+  $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big"><img class="ico" src="img/icon_shop.webp" alt=""> ${SM?SM.n:'Train & Shop'}</div></div>
    <div class="tabs">${heroTabs}</div>${heroCard(h,true)}<div style="text-align:right;margin:-2px 0 4px">${btn('✏️ Rename','rename',{},false,'ghost')}</div>
    ${!SM||SM.t.length>1?`<div class="tabs">${tabs}</div>`:''}${body}
    <div class="row">${btn('← Back to the Tower','hub')}</div>`;
@@ -833,7 +833,7 @@ function renderSheet(){
      <div style="margin-top:6px">❤️ ${h.hp}/${maxHp(h)}${hasMp(h)?`<br>🔷 ${h.mp}/${maxMp(h)}`:''}${hasSta(h)?`<br>🟢 ${h.sta}/${maxSta(h)}`:''}<br><span style="color:var(--gold)">${state.dev?'∞':h.gold} GP</span></div></div></div>
    <div class="statg">${stats}</div>
    <div class="tabs">${tabs}</div>${body}
-   <div class="row">${btn('<img class="ico" src="img/icon_shop.png" alt=""> Spend Gold','sheetShop',{},false,'primary')}${btn('← Back','hub')}</div>`;
+   <div class="row">${btn('<img class="ico" src="img/icon_shop.webp" alt=""> Spend Gold','sheetShop',{},false,'primary')}${btn('← Back','hub')}</div>`;
 }
 
 /* ---------------- ACTIONS ---------------- */
@@ -919,8 +919,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 
 /* ---------------- BATTLE: SETUP ---------------- */
 const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
-const heroImg=(h,ht)=>`<img src="img/${h.cls}.png" style="height:${ht||HSPR[h.cls]}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`;
-const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.png" style="height:${u.imgH}px;width:auto" alt="${u.icon}">`:`<img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.png" style="height:${u.shift?80:(u.imgH||40)}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'">`;
+const heroImg=(h,ht)=>`<img src="img/${h.cls}.webp" style="height:${ht||HSPR[h.cls]}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`;
+const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.webp" style="height:${u.imgH}px;width:auto" alt="${u.icon}">`:`<img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.webp" style="height:${u.shift?80:(u.imgH||40)}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'">`;
 
 /* ---------------- HERO RIG: posed toon + layered armor/weapons (toon 1 so far) ---------------- */
 const RIG_S=.47;
@@ -953,7 +953,7 @@ const BACKD={1:[-73.4,-32.4],2:[-98.4,-50.4],3:[-100,-58],4:[-131.4,-30.4]};   /
 const RIGBACKART={lighthammer:[20,36,40,{1:-16}]};   // per-art override of the back-carry [rotation, extra dx, extra dy]
 const RIGBACK={sword:[150,-16,-30],greatsword:[150,-18,-46],staff:[-30,0,0],bow:[-25,34,32]};   // base weapon -> [rotation deg, extra dx, extra dy]
 const PKF=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down','wind1_hand','hit1_hand','wind2_hand','hit2_hand','windS_hand','hitS_hand','hitS_fg','releaseB_hand'];
-const PK={t1r2:1,t2r2:1,t3r2:1,t4r2:1,t1r:1,t2r:1,t3r:1,t4r:1};   // sets packed into one sprite sheet (img/<set>.png, 5 columns)
+const PK={t1r2:1,t2r2:1,t3r2:1,t4r2:1,t1r:1,t2r:1,t3r:1,t4r:1};   // sets packed into one sprite sheet (img/<set>.webp, 5 columns)
 const rigHand=(bs,p)=>RIGHAND.has(p)||(/^t[234]/.test(bs)&&p==='releaseB');
 function rigKind(h){const w=wpn(h);if(w.rig)return w.rig;if(w.ranged)return'bow';if(/staff/.test(h.weapon))return'staff';if(w.light===false&&w.t==='blade')return'twoh';return'oneh'}
 function rigHtml(h){
@@ -970,26 +970,26 @@ function rigHtml(h){
   else if(!set[pose]){body='ready1';carry=true}
   else{let e=set[pose];if(pose==='wind'&&kind==='oneh'&&/^t[1-4]$/.test(bs)&&/^(lighthammer|handaxe)$/.test(wpn(h).art||''))e=['windH','sword',-40];body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back'}
   const art=wpn(h).art,gk=wn;
-  const L=(src,z)=>{if(PK[bs]){const i=PKF.indexOf(src);if(i<0)return '';const w=dim[0]*S,h2=dim[1]*S;return `<div style="position:absolute;left:${-off*S}px;top:0;width:${w}px;height:${h2}px;z-index:${z};background:url(img/${bs}.png) ${-(i%5)*w}px ${-Math.floor(i/5)*h2}px/${5*w}px ${4*h2}px no-repeat"></div>`}return `<img src="img/${bs}/${src}.png" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:${z}">`};
+  const L=(src,z)=>{if(PK[bs]){const i=PKF.indexOf(src);if(i<0)return '';const w=dim[0]*S,h2=dim[1]*S;return `<div style="position:absolute;left:${-off*S}px;top:0;width:${w}px;height:${h2}px;z-index:${z};background:url(img/${bs}.webp) ${-(i%5)*w}px ${-Math.floor(i/5)*h2}px/${5*w}px ${4*h2}px no-repeat"></div>`}return `<img src="img/${bs}/${src}.webp" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:${z}">`};
   let o='';
   if(carry){
     const bn=set.idle[1],gr=GT['ready1|sword'],bd=BACKD[+bs[1]];
     let wimg=bn;if(art&&WBASE[art]===bn)wimg=art;
     const rb=RIGBACKART[wimg]||RIGBACK[bn];
     const m=RIGW[wimg],ws=m.s*S,px=gr[0]+bd[0]+rb[1]+cdx+((rb[3]&&rb[3][+bs[1]])||0),py=gr[1]+bd[1]+rb[2];
-    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]+cda}deg);z-index:3">`;
+    o+=`<img src="img/w/${wimg}.webp" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(px-off)*S-m.gx*ws}px;top:${py*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${rb[0]+cda}deg);z-index:3">`;
   }
   if(wn){
     const key=grk||(body+'|'+gk),g=grk==='HURT'?RIGHURT[bs]:GT[key],front=grk==='HURT'||(kind!=='bow'&&!bk);
     let wimg=wn;if(art&&wn==='bow_arrow')wimg=art; else if(art&&WBASE[art]===wn)wimg=art;
     const m=RIGW[wimg],ws=m.s*S;
-    o+=`<img src="img/w/${wimg}.png" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(g[0]-off)*S-m.gx*ws}px;top:${g[1]*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${ang}deg);z-index:${front?3:1}">`;
-    if(art&&wn==='bow_arrow'){const a=RIGW.bow_arrow,as=a.s*S;o+=`<img src="img/w/arrow.png" style="position:absolute;width:${378*as}px;height:${60*as}px;left:${(g[0]-off)*S-a.gx*as}px;top:${g[1]*S-30*as}px;transform-origin:${a.gx*as}px ${30*as}px;transform:rotate(${ang}deg);z-index:1">`}
+    o+=`<img src="img/w/${wimg}.webp" style="position:absolute;width:${m.w*ws}px;height:${m.h*ws}px;left:${(g[0]-off)*S-m.gx*ws}px;top:${g[1]*S-m.gy*ws}px;transform-origin:${m.gx*ws}px ${m.gy*ws}px;transform:rotate(${ang}deg);z-index:${front?3:1}">`;
+    if(art&&wn==='bow_arrow'){const a=RIGW.bow_arrow,as=a.s*S;o+=`<img src="img/w/arrow.webp" style="position:absolute;width:${378*as}px;height:${60*as}px;left:${(g[0]-off)*S-a.gx*as}px;top:${g[1]*S-30*as}px;transform-origin:${a.gx*as}px ${30*as}px;transform:rotate(${ang}deg);z-index:1">`}
   }
   o+=L(body,2);
   if(wn&&kind!=='bow'&&rigHand(bs,body)&&!bk)o+=L(body+'_hand',4);
   if(wn&&RIGFG.has(body))o+=L(body+'_fg',5);
-  if(body==='hurt')o+=`<img src="img/hh_${bs}.png" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:4">`;   // the fist sits over the weapon
+  if(body==='hurt')o+=`<img src="img/hh_${bs}.webp" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:4">`;   // the fist sits over the weapon
   return `<div class="rig" style="width:${(dim[0]-off)*S}px;height:${dim[1]*S}px;margin-bottom:${-(RIGPAD[bs]??45)*S}px">${o}</div>`;   // empty space under the feet differs per sheet: pull it in so every hero's feet sit on the same line
 }
 const _pre={},PT={total:0,done:0};
@@ -1011,35 +1011,35 @@ function preloadAll(everyone,critical){
     ps.push(_pre[u])};
   const goB=go;
   try{
-    ['tower_icon','icon_inn'].forEach(n=>go(`img/${n}.png`));
+    ['tower_icon','icon_inn'].forEach(n=>go(`img/${n}.webp`));
     const poses=['ready1','ready2','readyS','readyB','drawB','wind1','hit1','wind2','hit2','windS','hitS','releaseB','cast','hurt','down'];
     const hl=(state&&state.heroes||[]).slice();
     const cr=u=>{go(u);C.push(_pre[u])};   // needed before a fight can start
     // 1) what the next fight needs, in order: avatars + worn armor, background, this floor's foes, carried weapons
     hl.filter(hasRig).forEach(h=>{
-      cr(`img/${toonImg(h)}.png`);
-      const bs=rigSet(h);cr(`img/hh_${bs}.png`);
-      if(PK[bs])cr(`img/${bs}.png`);else poses.forEach(q=>{cr(`img/${bs}/${q}.png`);if(RIGHAND.has(q)||q==='releaseB')cr(`img/${bs}/${q}_hand.png`);if(RIGFG.has(q))cr(`img/${bs}/${q}_fg.png`)});
-      const w=wpn(h),art=w.art;[art,WBASE[art],PBASE[rigKind(h)],'arrow'].forEach(k=>{if(k&&RIGW[k]||k==='arrow')cr(`img/w/${k}.png`)});
+      cr(`img/${toonImg(h)}.webp`);
+      const bs=rigSet(h);cr(`img/hh_${bs}.webp`);
+      if(PK[bs])cr(`img/${bs}.webp`);else poses.forEach(q=>{cr(`img/${bs}/${q}.webp`);if(RIGHAND.has(q)||q==='releaseB')cr(`img/${bs}/${q}_hand.webp`);if(RIGFG.has(q))cr(`img/${bs}/${q}_fg.webp`)});
+      const w=wpn(h),art=w.art;[art,WBASE[art],PBASE[rigKind(h)],'arrow'].forEach(k=>{if(k&&RIGW[k]||k==='arrow')cr(`img/w/${k}.webp`)});
     });
     (BGS[state.floor]||[]).forEach(n=>cr(`img/${n}.jpg`));
     const fk=new Set(),F0=FLOORS[state.floor];if(F0){(F0.pool||[]).forEach(k=>fk.add(k));if(F0.boss)fk.add(F0.boss)}
-    const fload=(k,c)=>{const f=FOES[k];if(!f)return;const g=c?cr:go;if(f.frames)['closed','open','tongue'].forEach(m=>g(`img/${f.img}_${m}.png`));else if(f.img){g(`img/${f.img}.png`);(f.fr||[]).forEach(n=>g(`img/${f.img}_${n}.png`))}};
+    const fload=(k,c)=>{const f=FOES[k];if(!f)return;const g=c?cr:go;if(f.frames)['closed','open','tongue'].forEach(m=>g(`img/${f.img}_${m}.webp`));else if(f.img){g(`img/${f.img}.webp`);(f.fr||[]).forEach(n=>g(`img/${f.img}_${n}.webp`))}};
     fk.forEach(k=>fload(k,true));
     // 2) everything else, in the background
     const f1=FLOORS[state.floor+1];if(f1){(f1.pool||[]).forEach(k=>fload(k));if(f1.boss)fload(f1.boss)}
-    Object.keys(IMGFAM).forEach(k=>go(`img/item_${k}.png`));
+    Object.keys(IMGFAM).forEach(k=>go(`img/item_${k}.webp`));
     (BGS[state.floor+1]||[]).forEach(n=>go(`img/${n}.jpg`));
-    Object.keys(RIGW).forEach(k=>go(`img/w/${k}.png`));go('img/w/arrow.png');
+    Object.keys(RIGW).forEach(k=>go(`img/w/${k}.webp`));go('img/w/arrow.webp');
     hl.filter(hasRig).forEach(h=>{
       const go=u=>goB(u,h._syn);
       const sets=new Set([rigSet(h)]);(h.ownA||[]).forEach(k=>sets.add(rigSet(Object.assign({},h,{armor:k}))));
       sets.forEach(bs=>{
-        go(`img/hh_${bs}.png`);
-        if(PK[bs]){go(`img/${bs}.png`);return}
-        poses.forEach(q=>{go(`img/${bs}/${q}.png`);if(RIGHAND.has(q)||q==='releaseB')go(`img/${bs}/${q}_hand.png`);if(RIGFG.has(q))go(`img/${bs}/${q}_fg.png`)});
+        go(`img/hh_${bs}.webp`);
+        if(PK[bs]){go(`img/${bs}.webp`);return}
+        poses.forEach(q=>{go(`img/${bs}/${q}.webp`);if(RIGHAND.has(q)||q==='releaseB')go(`img/${bs}/${q}_hand.webp`);if(RIGFG.has(q))go(`img/${bs}/${q}_fg.webp`)});
       });
-      go(`img/${toonImg(h)}.png`);
+      go(`img/${toonImg(h)}.webp`);
     });
   }catch(e){}
   ps.push(musicLoad(),musicLoad('battle2'),sfxLoad());
@@ -1052,7 +1052,7 @@ async function rigFire(h,t){
   setPose(h,'raise');await sleep(300);setPose(h,'nock');await sleep(380);setPose(h,'fire');sfx('bow');
   const S=RIG_S,bs=rigSet(h),g=RIGGS[bs][(((RIGOV[bs]||{}).bow||{}).fire||['releaseB'])[0]+'|bow'],off=(RIGOFF[bs]||0),rig=h.el.querySelector('.rig'),m=RIGW.bow_arrow,ws=m.s*S;
   const hr=h.el.getBoundingClientRect(),SC=(hr.width/(h.el.offsetWidth||hr.width))||1;   // the party row is scaled, so convert screen px to local px
-  const ar=document.createElement('img');ar.src='img/w/arrow.png';ar.className='rigarrow';
+  const ar=document.createElement('img');ar.src='img/w/arrow.webp';ar.className='rigarrow';
   const ox=m.gx*ws,oy=30*ws;
   ar.style.cssText=`position:absolute;width:${378*ws}px;height:${60*ws}px;left:${(g[0]-off)*S-ox}px;top:${g[1]*S-oy}px;transform-origin:${ox}px ${oy}px;z-index:0`;
   rig.appendChild(ar);
@@ -1476,7 +1476,7 @@ async function foeMagic(f,t){
   else{let d=Math.max(1,rnd(f.min,f.max)-Math.floor(defOf(t)/2)-Math.floor(t.s.wil/3));if(t.shield>0){d=Math.max(1,d-(t.shieldDR||2));fx(t.el,'🔰')}if(t.defending)d=Math.ceil(d/2);await hurt(t,d)}
   foeFr(f,null);
 }
-const foeFr=(f,n)=>{const i=f.el&&f.el.querySelector('img.foeimg');if(i)i.src=n?`img/${f.img}_${n}.png`:`img/${f.img}.png`};
+const foeFr=(f,n)=>{const i=f.el&&f.el.querySelector('img.foeimg');if(i)i.src=n?`img/${f.img}_${n}.webp`:`img/${f.img}.webp`};
 async function foeRoar(f,t){
   logLine(`${f.name} lets out a terrifying howl at ${t.name}!`);
   foeFr(f,'roar');await sleep(520);fx(t.el,'😱');await sleep(260);
@@ -1522,7 +1522,7 @@ async function foeTurn0(f){
   if(f.frames){frogFrame(f,'open');await foeAttack(f,t,ambush);frogFrame(f,'closed');return}
   await foeAttack(f,t,ambush);
 }
-function frogFrame(f,m,flip){const i=f.el&&f.el.querySelector('img.kf');if(!i)return;i.src=`img/${f.img}_${m}.png`;i.style.scale=flip?'-1 1':''}
+function frogFrame(f,m,flip){const i=f.el&&f.el.querySelector('img.kf');if(!i)return;i.src=`img/${f.img}_${m}.webp`;i.style.scale=flip?'-1 1':''}
 async function tongueLash(f,t){
   frogFrame(f,'open');await sleep(450);
   const fr=f.el.getBoundingClientRect(),tr=t.el.getBoundingClientRect();
@@ -1631,9 +1631,9 @@ document.addEventListener('pointerdown',()=>{if(!B)lobbyOn()},{capture:true});  
 function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();lobbyOff();Object.keys(MUS.a).forEach(musicStop)}else if(!B)lobbyOn();soundUi()}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
-function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
+function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.84';
+const VERSION='0.85';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1734,7 +1734,7 @@ async function endBattle(result){
   B=null;save();show('hub');renderHub();lobbyOn();
 }
 
-const _preF=[];Object.values(FOES).forEach(f=>{if(f.img&&!f.frames){const i=new Image();i.src='img/'+f.img+'.png';_preF.push(i);(f.fr||[]).forEach(n=>{const j=new Image();j.src='img/'+f.img+'_'+n+'.png';_preF.push(j)})}});
+const _preF=[];Object.values(FOES).forEach(f=>{if(f.img&&!f.frames){const i=new Image();i.src='img/'+f.img+'.webp';_preF.push(i);(f.fr||[]).forEach(n=>{const j=new Image();j.src='img/'+f.img+'_'+n+'.webp';_preF.push(j)})}});
 openStart();
 {const b=document.getElementById('boot');if(b){const st=b.querySelector('.bs'),bar=b.querySelector('.bb i');
   let gone=false;const hide=()=>{if(gone)return;gone=true;b.classList.add('off');setTimeout(()=>b.remove(),700)};
@@ -1757,7 +1757,7 @@ try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))naviga
   let tried=false;
   let tries=0;addEventListener('click',()=>{if(tries>=4||isFs()||!matchMedia('(pointer:coarse)').matches)return;tries++;goFs()},true);
   $('#rotgo').onclick=()=>{$('#rot').classList.remove('show')};
-  document.addEventListener('fullscreenchange',()=>{$('#fsbtn').innerHTML='<img src="img/'+(isFs()?'ui_fsx':'ui_fs')+'.png" alt="Full screen">'});
+  document.addEventListener('fullscreenchange',()=>{$('#fsbtn').innerHTML='<img src="img/'+(isFs()?'ui_fsx':'ui_fs')+'.webp" alt="Full screen">'});
 })();
 </script>
 </body>
