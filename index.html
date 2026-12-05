@@ -993,9 +993,9 @@ const _pre={},PT={total:0,done:0};
 function bootBar(){try{const p=PT.total?Math.round(100*PT.done/PT.total):0,st=document.getElementById('artbar');if(st){st.firstElementChild.firstElementChild.style.width=Math.max(4,p)+'%';st.lastElementChild.textContent=p>=100?'':'Loading art… '+p+'%';st.style.opacity=p>=100?0:1}}catch(e){}}
 const _syn=new Set(),_q=[],_qm={};let _qa=0;
 function _pump(){while(_qa<4&&_q.length){const it=_q.shift();delete _qm[it.u];_qa++;it.run()}}
-function preloadAll(everyone){
-  const ps=[];
-  const load=(u,again)=>new Promise(r=>{const i=new Image();const cnt=()=>{if(!again){PT.done++;bootBar()}};const to=setTimeout(()=>{cnt();r()},15000);const fin=()=>{clearTimeout(to);_pre[u+'!']=true;cnt();r()};i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(fin)};i.onerror=fin;i.src=u;_pre[u+'#']=i});
+function preloadAll(everyone,critical){
+  const ps=[],C=[];
+  const load=(u,again)=>new Promise(r=>{const i=new Image();const cnt=()=>{if(!again){PT.done++;bootBar()}};const to=setTimeout(()=>{cnt();r()},60000);const fin=()=>{clearTimeout(to);_pre[u+'!']=true;cnt();r()};i.onload=()=>{(i.decode?i.decode():Promise.resolve()).catch(()=>{}).then(fin)};i.onerror=fin;i.src=u;_pre[u+'#']=i});
   const go=(u,syn)=>{
     if(!_pre[u]){
       if(syn){_syn.add(u);PT.total++;_pre[u]=new Promise(r=>{const it={u,run:()=>load(u).then(()=>{_qa--;_pump();r()}),r};_qm[u]=it;_q.push(it)});_pump()}
@@ -1008,15 +1008,26 @@ function preloadAll(everyone){
     ps.push(_pre[u])};
   const goB=go;
   try{
-    const fls=[state.floor,state.floor+1].map(i=>FLOORS[i]).filter(Boolean),fk=new Set();   // this floor and the next only
-    fls.forEach(F=>{(F.pool||[]).forEach(k=>fk.add(k));if(F.boss)fk.add(F.boss)});
-    fk.forEach(k=>{const f=FOES[k];if(!f)return;if(f.frames)['closed','open','tongue'].forEach(m=>go(`img/${f.img}_${m}.png`));else if(f.img){go(`img/${f.img}.png`);(f.fr||[]).forEach(n=>go(`img/${f.img}_${n}.png`))}});
-    Object.keys(IMGFAM).forEach(k=>go(`img/item_${k}.png`));
-    [state.floor,state.floor+1].forEach(i=>(BGS[i]||[]).forEach(n=>go(`img/${n}.jpg`)));
-    Object.keys(RIGW).forEach(k=>go(`img/w/${k}.png`));go('img/w/arrow.png');
+    ['tower_icon','icon_inn'].forEach(n=>go(`img/${n}.png`));
     const poses=['ready1','ready2','readyS','readyB','drawB','wind1','hit1','wind2','hit2','windS','hitS','releaseB','cast','hurt','down'];
     const hl=(state&&state.heroes||[]).slice();
-       // first load: every avatar in every outfit
+    const cr=u=>{go(u);C.push(_pre[u])};   // needed before a fight can start
+    // 1) what the next fight needs, in order: avatars + worn armor, background, this floor's foes, carried weapons
+    hl.filter(hasRig).forEach(h=>{
+      cr(`img/${toonImg(h)}.png`);
+      const bs=rigSet(h);cr(`img/hh_${bs}.png`);
+      if(PK[bs])cr(`img/${bs}.png`);else poses.forEach(q=>{cr(`img/${bs}/${q}.png`);if(RIGHAND.has(q)||q==='releaseB')cr(`img/${bs}/${q}_hand.png`);if(RIGFG.has(q))cr(`img/${bs}/${q}_fg.png`)});
+      const w=wpn(h),art=w.art;[art,WBASE[art],PBASE[rigKind(h)],'arrow'].forEach(k=>{if(k&&RIGW[k]||k==='arrow')cr(`img/w/${k}.png`)});
+    });
+    (BGS[state.floor]||[]).forEach(n=>cr(`img/${n}.jpg`));
+    const fk=new Set(),F0=FLOORS[state.floor];if(F0){(F0.pool||[]).forEach(k=>fk.add(k));if(F0.boss)fk.add(F0.boss)}
+    const fload=(k,c)=>{const f=FOES[k];if(!f)return;const g=c?cr:go;if(f.frames)['closed','open','tongue'].forEach(m=>g(`img/${f.img}_${m}.png`));else if(f.img){g(`img/${f.img}.png`);(f.fr||[]).forEach(n=>g(`img/${f.img}_${n}.png`))}};
+    fk.forEach(k=>fload(k,true));
+    // 2) everything else, in the background
+    const f1=FLOORS[state.floor+1];if(f1){(f1.pool||[]).forEach(k=>fload(k));if(f1.boss)fload(f1.boss)}
+    Object.keys(IMGFAM).forEach(k=>go(`img/item_${k}.png`));
+    (BGS[state.floor+1]||[]).forEach(n=>go(`img/${n}.jpg`));
+    Object.keys(RIGW).forEach(k=>go(`img/w/${k}.png`));go('img/w/arrow.png');
     hl.filter(hasRig).forEach(h=>{
       const go=u=>goB(u,h._syn);
       const sets=new Set([rigSet(h)]);(h.ownA||[]).forEach(k=>sets.add(rigSet(Object.assign({},h,{armor:k}))));
@@ -1029,6 +1040,7 @@ function preloadAll(everyone){
     });
   }catch(e){}
   ps.push(musicLoad(),musicLoad('battle2'),sfxLoad());
+  if(critical)return Promise.all(C);
   return Promise.all(ps);
 }
 function preloadRig(){preloadAll()}
@@ -1618,12 +1630,12 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.82';
+const VERSION='0.83';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
-  {let done=false;const pr=preloadAll().then(()=>{done=true});await Promise.race([pr,sleep(60)]);
-   if(!done){const l=document.createElement('div');l.id='ldg';l.textContent='Loading art…';l.style.cssText='position:fixed;inset:0;z-index:90;background:#0f0d14e0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px';document.body.appendChild(l);await Promise.race([pr,sleep(8000)]);l.remove()}}
+  {let done=false;const pr=preloadAll(false,true).then(()=>{done=true});await Promise.race([pr,sleep(60)]);
+   if(!done){const l=document.createElement('div');l.id='ldg';l.textContent='Loading art…';l.style.cssText='position:fixed;inset:0;z-index:90;background:#0f0d14e0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px';document.body.appendChild(l);await Promise.race([pr,sleep(180000)]);l.remove()}}
   state.entered=true;
   const F=FLOORS[state.floor],heroes0=state.heroes;
   const fac=[1,.4,.6,1.25,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
