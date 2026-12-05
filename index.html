@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Tower RPG – Prototype</title>
+<title>Tower of Champions</title>
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f0d14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">   <!-- non-blocking: a slow font host must never hold up the first paint -->
@@ -208,10 +208,33 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
  #battle #foes{position:absolute;right:3%;bottom:calc(100% - var(--ff,190px));width:56%;margin:0}
 }
 .ico{height:1.5em;width:1.5em;vertical-align:-.4em;margin-right:4px}
+/* hub (landscape): party cards locked on the left, scrolling building tiles on the right */
+body.scr-hub #app{max-width:none;padding:6px 12px;height:100dvh;overflow:hidden}
+#hub.on{display:grid;grid-template-columns:minmax(178px,24%) 1fr;grid-template-rows:auto minmax(0,1fr);column-gap:14px;row-gap:4px;height:calc(100dvh - 12px)}
+#hub .htitle{grid-column:1/3;padding-right:150px;display:flex;align-items:baseline;gap:10px}#hub .htitle .pix{font-size:22px}
+#hub .hleft{display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden}
+#hub .flr{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 8px;display:flex;align-items:center;gap:8px}
+#hub .flr .ft{flex:1;min-width:0;font-size:13px;line-height:1.25}#hub .flr .ft b{font-size:15px}
+#hub .flr .ar{display:flex;flex-direction:column;gap:2px}#hub .flr .ar button{min-height:24px;width:34px;padding:0;font-size:12px;line-height:1}
+#hub .hcc{display:flex;gap:7px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px 6px}
+#hub .hcc .hcp{width:38px;flex:0 0 38px;display:flex;justify-content:center}
+#hub .hcc .hcb{flex:1;min-width:0}#hub .hcc b{font-size:13px}#hub .hcc .lv{font-size:11px}
+#hub .hcc .pc .bar{height:12px;margin-top:1px}#hub .hcc .pc .bar span{font-size:7.5px;line-height:11px}
+@media (max-height:420px){#hub .flr{padding:3px 8px}#hub .flr .ar button{min-height:20px}#hub .hcc .pc .bar{height:10px}#hub .hcc .pc .bar span{line-height:9px;font-size:7px}#hub .tiles{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}#hub .tile .tq{font-size:40px}#hub .htitle .pix{font-size:18px}}
+#hub .hright{overflow-y:auto;min-height:0;padding:2px 4px 10px 2px}
+#hub .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px}
+#hub .tile{display:flex;flex-direction:column;align-items:stretch;gap:4px;min-height:0;padding:0;background:none;border:0}
+#hub .tile .tq{aspect-ratio:1;border-radius:12px;background:linear-gradient(#2a2340,#1a1724);border:1.5px solid #6a5a99;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:54px}
+#hub .tile .tq img{width:100%;height:100%;object-fit:cover;display:block}#hub .tile .tq img.ic{width:62%;height:62%;object-fit:contain}
+#hub .tile:active .tq{border-color:#d2b8ff}#hub .tile.main .tq{border-color:#e6b85c;box-shadow:0 0 12px #e6b85c55}
+#hub .tile .tc{text-align:center;font-weight:700;font-size:13px}
+#hub .hfoot{margin-top:14px;text-align:center}
+#backbtn{position:fixed;top:6px;right:94px;z-index:40;width:38px;height:38px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:20px;line-height:1;display:none;align-items:center;justify-content:center}
+body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:flex}
 </style>
 </head>
 <body>
-<div id="boot" class="ind"><div class="bt">The Tower</div><div class="bb"><i></i></div><div class="bs">Loading…</div></div>
+<div id="boot" class="ind"><div class="bt">Tower of Champions</div><div class="bb"><i></i></div><div class="bs">Loading…</div></div>
 <div id="app">
   <div id="hub" class="screen on"></div>
   <div id="start" class="screen"></div>
@@ -232,8 +255,9 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
 <div id="modal"></div>
 <button id="mutebtn" title="Sound" aria-label="Sound"><img src="img/ui_sound.png" alt="Sound"></button>
 <div id="sndmenu"><button id="snd_m"></button><button id="snd_f"></button></div>
+<button id="backbtn" title="Back to character selection" aria-label="Back">↩</button>
 <button id="fsbtn" title="Full screen" aria-label="Full screen"><img src="img/ui_fs.png" alt="Full screen"></button>
-<div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower RPG plays in landscape.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
+<div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower of Champions plays in landscape.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
 
 <script>
 const $=s=>document.querySelector(s);
@@ -451,7 +475,8 @@ const dodgeOf=u=>Math.max(0,(u.isHero?clamp((u.s.agi+spdOf(u))*3+(arm(u).intd||0
 function applyFear(t,by,sp){const T=(sp.tier||1)>=2;t.fear={by,left:T?2:1,dod:T?25:20,fresh:true};fx(t.el,'😱');float(t.el,'Terrified!','crit');refresh()}   // Fear: less dodge, +25% damage taken, until the end of the caster's next turn (two turns for tier II)
 const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0));
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
-const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
+const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // (old gold price, no longer used)
+const STAT_MAX=10,statPts=h=>3*Math.floor(lvlOf(h)/5)-(h.spent||0);   // every 5 levels: 3 points for any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
 const critOf=(h,type)=>h.luck*2+(type==='blade'?techSum(h,'sword','crit'):0);
 const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+h.luck*3,0,90);
 const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.crit}% crit`,t.splash&&`+${t.splash}% splash`,t.dr&&`+${t.dr} damage reduction`,t.dodge&&`+${t.dodge}% dodge`].filter(Boolean).join(' · ');
@@ -494,7 +519,7 @@ function useSlot(n){SLOT=n;try{localStorage.setItem('towerRpgSlot',n)}catch(e){}
 let B=null;
 
 /* ---------------- UI HELPERS ---------------- */
-function show(id){document.body.classList.toggle('inbattle',id==='battle');document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
+function show(id){document.body.classList.toggle('inbattle',id==='battle');['hub','shop','sheet','slots','start','setup','battle'].forEach(x=>document.body.classList.toggle('scr-'+x,x===id));document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.id===id))}
 let modalVal='';
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanName=v=>String(v||'').replace(/[<>&"'`]/g,'').trim().slice(0,14);
@@ -521,24 +546,42 @@ function levelBanner(){   // announce any levels gained since the player last lo
   (state.heroes||[]).forEach(h=>{const L=lvlOf(h);if(h.lvSeen===undefined){h.lvSeen=L;return}
     if(L>h.lvSeen){const n=L-h.lvSeen;h.lvSeen=L;h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);got.push([h,n])}});
   if(!got.length)return;save();
-  modal(`<h3 class="pix" style="margin:0 0 8px">🎉 Level up!</h3>`+got.map(([h,n])=>`<p>Congratulations! <b>${esc(h.name)}</b> has gained ${n>1?n+' levels':'a level'}. Max HP is up by ${lvHp(h)*n} and max MP by ${lvMp(h)*n}, and ${esc(h.name)} is fully restored.</p>`).join(''),['OK']);
+  modal(`<h3 class="pix" style="margin:0 0 8px">🎉 Level up!</h3>`+got.map(([h,n])=>`<p>Congratulations! <b>${esc(h.name)}</b> has gained ${n>1?n+' levels':'a level'}. Max HP is up by ${lvHp(h)*n} and max MP by ${lvMp(h)*n}, and ${esc(h.name)} is fully restored.${statPts(h)>0?` <b style="color:var(--gold)">${statPts(h)} stat point${statPts(h)>1?'s':''} to spend at the Training Center!</b>`:''}</p>`).join(''),['OK']);
+}
+const TILE_IC=new Set(['tower_icon','icon_inn']);
+function hubCard(h,i){
+  const L0=lvlOf(h),pts=statPts(h),bars=[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('');
+  return `<div class="hcc tapc" data-a="sheet" data-i="${i}"><div class="hcp">${portrait(h,38)}</div><div class="hcb"><b>${esc(h.name)}</b> <span class="lv">Lv ${L0}${pts>0?' ⭐':''}</span><div class="pc">${bars}</div></div></div>`;
+}
+function tileHtml(act,data,cap,img,emoji,main){
+  const ds=Object.entries(data||{}).map(([k,v])=>`data-${k}="${v}"`).join(' ');
+  const pic=img?`<img class="${TILE_IC.has(img)?'ic':''}" src="img/${img}.png" alt="" onerror="this.outerHTML='${emoji}'">`:emoji;
+  return `<button class="tile${main?' main':''}" data-a="${act}" ${ds}><div class="tq">${pic}</div><div class="tc">${cap}</div></button>`;
 }
 function renderHub(){try{preloadRig()}catch(e){}
   const F=FLOORS[state.floor];
   const down=!!state.bossDown[state.floor];
   const ready=!down&&state.fights>=F.fights;
   const have=Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'No items';
+  const stage=down?'Cleared ✔':ready?'Boss':`Stage ${state.fights+1}/${F.fights}`;
+  const enter=ready?'Challenge the Boss':state.fights>0?'Push Further':'Enter Tower';
+  const ptsAny=state.heroes.some(h=>statPts(h)>0);
   $('#hub').innerHTML=`
-   <div class="hdr"><div class="pix big"><img src="img/tower_icon.png" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> The Tower <span class="mut" style="font-size:11px;font-weight:400">v${VERSION}</span></div></div>
-   <div class="nav">${btn('◀','floor',{d:-1},state.floor<=0)}<div><b>${F.name}</b><div class="mut sm">Theme: ${F.theme}${down?' · boss defeated ✔':''}</div></div>${btn('▶','floor',{d:1},state.floor>=state.maxFloor)}</div>
-   <div class="prog">${down?'Free roam — the boss will not return':'●'.repeat(Math.min(state.fights,F.fights))+'○'.repeat(Math.max(0,F.fights-state.fights))+' 💀'}</div>
-   ${(state.streak||0)>0?`<div class="sm" style="text-align:center;color:#ffb347">🔥 Win streak: ${state.streak} · +${Math.ceil(Math.min(state.streak+1,STREAK_CAP+1)/2)} XP & +${(Math.min(state.streak,STREAK_CAP)*.5).toFixed(1).replace(/\.0$/,'')}% on the next win${state.streak>=STREAK_CAP?' (max)':''} · resets on rest or defeat</div>`:''}
-   ${state.heroes.map(h=>heroCard(h,true)).join('')}
-   <div class="mut sm" style="text-align:center;margin:-2px 0 6px">Tap a hero for their character sheet</div>
-   <div class="row">${btn(ready?'💀 Challenge the Boss':state.fights>0?'⚔️ Push Further':'<img class="ico" src="img/tower_icon.png" alt=""> Enter the Tower','fight',{},false,'primary')}</div>
-   <div class="row2">${btn('<img class="ico" src="img/icon_shop.png" alt=""> Train & Shop','shop')}${btn('<img class="ico" src="img/icon_inn.png" alt=""> Rest (full heal)','rest')}</div>
-   <div class="mut sm" style="text-align:center">${have}</div>
-   <div class="foot">${btn('Menu','menu',{},false,'ghost')} ${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:8px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div>`;
+   <div class="htitle"><div class="pix">Tower of Champions</div><span class="mut" style="font-size:11px">v${VERSION}</span></div>
+   <div class="hleft">
+    <div class="flr"><div class="ft"><b>Floor ${state.floor+1}</b> · ${stage}<div class="mut sm">${F.theme}${(state.streak||0)>0?` · 🔥 ${state.streak}`:''}</div></div><div class="ar">${btn('▲','floor',{d:1},state.floor>=state.maxFloor)}${btn('▼','floor',{d:-1},state.floor<=0)}</div></div>
+    ${state.heroes.map((h,i)=>hubCard(h,i)).join('')}
+   </div>
+   <div class="hright"><div class="tiles">
+    ${tileHtml('fight',{},enter,'tower_icon','🗼',true)}
+    ${tileHtml('shopMode',{m:'weapons'},'Weapon Shop','tile_weapons','⚔️')}
+    ${tileHtml('shopMode',{m:'armor'},'Armor Shop','tile_armor','🛡️')}
+    ${tileHtml('shopMode',{m:'training'},'Training Center'+(ptsAny?' ⭐':''),'tile_training','🥋')}
+    ${tileHtml('shopMode',{m:'magic'},'Magic Shop','tile_magic','🔮')}
+    ${tileHtml('rest',{},'Inn','icon_inn','🛏️')}
+    ${tileHtml('shopMode',{m:'items'},'Item Shop','tile_items','🧪')}
+   </div>
+   <div class="hfoot"><div class="mut sm">${have}</div>${btn('Menu','menu',{},false,'ghost')} ${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:6px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div></div>`;
   setTimeout(levelBanner,60);
 }
 
@@ -579,7 +622,7 @@ function renderSlots(){
 }
 function openStart(){try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre[u+'#']})})}catch(e){}
   const n=[1,2,3].filter(k=>slotInfo(k)).length;
-  $('#start').innerHTML=`<div class="stitle"><div class="pix" style="font-size:30px">The Tower</div><div class="sm" style="opacity:.85">v${VERSION}</div></div>
+  $('#start').innerHTML=`<div class="stitle"><div class="pix" style="font-size:30px">Tower of Champions</div><div class="sm" style="opacity:.85">v${VERSION}</div></div>
    <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span></span></div>`;
   show('start');bootBar();
 }
@@ -619,14 +662,16 @@ function renderSetup(){
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('nameinp')&&SU&&e.target.dataset.i!==undefined)SU.slots[+e.target.dataset.i].name=e.target.value});
 
 /* ---------------- SHOP ---------------- */
+const SHOPMODES={weapons:{n:'Weapon Shop',t:['gear']},armor:{n:'Armor Shop',t:['gear']},training:{n:'Training Center',t:['stats','tech','skills','special']},magic:{n:'Magic Shop',t:['magic']},items:{n:'Item Shop',t:['items']}};
 function renderShop(){
+  const SM=state.shopMode&&SHOPMODES[state.shopMode];if(SM&&!SM.t.includes(state.tab))state.tab=SM.t[0];
   const h=state.heroes[state.shopHero],tab=state.tab;
   const heroTabs=state.heroes.map((x,i)=>`<button class="${i===state.shopHero?'sel':''}" data-a="hero" data-i="${i}">${x.icon}</button>`).join('');
-  const tabs=[['stats','Stats'],['gear','Gear'],['tech','Advanced Training'],['skills','Skills'],['special','Special Attacks'],['magic','Spell Books'],['items','Items']]
-    .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
+  const tabs=[['stats',SM?'Stat Points':'Stats'],['gear','Gear'],['tech','Advanced Training'],['skills','Skills'],['special','Special Attacks'],['magic','Spell Books'],['items','Items']]
+    .filter(([k])=>!SM||SM.t.includes(k)).map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
   let body='';
   if(tab==='stats'){
-    body=STATS.map(([k,n,d])=>{const c=statCost(h,k);return rowI(`${n} ${h.s[k]}`,d,btn(`→ ${h.s[k]+1} · ${c} GP`,'buy',{t:'stat',k},h.gold<c))}).join('')
+    body=`<div class="mut sm" style="margin-bottom:6px">Every 5 levels a hero earns <b>3 stat points</b> to spend on any stat except Luck (max ${STAT_MAX}). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${h.s[k]}`,d,h.s[k]>=STAT_MAX?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('')
       +rowI(`Luck ${h.luck}`,'Random at start. Crits, loot & gold, skill success, and a better shot at the top of a weapon’s damage range.','');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
@@ -641,6 +686,7 @@ function renderShop(){
     }).join('')+'<div class="mt">Charms</div>'+Object.keys(CHARMS).map(k=>{const c=CHARMS[k],own=(h.ownC||[]).includes(k),eq=h.charm===k;
       return rowI(c.n,`☠️ Resist poison ${c.res}%`,eq?btn('Equipped','x',{},true):own?gearBtns(h,'charm',k,c.cost):btn(`${c.cost} GP`,'buy',{t:'charm',k},h.gold<c.cost));
     }).join('');
+    {const P=body.split('<div class="mt">Armor</div>');if(state.shopMode==='weapons')body=P[0];else if(state.shopMode==='armor')body='<div class="mt">Armor</div>'+P[1]}
   }else if(tab==='tech'){
     body=Object.keys(TECHLINES).map(k=>{
       const L=TECHLINES[k],lv=h.tech[k],next=L.tiers[lv];
@@ -667,9 +713,9 @@ function renderShop(){
         <div class="mut sm" style="margin-top:4px">${ITEMS[fk+'_lo'].d} ${f.single?'':'<span class="mut">(Lo) · Mid ×2 · Hi ×3</span>'}</div></div>`;
     }).join('')+'<div class="mut sm">Items are shared by the whole party and don’t count toward level.</div>';
   }
-  $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big"><img class="ico" src="img/icon_shop.png" alt=""> Train & Shop</div></div>
+  $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big"><img class="ico" src="img/icon_shop.png" alt=""> ${SM?SM.n:'Train & Shop'}</div></div>
    <div class="tabs">${heroTabs}</div>${heroCard(h,true)}<div style="text-align:right;margin:-2px 0 4px">${btn('✏️ Rename','rename',{},false,'ghost')}</div>
-   <div class="tabs">${tabs}</div>${body}
+   ${!SM||SM.t.length>1?`<div class="tabs">${tabs}</div>`:''}${body}
    <div class="row">${btn('← Back to the Tower','hub')}</div>`;
 }
 
@@ -788,7 +834,8 @@ const A={
   fight:()=>startBattle(!state.bossDown[state.floor]&&state.fights>=FLOORS[state.floor].fights),
   bgswap:()=>{const l=BGS[state.floor];if(!l)return;state.bgv=((state.bgv||0)+1)%l.length;save();applyBg();const b=$('#bgswap');b.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:350})},
   floor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;save();renderHub()},
-  shop:()=>{show('shop');renderShop()},
+  shop:()=>{state.shopMode=null;show('shop');renderShop()},
+  shopMode:d=>{state.shopMode=d.m;const M=SHOPMODES[d.m];if(!M.t.includes(state.tab))state.tab=M.t[0];show('shop');renderShop()},
   hub:()=>{show('hub');renderHub()},
   slots:()=>{renderSlots();show('slots')},
   menu:()=>openStart(),
@@ -830,7 +877,7 @@ const A={
     else if(d.t==='armor'&&h.ownA.includes(d.k)&&h.s.str>=ARMORS[d.k].str)h.armor=d.k;
     else if(d.t==='charm'){h.ownC=h.ownC||[];if(d.k===null||d.k===undefined||d.k==='null')h.charm=null;else if(h.ownC.includes(d.k))h.charm=d.k}
     save();renderSheet()},
-  sheetShop:()=>{state.shopHero=state.sheetHero||0;show('shop');renderShop()},
+  sheetShop:()=>{state.shopMode=null;state.shopHero=state.sheetHero||0;show('shop');renderShop()},
   tab:d=>{state.tab=d.t;renderShop()},
   x:()=>{},
   sell:async d=>{
@@ -848,7 +895,7 @@ const A={
   buy:d=>{
     const h=state.heroes[state.shopHero],t=d.t,k=d.k;
     const pay=(c,perm=true)=>{if(h.gold<c)return false;if(!state.dev)h.gold-=c;return true};
-    if(t==='stat'){if(!pay(statCost(h,k)))return;const a=maxHp(h),b=maxMp(h),c=maxSta(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b;h.sta=(h.sta||0)+maxSta(h)-c}
+    if(t==='stat'){if(statPts(h)<=0||h.s[k]>=STAT_MAX)return;h.spent=(h.spent||0)+1;const a=maxHp(h),b=maxMp(h),c=maxSta(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b;h.sta=(h.sta||0)+maxSta(h)-c}
     else if(t==='weapon'){if(h.s.str<(WEAPONS[k].str||0))return;if(!h.ownW.includes(k)){if(!pay(WEAPONS[k].cost))return;h.ownW.push(k)}h.weapon=k}
     else if(t==='armor'){const a=ARMORS[k];if(h.s.str<a.str)return;if(!h.ownA.includes(k)){if(!pay(a.cost))return;h.ownA.push(k)}h.armor=k}
     else if(t==='charm'){h.ownC=h.ownC||[];if(!h.ownC.includes(k)){if(!pay(CHARMS[k].cost))return;h.ownC.push(k)}h.charm=k}
@@ -1564,7 +1611,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.png" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.76';
+const VERSION='0.77';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1684,7 +1731,7 @@ try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))naviga
   soundUi();$('#mutebtn').onclick=e=>{e.stopPropagation();$('#sndmenu').classList.toggle('on')};
   $('#snd_m').onclick=e=>{e.stopPropagation();setMute(!MUS.muted);sfx('click')};$('#snd_f').onclick=e=>{e.stopPropagation();setSfx(!MUS.sfxOff);sfx('click')};
   document.addEventListener('click',e=>{if(!e.target.closest('#sndmenu,#mutebtn'))$('#sndmenu').classList.remove('on')},true);
-  $('#fsbtn').onclick=e=>{e.stopPropagation();isFs()?leaveFs():goFs()};
+  $('#backbtn').onclick=e=>{e.stopPropagation();A.slots()};$('#fsbtn').onclick=e=>{e.stopPropagation();isFs()?leaveFs():goFs()};
   let tried=false;
   let tries=0;addEventListener('click',()=>{if(tries>=4||isFs()||!matchMedia('(pointer:coarse)').matches)return;tries++;goFs()},true);
   $('#rotgo').onclick=()=>{$('#rot').classList.remove('show')};
