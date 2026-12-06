@@ -300,12 +300,13 @@ const WEAPONS={
   staff:{n:'Oak Staff',t:'blunt',min:2,max:4,light:false,magic:1,cost:60},
   iron_sword:{n:'Iron Sword',t:'blade',min:4,max:7,light:false,cost:105,rig:'oneh'},
   mace:{n:'Iron Mace',t:'blunt',min:5,max:8,light:false,cost:135,art:'lighthammer',rig:'oneh'},
-  light_hammer:{n:'Light Hammer',t:'blunt',min:4,max:6,light:false,cost:90,art:'lighthammer',rig:'oneh'},
+  light_hammer:{n:'Light Hammer',t:'blunt',min:4,max:6,light:true,cost:90,art:'lighthammer',rig:'oneh'},
   hand_axe:{n:'Hand Axe',t:'blade',min:4,max:7,light:false,cost:120,art:'handaxe',rig:'oneh'},
   war_hammer:{n:'War Hammer',t:'blunt',min:8,max:15,light:false,str:5,cost:250,art:'warhammer',rig:'twoh'},
   war_axe:{n:'War Axe',t:'blade',min:8,max:15,light:false,str:5,cost:250,art:'waraxe',rig:'twoh'},
   steel_sword:{n:'Steel Sword',t:'blade',min:6,max:10,light:false,cost:270,art:'sword_steel',rig:'oneh'},
   great_sword:{n:'Great Sword',t:'blade',min:8,max:15,light:false,str:5,cost:250,art:'greatsword',rig:'twoh'},
+  rapier:{n:'Rapier',t:'pierce',min:6,max:10,light:true,jab:true,cost:270,art:'sword_steel',rig:'oneh'},
   long_bow:{n:'Longbow',t:'pierce',min:5,max:9,light:true,ranged:true,cost:270,art:'longbow'}
 };
 const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Brw)'}${w.str?' · needs BRW '+w.str:''}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`;
@@ -759,7 +760,7 @@ function infoHtml(h,t,k){
   if(t==='charm'){const c=CHARMS[k];return `<h3 class="pix" style="margin:0 0 6px">${c.n}</h3><div class="sm">When the King Frog's barbed tongue would poison the wearer, there is a <b>${c.res}%</b> chance the venom is resisted. Venom deals ${HERO_POISON_DMG} per round, may end on its own (${Math.round(HERO_POISON_END*100)}% each round) and lasts at most ${HERO_POISON_MAX} rounds. An Antidote cures it at once.</div>`}
   const L=a=>a.filter(Boolean).map(x=>`<div class="sm" style="margin:5px 0">${x}</div>`).join('');
   if(t==='weapon'){
-    const w=WEAPONS[k],stat=w.light?h.s.agi:h.s.str,sn=w.light?'Agility':'Brawn',line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
+    const w=WEAPONS[k],stat=w.light?h.s.agi:h.s.str,sn=w.light?'Agility':'Brawn',line=w.t==='blade'?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
     const b=stat,td=line?techSum(h,line,'dmg'):0,th=line?techSum(h,line,'hit'):0;
     return `<h3 class="pix" style="margin:0 0 6px">${w.n}</h3>`+L([
       `<b>Damage</b> = ${w.min}-${w.max} + ${sn} (+${b})${td?` + technique (+${td})`:''}<br>= <b>${w.min+b+td}-${w.max+b+td}</b> with ${sn} ${stat}`,
@@ -1223,8 +1224,8 @@ async function heroAttack(h,t,o={}){
   logLine(o.label?`${h.name} uses ${o.label} on ${t.name}${o.n?` (${o.i}/${o.n})`:''}.`:`${h.name} attacks ${t.name} with ${w.n}.`);
   const rig=hasRig(h);
   if(w.ranged){if(rig)await rigFire(h,t);else{sfx('bow');await fly(h.el,t.el,'➶')}}
-  else{if(rig){setPose(h,'wind');await sleep(220)}if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit');if(w.t==='blade')sfx('swing')}
-  const line=w.t==='blade'?'sword':w.t==='pierce'?'bow':null;
+  else{if(rig&&!w.jab){setPose(h,'wind');await sleep(220)}else if(w.jab)await sleep(120);if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit');if(w.t==='blade'||w.jab)sfx('swing')}
+  const line=w.t==='blade'?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
   const sure=!!h.hidden;h.hidden=false;
   const chance=clamp(88-dodgeOf(t)+(w.light?h.s.agi:h.s.str)+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)-(o.penalty||0),20,98);
   if(!sure&&Math.random()*100>=chance){float(t.el,'Miss','miss');logLine('…and misses.')}
@@ -1675,7 +1676,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.99';
+const VERSION='1.00';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
