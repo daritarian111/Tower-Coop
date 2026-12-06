@@ -342,6 +342,17 @@ const SKILLS={
   cover:{n:'Cover',sta:2,cost:45,req:{str:3,wis:2},d:'Take hits aimed at an ally until your next turn'},
   hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish: foes can’t hit you and your next attack always lands'}
 };
+const STAT_HELP=`<p><b>Every stat is at least 2 and at most 10.</b> Your class sets the starting values. Every 5 levels a hero earns 3 points to raise any stat except Luck. Luck is random and cannot be raised.</p>
+<p><b>Agility (AGI)</b><br>Dodge: (AGI + SPD) × 3%.<br>Light weapons (daggers, dirks and the like) use AGI for hit chance and bonus damage instead of Brawn.<br>Skills: raises the chance of <i>Trip</i> and <i>Hide</i>, and Hide needs AGI 3. Twin Strike uses your weapon stat for its hit chance.</p>
+<p><b>Speed (SPD)</b><br>Turn order: the faster hero acts first.<br>Dodge: counts in the dodge formula above. Heavy armor lowers it.<br>Stamina: +3 max Stamina per point, and more Stamina every level.</p>
+<p><b>Brawn (BRW)</b><br>HP: +5 max HP per point, plus extra HP each level.<br>Stamina: +3 max Stamina per point (it powers Power Attack, Twin Strike, Trip and Hide).<br>Heavy weapons (swords, axes, hammers, bows and the like) use BRW for hit chance and bonus damage.<br>Gear: many weapons and armors need a minimum BRW.<br>Defense: +1 for every 4 BRW. HP regen: +1 HP per turn for every 4 BRW.<br>Skills: Trip needs BRW 4, Cover needs BRW 3.</p>
+<p><b>Willpower (WIL)</b><br>HP: +5 max HP per point.<br>Regen: from WIL 3, restores MP and Stamina each turn.<br>Resistance: your defense against Fear and other mind effects (WIL × 9% to resist Fear).</p>
+<p><b>Intelligence (INT)</b><br>Aptitude: adds to Aptitude (below).<br>Spell power: damage and healing = the spell's base + INT × the spell's tier multiplier. Cantrips such as Ember scale with INT as well.<br>Identify chance: 50% + INT × 8. Fear: 50% + 5% per INT or BRW, whichever is higher. Some armor adds dodge from INT.</p>
+<p><b>Wisdom (WIS)</b><br>Aptitude: adds to Aptitude (below).<br>Spell accuracy: spells hit 90% + WIS (spells ignore dodge).<br>Effects: Slow and Blind chance rise 6% per point of WIS.<br>Skills: every skill needs a little WIS (Trip, Cover and Hide need WIS 2).</p>
+<p><b>Aptitude (INT + WIS)</b><br>Max MP: 10, plus 3 per Aptitude point up to 5, plus 8 for every point above 5. Each level adds your full Aptitude in MP.<br>Spells: stronger spells need a minimum Aptitude.</p>
+<p><b>Luck (LCK)</b><br>Random at the start. Helps with critical hits, loot and gold, skill success, and rolling near the top of a weapon's damage range.</p>
+<p><b>Special actions</b><br><i>Power Attack</i>: a heavy blow, more damage but less accuracy (Brute).<br><i>Twin Strike</i>: hit the same foe several times (Lithe).<br><i>Steal</i>: try to snatch an item from a foe (Thief).<br><i>Burst</i>: cast a spell on everyone at once (Spell Caster).</p>
+<p><b>Attacks</b><br>Weapon hit chance = 88% + AGI or BRW − the target's dodge. Weapon damage = the weapon's roll + AGI or BRW + any training bonus.</p>`;
 const SN={agi:'AGI',spd:'SPD',str:'BRW',wil:'WIL',int:'INT',wis:'WIS'};
 const reqOk=(h,r)=>!r||Object.keys(r).every(k=>h.s[k]>=r[k]);
 const reqTxt=r=>Object.keys(r).map(k=>SN[k]+' '+r[k]).join(' · ');
@@ -649,7 +660,7 @@ function renderSetup(){
       <div style="margin-top:6px">${sl.cls?btn('Change stats','suStats',{i},false,'ghost'):''}${btn('Change avatar','suAvatar',{i},false,'ghost')}</div></div>`;
     let right;
     if(!sl.cls){   // step 2: pick a stat package
-      right=`<div class="r"><div class="mut sm" style="margin-bottom:6px">Choose stats</div>${Object.keys(CLASSES).map(k=>{const c=CLASSES[k];
+      right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Choose stats</div>${Object.keys(CLASSES).map(k=>{const c=CLASSES[k];
         return `<button class="cpick" data-a="suPick" data-i="${i}" data-k="${k}"><b>${c.icon} ${c.n}</b><div class="mut sm">${CLASS_DESC[k]}</div><div class="sm" style="margin-top:3px">${STATS.map(([a])=>a.toUpperCase()+' '+c.st[a]).join(' · ')}</div></button>`}).join('')}</div>`;
     }else{         // step 3: weapons + name
       right=`<div class="r"><div class="mut sm" style="margin-bottom:6px">Starting weapon</div>${STARTW.map(k=>{const w=WEAPONS[k];
@@ -855,8 +866,11 @@ const A={
   slotDel:async d=>{if(await modal('Delete Game '+d.n+' permanently?',['Cancel','Delete'])!==1)return;try{localStorage.removeItem(slotKey(+d.n))}catch(e){}if(+d.n===SLOT)state=newState();renderSlots()},
   rest:async()=>{
     if(!state.bossDown[state.floor]&&state.fights>0&&await modal('Resting heals everyone, but sends you back to the <b>start of this floor</b>. Rest anyway?',['Cancel','Rest'])!==1)return;
+    {const m=$('#modal');m.innerHTML='<div class="box" style="text-align:center"><div style="font-size:44px;line-height:1.1">🕐</div><div class="mut">Resting…</div></div>';m.onclick=null;m.classList.add('on');await sleep(1000);m.classList.remove('on');m.innerHTML=''}
     state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)});state.fights=0;state.streak=0;save();renderHub();
+    await modal('<h3 class="pix" style="margin:0 0 6px;text-align:center">🛏️ The party is fully rested.</h3>',['OK']);
   },
+  suHelp:()=>modal(`<h3 class="pix" style="margin:0 0 6px">Help with Stats</h3><div style="max-height:58dvh;overflow-y:auto;text-align:left;font-size:14px;line-height:1.45;padding-right:4px">${STAT_HELP}</div>`,['Got it']),
   reset:async()=>{if(await modal('Start a new game? Your progress and your party will be reset.',['Cancel','New Game'])===1)openSetup()},
   suPick:d=>{const sl=SU.slots[+d.i];sl.cls=d.k;sl.weapon=CLASSES[d.k].weapon;sl.spell=CLASSES[d.k].pick?'mend':null;renderSetup()},
   suSpell:d=>{SU.slots[+d.i].spell=d.k;renderSetup()},
@@ -1633,7 +1647,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.89';
+const VERSION='0.90';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
