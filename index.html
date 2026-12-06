@@ -27,7 +27,9 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-app
 #start .stitle{text-align:left;padding:14px 18px 0;text-shadow:0 2px 6px #000,0 0 14px #000a}
 #start .startbtns{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:none;margin:0;padding:10px 12px 14px;background:linear-gradient(0deg,#000d,#0000)}
 #start .startbtns button{width:auto;min-width:150px;box-shadow:0 2px 8px #000a}
-#start .artbar{position:absolute;left:14px;bottom:14px;width:210px;font-size:12px;text-shadow:0 1px 4px #000;transition:opacity .6s}
+#start:not(.rdy) .startbtns{visibility:hidden}
+#start .artbar .hint{margin-top:6px;font-size:13px;line-height:1.35;color:#ece6f5;min-height:3.9em;transition:opacity .4s}
+#start .artbar{position:absolute;left:14px;bottom:14px;width:min(380px,55vw);font-size:12px;text-shadow:0 1px 4px #000;transition:opacity .6s}
 #start .artbar .bb2{height:10px;border:1.5px solid #e6dcc3;border-radius:6px;background:#08070c;overflow:hidden;margin-bottom:3px}
 #start .artbar .bb2 i{display:block;height:100%;width:4%;border-radius:5px;background:#d2ff4d;transition:width .3s}
 .updnote{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9000;background:#1a1724ee;border:1px solid #9a78e8;border-radius:10px;padding:6px 14px;font-size:13px;color:#ece6f5}
@@ -638,14 +640,19 @@ function renderSlots(){
       <div class="row2">${on?(x?btn('Continue','hub',{},false,'primary'):btn('New Game','setup',{},false,'primary')):btn(x?'Play':'New Game','slotGo',{n},false,'primary')}${x?btn('Delete','slotDel',{n},false,'ghost'):''}</div>${x?`<label class="sm" style="display:block;margin-top:6px"><input type="checkbox" data-a="slotDev" data-n="${n}" ${x.dev?'checked':''}> DEV mode (infinite RP)</label>`:''}</div>`}).join('')+`<div class="row">${btn('← Back','slotBack')}</div>`;
 }
 function openStart(){
-  const kick=()=>{try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre[u+'#']})})}catch(e){}};
+  let loadRes;const loadAllP=new Promise(r=>loadRes=r);const kick=()=>{try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre[u+'#']});loadRes()},loadRes)}catch(e){loadRes()}};
   // music first: start the lobby song (it plays at once where the browser allows it, otherwise on the first tap) and let it buffer before the art download competes for the connection
   try{lobbyOn();const a=MUS.lob;if(a&&!MUS.muted&&a.readyState<3){let d=0;const f=()=>{if(!d++)kick()};a.addEventListener('canplay',f,{once:true});setTimeout(f,6000)}else kick()}catch(e){kick()}
   const n=[1,2,3].filter(k=>slotInfo(k)).length;
   $('#start').innerHTML=`<div class="stitle"><div class="pix" style="font-size:30px">Tower of Champions</div><div class="sm" style="opacity:.85">v${VERSION}</div></div>
-   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span></span></div>`;
-  show('start');bootBar();
+   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span id="artpct"></span><div class="hint" id="hint"></div></div>`;
+  show('start');bootBar();startHints();
+  const rdy=()=>{LOADED=true;clearInterval(_hintT);const st=$('#start'),ab=$('#artbar');if(ab)ab.style.opacity=0;if(st)st.classList.add('rdy')};
+  if(LOADED)rdy();else{loadAllP.then(rdy);setTimeout(rdy,600000)}   // the buttons wait for everything to download (safety net: 10 minutes)
 }
+let LOADED=false,_hintT=0,_hi=0;
+const HINTS=['You can try to Flee if the fight seems unwinnable, but not from a boss fight.','Each Archetype has its strengths and weaknesses. Try them all.','Each level and stage is replayable. Just not completed boss fights.','Upgrading weapons and gear can increase damage reduction and increase damage.','Most creatures have a weakness. Use the Identify spell to learn them!','Any character can learn any Skill, Spell, or Special Ability if they meet the prerequisites. Plan your advancement accordingly.','Defend halves the damage you take until your next turn. Use it when a hero is hurt.','Resting at the Inn fully restores the whole party. Defeat costs gold, so spend it while you have it.','Fast heroes act first. Heavy armor slows you down, so weigh protection against speed.','Keep a few healing items in the party bag for the tough fights.','A defeated hero earns only half XP, so keep your party standing.'];
+function startHints(){const h=$('#hint');if(!h)return;clearInterval(_hintT);const show=()=>{h.style.opacity=0;setTimeout(()=>{h.textContent='💡 '+HINTS[_hi++%HINTS.length];h.style.opacity=1},300)};h.textContent='💡 '+HINTS[_hi++%HINTS.length];_hintT=setInterval(show,7000)}
 const slSt=sl=>sl.st||CLASSES[sl.cls].st;
 const startSpells=(cls,st)=>{const c=CLASSES[cls],a=(st||c.st).int+(st||c.st).wis;return Object.keys(SPELLS).filter(k=>{const p=SPELLS[k];return !p.cantrip&&!p.prev&&(p.tier||1)===1&&p.minApt<=a&&!c.spells.includes(k)&&p.cost<=100})};   // a starting spell has to be a cheap one
 function openSetup(){SU={slots:[{cls:null,name:'',toon:null,weapon:null}]};show('setup');renderSetup()}
@@ -1026,7 +1033,7 @@ function rigHtml(h){
   return `<div class="rig" style="width:${(dim[0]-off)*S}px;height:${dim[1]*S}px;margin-bottom:${-(RIGPAD[bs]??45)*S}px">${o}</div>`;   // empty space under the feet differs per sheet: pull it in so every hero's feet sit on the same line
 }
 const _pre={},PT={total:0,done:0};
-function bootBar(){try{const p=PT.total?Math.round(100*PT.done/PT.total):0,st=document.getElementById('artbar');if(st){st.firstElementChild.firstElementChild.style.width=Math.max(4,p)+'%';st.lastElementChild.textContent=p>=100?'':'Loading art… '+p+'%';st.style.opacity=p>=100?0:1}}catch(e){}}
+function bootBar(){try{const p=PT.total?Math.round(100*PT.done/PT.total):0,st=document.getElementById('artbar');if(st){st.firstElementChild.firstElementChild.style.width=Math.max(4,p)+'%';document.getElementById('artpct').textContent=p>=100?'Finishing up…':'Loading… '+p+'%';st.style.opacity=1}}catch(e){}}
 const _syn=new Set(),_q=[],_qm={};let _qa=0;
 function _pump(){while(_qa<4&&_q.length){const it=_q.shift();delete _qm[it.u];_qa++;it.run()}}
 function preloadAll(everyone,critical){
@@ -1668,7 +1675,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.97';
+const VERSION='0.98';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
