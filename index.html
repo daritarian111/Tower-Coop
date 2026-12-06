@@ -28,8 +28,8 @@ body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-app
 #start .startbtns{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:none;margin:0;padding:10px 12px 14px;background:linear-gradient(0deg,#000d,#0000)}
 #start .startbtns button{width:auto;min-width:150px;box-shadow:0 2px 8px #000a}
 #start:not(.rdy) .startbtns{visibility:hidden}
-#start .artbar .hint{margin-top:6px;font-size:13px;line-height:1.35;color:#ece6f5;min-height:3.9em;transition:opacity .4s}
-#start .artbar{position:absolute;left:14px;bottom:14px;width:min(380px,55vw);font-size:12px;text-shadow:0 1px 4px #000;transition:opacity .6s}
+#start .artbar .hint{margin-top:8px;font-size:13px;line-height:1.35;color:#ece6f5;min-height:3.9em;transition:opacity .4s}
+#start .artbar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,80vw);background:#0c0a14cc;border:1px solid #e6dcc366;border-radius:12px;padding:12px 14px;text-align:center;font-size:12px;text-shadow:0 1px 4px #000;transition:opacity .6s}
 #start .artbar .bb2{height:10px;border:1.5px solid #e6dcc3;border-radius:6px;background:#08070c;overflow:hidden;margin-bottom:3px}
 #start .artbar .bb2 i{display:block;height:100%;width:4%;border-radius:5px;background:#d2ff4d;transition:width .3s}
 .updnote{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9000;background:#1a1724ee;border:1px solid #9a78e8;border-radius:10px;padding:6px 14px;font-size:13px;color:#ece6f5}
@@ -1675,7 +1675,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='0.98';
+const VERSION='0.99';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
