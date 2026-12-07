@@ -1083,7 +1083,7 @@ function preloadAll(everyone,critical){
       go(`img/${toonImg(h)}.webp`);
     });
   }catch(e){}
-  ps.push(musicLoad(),musicLoad('battle1'),musicLoad('battle2'),sfxLoad());
+  ps.push(musicLoad(),musicLoad('battle1'),musicLoad('battle2'),musicLoad('victory'),musicLoad('levelup'),sfxLoad());
   if(critical)return Promise.all(C);
   return Promise.all(ps);
 }
@@ -1654,8 +1654,10 @@ function sfx(n){
     if(c.state==='suspended')c.resume();
     const s=c.createBufferSource(),g=c.createGain();g.gain.value=SFX.vol[n]||.7;s.buffer=b;s.connect(g);g.connect(c.destination);s.start(0)}catch(e){}
 }
+function fanfare(n){try{const c=MUS.ctx,b=MUS.bufs[n];if(!c||!b||!MUS.gain)return false;if(c.state==='suspended')c.resume();musicStop(n);const s=c.createBufferSource();s.buffer=b;s.connect(MUS.gain);s.start(0);(MUS.f=MUS.f||{})[n]=s;return true}catch(e){return false}}
 function musicPlay(n,loop){
   if(MUS.muted)return;
+  if((n==='victory'||n==='levelup')&&fanfare(n))return;   // one-shot jingles play from a decoded buffer, so they start at once
   if(n==='battle'){if(battlePlay())return;if(!MUS.bufs[trackName()]){musicLoad(trackName()).then(()=>{if(B&&!MUS.muted&&!MUS.src)battlePlay()});return}}
   try{
     let a=MUS.a[n];if(!a){const t=document.createElement('audio'),ogg=n==='battle'&&t.canPlayType('audio/ogg; codecs="vorbis"');a=MUS.a[n]=new Audio('audio/'+n+(ogg?'.ogg':'.mp3')+'?v='+VERSION);a.preload='auto'}
@@ -1671,12 +1673,12 @@ function lobbyOn(){
 }
 function lobbyOff(){try{MUS.lob&&MUS.lob.pause()}catch(e){}}
 document.addEventListener('pointerdown',()=>{if(!B)lobbyOn()},{capture:true});   // browsers need a tap before sound can start
-function musicStop(n){if(n==='battle')battleStop();try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
+function musicStop(n){if(n==='battle')battleStop();try{const f=MUS.f&&MUS.f[n];if(f){f.onended=null;f.stop();f.disconnect();MUS.f[n]=null}}catch(e){}try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();lobbyOff();Object.keys(MUS.a).forEach(musicStop)}else if(!B)lobbyOn();soundUi()}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.00';
+const VERSION='1.01';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1692,7 +1694,7 @@ async function startBattle(boss){
   const heroes=state.heroes;
   heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
   B={heroes,foes,round:0,pick:null,boss,cur:null};
-  show('battle');lobbyOff();musicStop('victory');{const bt=B;setTimeout(()=>{if(B===bt&&!bt.over)musicPlay('battle',true)},1000)}
+  state.heroes.forEach(h=>{h._lv0=lvlOf(h)});show('battle');lobbyOff();musicStop('victory');{const bt=B;setTimeout(()=>{if(B===bt&&!bt.over)musicPlay('battle',true)},1000)}
   applyBg();$('#floorname').textContent=F.name;$('#log').innerHTML='';$('#menu').innerHTML='';$('#turnbar').textContent='';$('#turnbar').className='';
   const hc=$('#heroes'),fc=$('#foes');hc.innerHTML='';fc.innerHTML='';
   hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
@@ -1781,7 +1783,9 @@ async function endBattle(result){if(B)B.over=true;
     await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero loses 10% of their gold and 25% of their progress toward the next level (never a level itself).</p><p class="sm">'+lossTxt+'</p>');
   }
   state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;delete h.el});
-  B=null;save();show('hub');renderHub();lobbyOn();
+  const lvUp=result==='win'&&state.heroes.some(h=>lvlOf(h)>(h._lv0||1));state.heroes.forEach(h=>{delete h._lv0});
+  B=null;save();show('hub');renderHub();
+  if(lvUp&&!MUS.muted){musicPlay('levelup',false);setTimeout(lobbyOn,3600)}else lobbyOn();   // level-up fanfare on the way back to the hub, then the lobby song
 }
 
 const _preF=[];Object.values(FOES).forEach(f=>{if(f.img&&!f.frames){const i=new Image();i.src='img/'+f.img+'.webp';_preF.push(i);(f.fr||[]).forEach(n=>{const j=new Image();j.src='img/'+f.img+'_'+n+'.webp';_preF.push(j)})}});
