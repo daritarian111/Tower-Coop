@@ -384,7 +384,7 @@ const specMin=(h,k)=>{const t=h.specials[k]||1;if(k==='burst'){const l=burstSpel
 const TWIN_MUL=[.5,.6,.7,.8],POWER_PEN=[20,15,10,10];   // Twin Strike damage per strike by tier; Power Attack hit penalty by tier
 const specCan=(h,k)=>k==='burst'?h.mp>=specMin(h,k):h.sta>=SPECIALS[k].sta;
 const specMpTxt=(h,k)=>k==='burst'?'from '+(specMin(h,k)<999?specMin(h,k):'?')+' MP':SPECIALS[k].sta+' STA';
-const tierText=(k,i)=>k==='power'?`×${1.5+.5*i} damage, −${POWER_PEN[i-1]||10}% hit chance, can't crit`
+const tierText=(k,i)=>k==='power'?`×${1.5+.5*i} damage, −${POWER_PEN[i-1]||10}% hit chance, can't crit, ignores resistances`
   :k==='twin'?(['2 strikes at ×0.5 damage each','2 strikes at ×0.6 damage each','Triple Strike: 3 strikes at ×0.7 each','Flurry: 4 strikes at ×0.8 each'][i-1])
   :k==='burst'?(['Spell cost ×2.5, hits everyone at 80%','Full 100% effect','Spell cost ×2','Spell cost ×1.5'][i-1])
   :(['30% chance of a Lo item','40% chance','Success may give a Mid item (20%)','Success may give a Hi item (10%)'][i-1]);
@@ -812,7 +812,7 @@ function infoHtml(h,t,k){
     const mp=SPECIALS[k].sta;
     const L2=[`<b>Tier ${tr}</b>: ${tierText(k,tr)}.`];
     if(k==='power')L2.push(`Attack at <b>${clamp(base-(POWER_PEN[tr-1]||10),20,98)}%</b> to hit against a foe with no dodge; damage is multiplied before Defense.`,`Costs ${mp} Stamina.`);
-    if(k==='twin')L2.push('Every strike rolls its own hit and crit. If the target falls early the rest are lost.',`Costs ${mp} Stamina.`);
+    if(k==='twin')L2.push('Every strike rolls its own hit and crit. A resistance only slows the first strike; weaknesses apply to every strike. If the target falls early the rest are lost.',`Costs ${mp} Stamina.`);
     if(k==='burst')L2.push(`Pick a spell (not cantrips or Bless). It costs <b>${burstMul(tr)}×</b> its usual MP, rounded down, and affects all ${'allies or foes'} at <b>${tr>=2?100:80}%</b>. Each foe rolls its own crit and chance.`);
     if(k==='steal')L2.push(`<b>Chance</b> = ${tr>=2?40:30}% to take a random Lo-grade item.`+(tr>=3?` On success: ${tr>=4?'10% Hi, ':''}20% Mid.`:'')+(STEAL_ONCE?' Each foe can only be robbed once.':''),`Costs ${mp} Stamina.`);
     return `<h3 class="pix" style="margin:0 0 6px">${nm}</h3>`+L(L2);
@@ -1262,7 +1262,8 @@ async function heroAttack(h,t,o={}){
     if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult)raw=Math.ceil(raw*o.mult);
     const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(crit)raw=Math.ceil(raw*1.5);
     const flyW=t.fly&&(w.ranged||h.weapon==='dagger');   // flyers are weak to ranged weapons; a dagger can be thrown
-    const m=elemMult(t,w.t)*(flyW?1.5:1);
+    let em0=elemMult(t,w.t);if(em0===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))em0=1;   // Power Attack ignores resistance; later Twin Strike blows only meet it once
+    const m=em0*(flyW?1.5:1);
     let dmg=dmgCalc(raw,t.def,m);
     if(['fire','lightning','ice','poison','dark'].includes(w.t)&&dmg>0)fx(t.el,ICON[w.t]);   // elemental staves deal their whole strike as that element
     if(w.ranged)sfx('arrowhit');else if(w.t==='blunt'||/staff/.test(w.art||''))sfx(/hammer/.test(w.art||'')?'hammer':'arrowhit');   // bow hit; hammers/maces thud; staves reuse the impact
@@ -1365,13 +1366,13 @@ async function useSpecial(h,k){
   if(k==='power'){
     const t=await pickTarget('foe');if(!t)return false;
     h.sta-=SPECIALS.power.sta;refresh();
-    await heroAttack(h,t,{label:'Power Attack',penalty:POWER_PEN[tier-1]||10,mult:1.5+.5*tier,noCrit:true});return true;
+    await heroAttack(h,t,{label:'Power Attack',ignoreRes:true,penalty:POWER_PEN[tier-1]||10,mult:1.5+.5*tier,noCrit:true});return true;
   }
   if(k==='twin'){
     const t=await pickTarget('foe');if(!t)return false;
     const n=tier>=4?4:tier>=3?3:2,dm=TWIN_MUL[tier-1]||.8,nm=specName(k,tier);
     h.sta-=SPECIALS.twin.sta;refresh();
-    for(let i=1;i<=n&&t.hp>0;i++){await heroAttack(h,t,{label:nm,i,n,dmgMul:dm,stay:i>1,keep:i<n});if(i<n&&t.hp>0)await sleep(120)}
+    for(let i=1;i<=n&&t.hp>0;i++){await heroAttack(h,t,{label:nm,i,n,dmgMul:dm,resOnce:true,stay:i>1,keep:i<n});if(i<n&&t.hp>0)await sleep(120)}
     return true;
   }
   if(k==='steal'){
@@ -1725,7 +1726,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.13';
+const VERSION='1.14';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
