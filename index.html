@@ -461,7 +461,7 @@ const FOES={
   worm:{name:'Cave Worm',img:'worm',imgH:66,icon:'🪱',lvl:15,hp:110,min:15,max:20,def:2,spd:3,dodge:0,rp:20,weak:['fire','blunt','poison'],resist:['lightning'],burrows:true},
   /* Floor 6 — Undead (art by Mike) */
   zombie:{name:'Zombie',img:'zombie',imgH:64,icon:'🧟',lvl:17,hp:100,min:14,max:19,def:2,spd:2,dodge:0,rp:22,weak:['fire','blade'],resist:['ice'],immune:['poison','dark'],fr:['swing','bite'],atks:[{f:['swing'],v:'swings at'},{f:['bite'],v:'bites'}]},
-  zbrute:{name:'Zombie Brute',img:'brute',imgH:82,icon:'🧟',lvl:18,hp:170,min:18,max:25,def:4,spd:1,dodge:0,rp:30,weak:['fire','lightning'],resist:['ice','blunt'],immune:['poison','dark'],fr:['swing','bite'],atks:[{f:['swing'],v:'smashes'},{f:['bite'],v:'bites'}]},
+  zbrute:{name:'Zombie Brute',img:'zbrute',imgH:82,icon:'🧟',lvl:18,hp:170,min:18,max:25,def:4,spd:1,dodge:0,rp:30,weak:['fire','lightning'],resist:['ice','blunt'],immune:['poison','dark'],fr:['swing','bite'],atks:[{f:['swing'],v:'smashes'},{f:['bite'],v:'bites'}]},
   zcaster:{name:'Zombie Sorcerer',img:'zcaster',imgH:71,icon:'🧙',lvl:18,hp:90,min:16,max:22,def:0,spd:4,dodge:10,rp:28,weak:['fire','lightning'],resist:['ice'],immune:['poison','dark'],magic:true,spellEl:'dark',swing:.3,fr:['cast','swing'],atks:[{f:['swing'],v:'clubs'}]},
   zdog:{name:'Rotting Hound',img:'zdog',imgH:56,icon:'🐕',lvl:17,hp:85,min:15,max:20,def:1,spd:6,dodge:15,rp:24,weak:['fire','blade'],resist:['ice'],immune:['poison','dark'],roar:.3,fr:['roar','bite'],atks:[{f:['bite'],v:'bites'}]},
   zcrow:{name:'Carrion Crow',img:'zcrow',imgH:50,icon:'🐦‍⬛',lvl:17,hp:70,min:14,max:19,def:0,spd:8,dodge:30,rp:22,weak:['fire','blade'],resist:['ice'],immune:['poison','dark'],fly:1,fr:['flap','flap2'],atks:[{f:['flap','flap2'],v:'buffets'}]},
@@ -1814,7 +1814,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.34';
+const VERSION='1.35';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
