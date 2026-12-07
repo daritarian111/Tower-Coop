@@ -401,6 +401,15 @@ const FAMS={
 };
 const CHARMS={venom:{n:'Venom Charm',res:50,cost:120},venom2:{n:'Greater Venom Charm',res:80,cost:320}};
 const charmOf=h=>h.charm&&CHARMS[h.charm]||null;
+const NECKS={fire:{n:'Fire Necklace',el:'fire',cost:300},ice:{n:'Frost Necklace',el:'ice',cost:300},lightning:{n:'Lightning Necklace',el:'lightning',cost:300},dark:{n:'Dark Necklace',el:'dark',cost:300}};   // bought per hero at the Magic Shop; half of every weapon blow becomes that element
+const neckOf=h=>h.neck&&NECKS[h.neck]||null;
+const neckDesc=k=>`${ICON[NECKS[k].el]} Half of your weapon damage becomes ${NECKS[k].el==='ice'?'cold':NECKS[k].el} damage`;
+const GTBL={weapon:WEAPONS,armor:ARMORS,charm:CHARMS,neck:NECKS},GOWN={weapon:'ownW',armor:'ownA',charm:'ownC',neck:'ownN'};
+const gcur=(h,t)=>t==='weapon'?h.weapon:t==='armor'?h.armor:t==='neck'?h.neck:h.charm;
+const gdrop=(h,t,k)=>{const f=GOWN[t];h[f]=(h[f]||[]).filter(x=>x!==k)};
+const SPCATS=['Damage','Buff','Debuff','Other'];
+const spellCat=k=>{const sp=SPELLS[k],ty=sp.type;if(sp.base&&ty!=='heal')return 0;if(ty==='bless'||ty==='shield'||ty==='haste')return 1;if(ty==='slow'||ty==='blind'||ty==='fear')return 2;return 3};
+const spGroups=(list,row)=>SPCATS.map((n,ci)=>{const g=list.filter(k=>spellCat(k)===ci);return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.map(row).join(''):''}).join('');
 const IMGFAM={javelin:1,bomb:1,poison:1,chillbomb:1,shockvile:1,potion:1};
 const iimg=(fam,ht=30)=>IMGFAM[fam]?`<img src="img/item_${fam}.webp" style="height:${ht}px;width:auto;vertical-align:middle" alt="" onerror="this.remove()">`:'';
 const ITEMS={};
@@ -524,7 +533,7 @@ function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v
 function bootState(){
   const _s=load();let st=_s||newState();
 if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
-(st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
+(st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];h.ownN=h.ownN||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
 if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
 (st.heroes||[]).forEach(h=>{if(h.skills&&h.skills.includes('identify')){h.skills=h.skills.filter(k=>k!=='identify');h.spells=h.spells||[];if(!h.spells.includes('identify'))h.spells.push('identify')}if(h.sta==null)h.sta=maxSta(h)});
 (st.heroes||[]).forEach(h=>{if(h.weapon==='breeze_staff')h.weapon='venom_staff';if(h.ownW)h.ownW=h.ownW.map(k=>k==='breeze_staff'?'venom_staff':k)});   // wind element retired: Breeze Staff became the Venom Staff
@@ -743,9 +752,12 @@ function renderShop(){
     body=Object.keys(SKILLS).map(k=>{const s=SKILLS[k],own=h.skills.includes(k);
       return rowI(s.n+` <span class="mut sm">${s.sta} STA</span>`,s.d+` · needs ${reqTxt(s.req)}`,own?btn('Learned','x',{},true):!reqOk(h,s.req)?btn('Needs '+reqTxt(s.req),'x',{},true):btn(`${s.cost} GP`,'buy',{t:'skill',k},h.gold<s.cost))}).join('');
   }else if(tab==='magic'){
-    body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+Object.keys(SPELLS).filter(k=>!SPELLS[k].prev||h.spells.includes(SPELLS[k].prev)).map(k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
+    const spl=Object.keys(SPELLS).filter(k=>!SPELLS[k].prev||h.spells.includes(SPELLS[k].prev));
+    body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+spGroups(spl,k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
       const d=(s.cantrip?'Cantrip · free to cast':s.mp+' MP')+' · '+spellTag(s,h)+(s.minApt?` · needs Apt ${s.minApt}`:'');
-      return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} GP`,'buy',{t:'spell',k},h.gold<s.cost))}).join('');
+      return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} GP`,'buy',{t:'spell',k},h.gold<s.cost))})
+      +'<div class="mt">Necklaces</div><div class="mut sm" style="margin-bottom:4px">One worn at a time. Bought for this hero only; swap them in a fight.</div>'+Object.keys(NECKS).map(k=>{const c=NECKS[k],own=(h.ownN||[]).includes(k),eq=h.neck===k;
+        return rowI(c.n,neckDesc(k),eq?btn('Equipped','x',{},true):own?gearBtns(h,'neck',k,c.cost):btn(`${c.cost} GP`,'buy',{t:'neck',k},h.gold<c.cost))}).join('');
   }else{
     body=Object.keys(FAMS).map(fk=>{
       const f=FAMS[fk];
@@ -763,6 +775,7 @@ function renderShop(){
 
 
 function infoHtml(h,t,k){
+  if(t==='neck'){const c=NECKS[k];return `<h3 class="pix" style="margin:0 0 6px">${c.n}</h3>`+L([neckDesc(k)+'.','Each weapon blow splits in two: half hits as the weapon\'s own damage type, half as '+(c.el==='ice'?'cold':c.el)+'. Weaknesses and resistances apply to each half separately.','Only one necklace can be worn at a time. Swap them in a fight.'])}
   if(t==='charm'){const c=CHARMS[k];return `<h3 class="pix" style="margin:0 0 6px">${c.n}</h3><div class="sm">When the King Frog's barbed tongue would poison the wearer, there is a <b>${c.res}%</b> chance the venom is resisted. Venom deals ${HERO_POISON_DMG} per round, may end on its own (${Math.round(HERO_POISON_END*100)}% each round) and lasts at most ${HERO_POISON_MAX} rounds. An Antidote cures it at once.</div>`}
   const L=a=>a.filter(Boolean).map(x=>`<div class="sm" style="margin:5px 0">${x}</div>`).join('');
   if(t==='weapon'){
@@ -846,6 +859,7 @@ function renderSheet(){
       +`<div class="mt">Weapons owned</div>`+h.ownW.map(k=>{const x=WEAPONS[k];return rowT('weapon',k,x.n,wdesc(x),h.weapon===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'weapon',k}))}).join('')
       +`<div class="mt">Armor owned</div>`+h.ownA.map(k=>{const x=ARMORS[k];return rowT('armor',k,x.n,`Defense ${x.def}${x.pen?' · Speed −'+x.pen:''}${x.spb?' · Speed +'+x.spb:''}${x.intd?' · Dodge +Int×'+x.intd:''}`,h.armor===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'armor',k}))}).join('')
       +`<div class="mt">Charm</div>`+((h.ownC||[]).length?h.ownC.map(k=>{const x=CHARMS[k];return rowT('charm',k,x.n,`☠️ Resist poison ${x.res}%`,h.charm===k?btn('Equipped','sheetEquip',{t:'charm',k:null}):btn('Equip','sheetEquip',{t:'charm',k}))}).join(''):'<div class="mut sm">None owned. Buy in Train & Shop → Gear.</div>')
+      +`<div class="mt">Necklace</div>`+((h.ownN||[]).length?h.ownN.map(k=>rowT('neck',k,NECKS[k].n,neckDesc(k),h.neck===k?btn('Equipped','sheetEquip',{t:'neck',k:null}):btn('Equip','sheetEquip',{t:'neck',k}))).join(''):'<div class="mut sm">None owned. Buy at the Magic Shop.</div>')
       +`<div class="mt">Party items</div><div class="sm">${Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'<span class="mut">None</span>'}</div>`;
   }else if(tab==='skills'){
     body=h.skills.length?h.skills.map(k=>rowT('skill',k,`${SKILLS[k].n} <span class="mut sm">${SKILLS[k].sta} STA</span>`,SKILLS[k].d,'')).join(''):'<div class="mut" style="padding:10px">No skills learned yet. Learn them in Train & Shop.</div>';
@@ -854,7 +868,7 @@ function renderSheet(){
     body=ks.length?ks.map(k=>{const t=h.specials[k];return rowT('special',k,`${specName(k,t)} <span class="mut sm">Tier ${t} · ${specMpTxt(h,k)}</span>`,tierText(k,t),'')}).join(''):'<div class="mut" style="padding:10px">No special attacks learned yet. Learn them in Train & Shop.</div>';
   }else if(tab==='spells'){
     body=`<div class="mut sm" style="margin-bottom:6px">Aptitude ${apt(h)} · MP ${h.mp}/${maxMp(h)}</div>`
-      +(h.spells.length?h.spells.map(k=>{const x=SPELLS[k];return rowT('spell',k,x.n,(x.cantrip?'Cantrip · free to cast':x.mp+' MP')+' · '+spellTag(x,h),'')}).join(''):'<div class="mut" style="padding:10px">No spells learned yet.</div>');
+      +(h.spells.length?spGroups(h.spells,k=>{const x=SPELLS[k];return rowT('spell',k,x.n,(x.cantrip?'Cantrip · free to cast':x.mp+' MP')+' · '+spellTag(x,h),'')}):'<div class="mut" style="padding:10px">No spells learned yet.</div>');
   }else{
     body=Object.keys(TECHLINES).map(k=>{const Lx=TECHLINES[k],lv=h.tech[k];
       const rows=Lx.tiers.map((t,i)=>`<div class="sm ${i<lv?'':'mut'}">${i<lv?'✔':'○'} Tier ${i+1} — ${tierDesc(t)}</div>`).join('');
@@ -937,22 +951,23 @@ const A={
   sheetEquip:d=>{const h=state.heroes[state.sheetHero];
     if(d.t==='weapon'&&h.ownW.includes(d.k)&&h.s.str>=(WEAPONS[d.k].str||0))h.weapon=d.k;
     else if(d.t==='armor'&&h.ownA.includes(d.k)&&h.s.str>=ARMORS[d.k].str)h.armor=d.k;
+    else if(d.t==='neck'){h.ownN=h.ownN||[];if(d.k===null||d.k===undefined||d.k==='null')h.neck=null;else if(h.ownN.includes(d.k))h.neck=d.k}
     else if(d.t==='charm'){h.ownC=h.ownC||[];if(d.k===null||d.k===undefined||d.k==='null')h.charm=null;else if(h.ownC.includes(d.k))h.charm=d.k}
     save();renderSheet()},
   sheetShop:()=>{state.shopMode=null;state.shopHero=state.sheetHero||0;show('shop');renderShop()},
   tab:d=>{state.tab=d.t;renderShop()},
   x:()=>{},
   sell:async d=>{
-    const h=state.heroes[state.shopHero],t=d.t,k=d.k,tbl=t==='weapon'?WEAPONS:t==='armor'?ARMORS:CHARMS,it=tbl[k],v=sellVal(h,k,it.cost);
-    const cur=t==='weapon'?h.weapon:t==='armor'?h.armor:h.charm;if(!it||v<=0||cur===k)return;
+    const h=state.heroes[state.shopHero],t=d.t,k=d.k,tbl=GTBL[t],it=tbl[k],v=sellVal(h,k,it.cost);
+    const cur=gcur(h,t);if(!it||v<=0||cur===k)return;
     const r=await modal(`<p>Sell <b>${it.n}</b> for ${v} gold?</p>`,['Yes','No']);if(r!==0)return;
-    if(t==='weapon')h.ownW=h.ownW.filter(x=>x!==k);else if(t==='armor')h.ownA=h.ownA.filter(x=>x!==k);else h.ownC=(h.ownC||[]).filter(x=>x!==k);
+    gdrop(h,t,k);
     h.gold=(h.gold||0)+v;sfx('buy');save();renderShop()},
   drop:async d=>{
-    const h=state.heroes[state.shopHero],t=d.t,k=d.k,tbl=t==='weapon'?WEAPONS:t==='armor'?ARMORS:CHARMS,it=tbl[k];
-    const cur=t==='weapon'?h.weapon:t==='armor'?h.armor:h.charm;if(!it||cur===k)return;
+    const h=state.heroes[state.shopHero],t=d.t,k=d.k,tbl=GTBL[t],it=tbl[k];
+    const cur=gcur(h,t);if(!it||cur===k)return;
     const r=await modal(`<p>Would you like to discard <b>${it.n}</b>? It has no value.</p>`,['Yes','No']);if(r!==0)return;
-    if(t==='weapon')h.ownW=h.ownW.filter(x=>x!==k);else if(t==='armor')h.ownA=h.ownA.filter(x=>x!==k);else h.ownC=(h.ownC||[]).filter(x=>x!==k);
+    gdrop(h,t,k);
     save();renderShop()},
   buy:d=>{
     const h=state.heroes[state.shopHero],t=d.t,k=d.k;
@@ -961,6 +976,7 @@ const A={
     else if(t==='weapon'){if(h.s.str<(WEAPONS[k].str||0))return;if(!h.ownW.includes(k)){if(!pay(WEAPONS[k].cost))return;h.ownW.push(k)}h.weapon=k}
     else if(t==='armor'){const a=ARMORS[k];if(h.s.str<a.str)return;if(!h.ownA.includes(k)){if(!pay(a.cost))return;h.ownA.push(k)}h.armor=k}
     else if(t==='charm'){h.ownC=h.ownC||[];if(!h.ownC.includes(k)){if(!pay(CHARMS[k].cost))return;h.ownC.push(k)}h.charm=k}
+    else if(t==='neck'){h.ownN=h.ownN||[];if(!h.ownN.includes(k)){if(!pay(NECKS[k].cost))return;h.ownN.push(k)}h.neck=k}
     else if(t==='skill'){if(!reqOk(h,SKILLS[k].req)||!pay(SKILLS[k].cost))return;h.skills.push(k)}
     else if(t==='spell'){if(apt(h)<SPELLS[k].minApt||(SPELLS[k].prev&&!h.spells.includes(SPELLS[k].prev))||!pay(SPELLS[k].cost))return;h.spells.push(k)}
     else if(t==='tech'){const nx=TECHLINES[k].tiers[h.tech[k]];if(!nx||!pay(nx.cost))return;h.tech[k]++}
@@ -1267,6 +1283,12 @@ async function heroAttack(h,t,o={}){
     let em0=elemMult(t,w.t);if(em0===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))em0=1;   // Power Attack ignores resistance; later Twin Strike blows only meet it once
     const m=em0*(flyW?1.5:1);
     let dmg=dmgCalc(raw,t.def,m);
+    const NK=neckOf(h);
+    if(NK&&NK.el!==w.t){   // necklace: half the blow lands as its element
+      let e1=elemMult(t,NK.el);if(e1===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))e1=1;
+      const D=Math.max(0,raw-t.def),a=D*.5*m,b=D*.5*e1;
+      dmg=(m===0&&e1===0)?0:Math.max(1,Math.round(a+b));if(dmg>0)fx(t.el,ICON[NK.el]);
+    }
     if(['fire','lightning','ice','poison','dark'].includes(w.t)&&dmg>0)fx(t.el,ICON[w.t]);   // elemental staves deal their whole strike as that element
     if(w.ranged)sfx('arrowhit');else if(w.t==='blunt'||/staff/.test(w.art||''))sfx(/hammer/.test(w.art||'')?'hammer':'arrowhit');   // bow hit; hammers/maces thud; staves reuse the impact
     await hurt(t,dmg,{crit:crit&&dmg>0,el:w.t});
@@ -1507,6 +1529,7 @@ function fleeChance(){
   const avg=a=>a.reduce((x,u)=>x+effSpd(u),0)/Math.max(1,a.length);
   return Math.round(clamp(50+6*(avg(hs)-avg(fs))+(B.fleeBonus||0),20,95));
 }
+const neckSwaps=h=>(h.ownN||[]).filter(k=>k!==h.neck&&NECKS[k]);
 const swapList=h=>(h.ownW||[]).filter(k=>k!==h.weapon&&WEAPONS[k]&&h.s.str>=(WEAPONS[k].str||0));
 async function heroTurn(h){
   h.defending=false;h.covering=null;regenTurn(h);refresh();
@@ -1517,7 +1540,7 @@ async function heroTurn(h){
       {v:'special',label:'Special',disabled:!Object.keys(h.specials||{}).length},
       {v:'magic',label:'Magic',disabled:!h.spells.length},
       {v:'item',label:'Items',disabled:!anyItems()},
-      {v:'swap',label:'🔄 Swap',disabled:!swapList(h).length},
+      {v:'swap',label:'🔄 Swap',disabled:!swapList(h).length&&!neckSwaps(h).length},
       {v:'defend',label:'🛡️ Defend'},
       {v:'flee',label:'🏃 Flee',disabled:B.boss}],{tap:true});
     if(r&&r.t){await heroAttack(h,r.t);return}
@@ -1528,8 +1551,9 @@ async function heroTurn(h){
       B.fleeBonus=(B.fleeBonus||0)+10;logLine(`${h.name} can't get away!`);float(h.el,'Blocked','miss');await sleep(550);return;
     }
     if(c==='swap'){
-      const k=await ask('Swap weapon',[...swapList(h).map(k=>({v:k,label:`${WEAPONS[k].n}<small>${ICON[WEAPONS[k].t]} ${WEAPONS[k].min}-${WEAPONS[k].max}${WEAPONS[k].ranged?' · ranged':''}</small>`})),{v:'back',label:'← Back'}]);
+      const k=await ask('Swap',[...swapList(h).map(k=>({v:k,label:`${WEAPONS[k].n}<small>${ICON[WEAPONS[k].t]} ${WEAPONS[k].min}-${WEAPONS[k].max}${WEAPONS[k].ranged?' · ranged':''}</small>`})),...neckSwaps(h).map(k=>({v:'n:'+k,label:`${NECKS[k].n}<small>${neckDesc(k)}</small>`})),...(h.neck?[{v:'n:',label:'Take off necklace'}]:[]),{v:'back',label:'← Back'}]);
       if(k==='back')continue;
+      if(k.startsWith('n:')){const nk=k.slice(2);h.neck=nk||null;sfx('click');logLine(nk?`${h.name} puts on the ${NECKS[nk].n}.`:`${h.name} takes off the necklace.`);float(h.el,'Swap','heal');save();await sleep(500);return}
       h.weapon=k;sfx('click');logLine(`${h.name} switches to ${WEAPONS[k].n}.`);float(h.el,'Swap','heal');try{setPose(h,'idle')}catch(e){}save();await sleep(500);return;
     }
     if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');await sleep(450);return}
@@ -1543,7 +1567,7 @@ async function heroTurn(h){
       if(k==='back')continue;if(await useSpecial(h,k))return;continue;
     }
     if(c==='magic'){
-      const k=await ask('Magic',[...h.spells.map(k=>({v:k,label:`${SPELLS[k].n}<small>${SPELLS[k].cantrip?'Cantrip':SPELLS[k].mp+' MP'}</small>`,disabled:h.mp<SPELLS[k].mp})),{v:'back',label:'← Back'}]);
+      const k=await ask('Magic',[...h.spells.slice().sort((a,b)=>spellCat(a)-spellCat(b)).map(k=>({v:k,label:`${SPELLS[k].n}<small>${SPCATS[spellCat(k)]} · ${SPELLS[k].cantrip?'Cantrip':SPELLS[k].mp+' MP'}</small>`,disabled:h.mp<SPELLS[k].mp})),{v:'back',label:'← Back'}]);
       if(k==='back')continue;
       const ty=SPELLS[k].type,t=ty==='bless'?h:await pickTarget(ty==='heal'||ty==='shield'||ty==='haste'?'hero':'foe');if(!t)continue;
       await castSpell(h,k,t);return;
@@ -1728,7 +1752,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.15';
+const VERSION='1.16';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
