@@ -388,8 +388,8 @@ const tierText=(k,i)=>k==='power'?`×${1.5+.5*i} damage, −25% hit chance, can'
   :(['30% chance of a Lo item','40% chance','Success may give a Mid item (20%)','Success may give a Hi item (10%)'][i-1]);
 const TIERS=[['lo','Lo-',1,1],['mid','Mid-',2,3],['hi','Hi-',3,5]]; // key, prefix, power x, price x
 const FAMS={
-  potion:{n:'Potion',kind:'heal',base:15,price:5,d:v=>`Restore ${v} HP`},
-  ether:{n:'Ether',kind:'mp',base:5,price:6,d:v=>`Restore ${v} MP`},
+  potion:{n:'Potion',kind:'heal',base:15,price:5,tiers:[['lo','Lo-',1,1,20,8],['mid','Mid-',2,3,70,35],['hi','Hi-',3,5,150,75]],d:v=>`Restore ${v} HP`},
+  ether:{n:'Ether',kind:'mp',base:5,price:6,tiers:[['lo','Lo-',1,1,10,12],['mid','Mid-',2,3,45,45],['hi','Hi-',3,5,100,90]],d:v=>`Restore ${v} MP`},
   bomb:{n:'Bomb',kind:'bomb',el:'fire',base:8,price:8,d:v=>`🔥 ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
   chillbomb:{n:'Chillbomb',kind:'bomb',el:'ice',base:8,price:9,d:v=>`❄️ ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
   shockvile:{n:'Shockvile',kind:'bomb',el:'lightning',base:8,price:9,d:v=>`⚡ ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
@@ -401,8 +401,8 @@ const charmOf=h=>h.charm&&CHARMS[h.charm]||null;
 const IMGFAM={bomb:1,poison:1,chillbomb:1,shockvile:1,potion:1};
 const iimg=(fam,ht=30)=>IMGFAM[fam]?`<img src="img/item_${fam}.webp" style="height:${ht}px;width:auto;vertical-align:middle" alt="" onerror="this.remove()">`:'';
 const ITEMS={};
-Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:TIERS).forEach(([tk,pre,m,pm])=>{
-  ITEMS[fk+'_'+tk]={fam:fk,m,n:pre+f.n,kind:f.kind,el:f.el,val:f.base*m,cost:f.price*pm,d:f.d(f.base*m,m)};
+Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:(f.tiers||TIERS)).forEach(([tk,pre,m,pm,xv,xc])=>{
+  ITEMS[fk+'_'+tk]={fam:fk,m,n:pre+f.n,kind:f.kind,el:f.el,val:xv??f.base*m,cost:xc??f.price*pm,d:f.d(xv??f.base*m,m)};
 }));
 const CLASSES={
   brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'rusty_sword',armor:'ratty_rags',spells:[],special:'power'},
@@ -744,9 +744,9 @@ function renderShop(){
   }else{
     body=Object.keys(FAMS).map(fk=>{
       const f=FAMS[fk];
-      return `<div class="ri2"><b>${iimg(fk,34)} ${f.n}</b><div class="g3">${(f.single?[['lo','']]:TIERS).map(([tk,pre])=>{const k=fk+'_'+tk,it=ITEMS[k];
+      return `<div class="ri2"><b>${iimg(fk,34)} ${f.n}</b><div class="g3">${(f.single?[['lo','']]:(f.tiers||TIERS)).map(([tk,pre])=>{const k=fk+'_'+tk,it=ITEMS[k];
         return btn(`${pre}<br>${it.cost} GP<br><span class="mut">have ${state.items[k]}</span>`,'buy',{t:'item',k},h.gold<it.cost)}).join('')}</div>
-        <div class="mut sm" style="margin-top:4px">${ITEMS[fk+'_lo'].d} ${f.single?'':'<span class="mut">(Lo) · Mid ×2 · Hi ×3</span>'}</div></div>`;
+        <div class="mut sm" style="margin-top:4px">${f.tiers?`Lo ${ITEMS[fk+'_lo'].val} · Mid ${ITEMS[fk+'_mid'].val} · Hi ${ITEMS[fk+'_hi'].val} ${fk==='potion'?'HP':'MP'}`:ITEMS[fk+'_lo'].d+' '+(f.single?'':'<span class="mut">(Lo) · Mid ×2 · Hi ×3</span>')}</div></div>`;
     }).join('')+'<div class="mut sm">Items are shared by the whole party and don’t count toward level.</div>';
   }
   $('#shop').innerHTML=`<div class="topbar">${btn('← Tower','hub',{},false,'backtop')}<div class="pix big"><img class="ico" src="img/icon_shop.webp" alt=""> ${SM?SM.n:'Train & Shop'}</div></div>
@@ -874,7 +874,14 @@ const A={
   shop:()=>{state.shopMode=null;show('shop');renderShop()},
   shopMode:d=>{state.shopMode=d.m;const M=SHOPMODES[d.m];if(!M.t.includes(state.tab))state.tab=M.t[0];show('shop');renderShop()},
   hub:()=>{show('hub');renderHub()},
-  bag:()=>{const ks=Object.keys(ITEMS).filter(k=>state.items[k]>0);const o=document.createElement('div');o.id='bagov';o.style.cssText='position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:center;justify-content:center';o.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-width:420px;width:88%;max-height:80dvh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎒 ${esc(state.heroes[0].name)}'s Bag</b><button class="ghost" id="bagx" style="min-height:0;padding:2px 10px">✕</button></div><div class="mut sm" style="margin:2px 0 8px">${state.heroes[0].name} carries the party's items.</div>${ks.length?ks.map(k=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)">${iimg(ITEMS[k].fam,26)}<div style="flex:1"><b>${ITEMS[k].n}</b> ×${state.items[k]}<div class="mut sm">${ITEMS[k].d}</div></div></div>`).join(''):'<div class="mut">The bag is empty.</div>'}</div>`;document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==='bagx')o.remove()}},
+  bag:()=>{const ks=Object.keys(ITEMS).filter(k=>state.items[k]>0);const o=document.createElement('div');o.id='bagov';o.style.cssText='position:fixed;inset:0;z-index:90;background:#000a;display:flex;align-items:center;justify-content:center';o.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-width:420px;width:88%;max-height:80dvh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b>🎒 ${esc(state.heroes[0].name)}'s Bag</b><button class="ghost" id="bagx" style="min-height:0;padding:2px 10px">✕</button></div><div class="mut sm" style="margin:2px 0 8px">${state.heroes[0].name} carries the party's items.</div>${ks.length?ks.map(k=>`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line)">${iimg(ITEMS[k].fam,26)}<div style="flex:1"><b>${ITEMS[k].n}</b> ×${state.items[k]}<div class="mut sm">${ITEMS[k].d}</div></div>${/^(heal|mp|cure)$/.test(ITEMS[k].kind)?`<button class="primary" data-use="${k}" style="min-height:0;padding:4px 12px">Use</button>`:''}</div>`).join(''):'<div class="mut">The bag is empty.</div>'}</div>`;document.body.appendChild(o);o.onclick=e=>{if(e.target===o||e.target.id==='bagx')o.remove();const u=e.target.closest&&e.target.closest('[data-use]');if(u)A.hubUse(u.dataset.use)}},
+  hubUse:k=>{const it=ITEMS[k];if(!it||!(state.items[k]>0))return;const o=document.createElement('div');o.id='useov';o.style.cssText='position:fixed;inset:0;z-index:95;background:#000b;display:flex;align-items:center;justify-content:center';
+    const ok=h=>h.hp>0&&(it.kind==='heal'?h.hp<maxHp(h):it.kind==='mp'?hasMp(h)&&h.mp<maxMp(h):!!h.poison),why=h=>h.hp<=0?'Unconscious':it.kind==='heal'?'HP is full':it.kind==='mp'?(hasMp(h)?'MP is full':'No MP'):'Not poisoned';
+    o.innerHTML=`<div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;max-width:460px;width:92%;max-height:84dvh;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center"><b>${iimg(it.fam,24)} ${it.n}</b><button class="ghost" id="usex" style="min-height:0;padding:2px 10px">✕</button></div><div class="sm" style="margin:4px 0 8px">Apply to which character?</div>${state.heroes.map((h,i)=>`<button data-hi="${i}" ${ok(h)?'':'disabled'} style="display:flex;gap:10px;align-items:center;width:100%;text-align:left;margin:0 0 6px;padding:6px 8px"><span style="font-size:22px">${h.icon}</span><span style="flex:1"><b>${esc(h.name)}</b> <span class="sm">Lv ${lvlOf(h)}</span><br><span class="sm">❤️ ${h.hp}/${maxHp(h)}${hasMp(h)?` · 🔷 ${h.mp}/${maxMp(h)}`:''}${h.poison?' · ☠️ poisoned':''}</span></span>${ok(h)?'':`<span class="sm" style="color:#ff9a8a">${why(h)}</span>`}</button>`).join('')}</div>`;
+    document.body.appendChild(o);
+    o.onclick=e=>{if(e.target===o||e.target.id==='usex'){o.remove();return}const b=e.target.closest('[data-hi]');if(!b||b.disabled)return;const h=state.heroes[+b.dataset.hi];if(!ok(h)||!(state.items[k]>0))return;
+      state.items[k]--;if(it.kind==='heal')h.hp=Math.min(maxHp(h),h.hp+it.val);else if(it.kind==='mp')h.mp=Math.min(maxMp(h),h.mp+it.val);else h.poison=null;
+      sfx('buy');save();o.remove();const bg=$('#bagov');if(bg)bg.remove();renderHub();if(state.items[k]>0||Object.keys(ITEMS).some(x=>state.items[x]>0))A.bag()}},
   slots:()=>{renderSlots();show('slots')},
   menu:()=>openStart(),
   startNew:()=>{const n=[1,2,3].find(k=>!slotInfo(k));if(!n)return;useSlot(n);openSetup()},
@@ -1141,7 +1148,21 @@ function updateParty(){
   $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${esc(h.name)}</b>
    ${[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('')}</div>`).join('');
 }
-function refresh(){B.heroes.concat(B.foes).forEach(updateUnit);updateParty()}
+function refresh(){B.heroes.concat(B.foes).forEach(updateUnit);updateParty();clearTimeout(refresh._t);refresh._t=setTimeout(spreadStatus,0)}
+// foe status blocks (name, bar, Identify info, effects) must never overlap: push colliding ones down into the free space above the party cards
+function spreadStatus(){try{
+  if(!B||!B.foes)return;const live=B.foes.filter(f=>f.el&&f.el.isConnected&&f.hp>0);
+  const parts=f=>['.nm','.bar','.tag'].map(q=>f.el.querySelector(q)).filter(Boolean);
+  live.forEach(f=>parts(f).forEach(e=>{e.style.position='relative';e.style.top='0px'}));
+  const info=live.map(f=>{const es=parts(f).filter(e=>e.getBoundingClientRect().height>0),rs=es.map(e=>e.getBoundingClientRect());if(!rs.length)return null;
+    const sc=(f.el.getBoundingClientRect().width/(f.el.offsetWidth||1))||1;
+    return{f,es,sc,l:Math.min(...rs.map(r=>r.left)),r:Math.max(...rs.map(r=>r.right)),t:Math.min(...rs.map(r=>r.top)),b:Math.max(...rs.map(r=>r.bottom))}}).filter(Boolean).sort((a,b)=>a.t-b.t);
+  const placed=[],lim=(()=>{const m=document.getElementById('menu')||document.getElementById('party');return m?m.getBoundingClientRect().top:9e9})();
+  info.forEach(i=>{let shift=0;for(let k=0;k<12;k++){let hit=null;for(const p of placed){if(i.l<p.r+2&&p.l<i.r+2&&i.t+shift<p.b+1&&p.t<i.b+shift+1){hit=p;break}}
+      if(!hit)break;shift=hit.b+2-i.t}
+    if(shift>0){i.es.forEach(e=>e.style.top=(shift/i.sc)+'px')}
+    placed.push({l:i.l,r:i.r,t:i.t+shift,b:i.b+shift})});
+}catch(e){}}
 function setActive(u){
   B.cur=u;document.querySelectorAll('.unit.active').forEach(e=>e.classList.remove('active'));
   if(u&&u.el)u.el.classList.add('active');
@@ -1681,7 +1702,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.09';
+const VERSION='1.11';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
