@@ -1006,6 +1006,7 @@ const RIGSETS={
   staff:{idle:['readyS','staff',4],wind:['windS','staff',55],hit:['hitS','staff',65]},
   bow:{idle:['ready1','bow',0],raise:['releaseB','bow',-4],nock:['readyB','bow_arrow',-4],fire:['releaseB','bow',-4],wind:['releaseB','bow',-4],hit:['releaseB','bow',-4]}
 };
+const WINDB=new Set(['t1','t1l','t1c','t1s','t1p','t1r','t1r2']);   // sets with a drawn backhand wind-up frame (no weapon shown)
 const RIGHAND=new Set(['ready1','wind1','windH','hit1','ready2','wind2','hit2','readyS','windS','hitS']),RIGFG=new Set(['readyS','hitS']);
 const ARMORSET={robe:'t1r',robe2:'t1r2',ratty_rags:'t1',leather:'t1l',chain:'t1c',scale:'t1s',plate:'t1p'};
 const RIGHURT={"t1": [175, 139], "t1c": [172, 141], "t1l": [178, 131], "t1p": [182, 134], "t1s": [238, 138], "t2": [226, 154], "t2c": [227, 157], "t2l": [227, 157], "t2p": [229, 161], "t2s": [229, 150], "t3": [227, 154], "t3c": [231, 162], "t3l": [227, 165], "t3p": [234, 165], "t3s": [232, 162], "t4": [244, 162], "t4c": [251, 161], "t4l": [237, 159], "t4p": [246, 165], "t4s": [254, 160], "t1r2": [190, 158], "t2r2": [225.5, 179.0], "t3r2": [231, 174], "t4r2": [231, 174], "t1r": [177.0, 157.5], "t2r": [215.0, 175.5], "t3r": [217.5, 172.5], "t4r": [214.0, 174.5]};   // grip point of the closed right fist on each set's hurt frame
@@ -1024,7 +1025,7 @@ RIGOV.t1r=RIGOV.t1r2={bow:{raise:['readyB','bow',-4],nock:['readyB','bow_arrow',
 const BACKD={1:[-73.4,-32.4],2:[-98.4,-50.4],3:[-100,-58],4:[-131.4,-30.4]};   // rear-shoulder point minus the ready1 grip point, per toon (set-image px)
 const RIGBACKART={lighthammer:[20,36,40,{1:-16}]};   // per-art override of the back-carry [rotation, extra dx, extra dy]
 const RIGBACK={sword:[150,-16,-30],greatsword:[150,-18,-46],staff:[-30,0,0,{4:12}],bow:[-25,34,32]};   // base weapon -> [rotation deg, extra dx, extra dy]
-const PKF=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down','wind1_hand','hit1_hand','wind2_hand','hit2_hand','windS_hand','hitS_hand','hitS_fg','releaseB_hand','ready1_hand'];
+const PKF=['ready1','wind1','hit1','wind2','hit2','windS','hitS','readyB','releaseB','cast','hurt','down','wind1_hand','hit1_hand','wind2_hand','hit2_hand','windS_hand','hitS_hand','hitS_fg','releaseB_hand','ready1_hand','windB'];
 const PK={t1r2:1,t2r2:1,t3r2:1,t4r2:1,t1r:1,t2r:1,t3r:1,t4r:1};   // sets packed into one sprite sheet (img/<set>.webp, 5 columns)
 const rigHand=(bs,p)=>RIGHAND.has(p)||(/^t[234]/.test(bs)&&p==='releaseB');
 function rigKind(h){const w=wpn(h);if(w.rig)return w.rig;if(w.ranged)return'bow';if(/staff/.test(h.weapon))return'staff';if(w.light===false&&w.t==='blade')return'twoh';return'oneh'}
@@ -1040,7 +1041,8 @@ function rigHtml(h){
   else if(pose==='hurt'){const e=set.idle;body='hurt';wn=e[1];ang=HURTANG[kind]||30;grk='HURT'}   // recoil: the weapon stays gripped in the fist (a closed fist is painted onto the hurt frame)
   else if(pose==='idleB'){body='ready1';carry=true;cdx=CASTBACK[0];cda=CASTBACK[1]}   // dance stance: the back-carried weapon sways right and turns clockwise (cast frame keeps it in place)   // stance with the weapon on the back (victory dance)
   else if(!set[pose]){body='ready1';carry=true}
-  else{let e=set[pose];if(pose==='wind'&&kind==='oneh'&&/^(lighthammer|handaxe)$/.test(wpn(h).art||'')){if(GT['windH|sword'])e=['windH','sword',-40];else if(GT['releaseB|sword']||(/^t1r/.test(bs)&&GT['releaseB|bow']))e=['releaseB','sword',window.__BA!==undefined?window.__BA:-110,'back',GT['releaseB|sword']?null:'releaseB|bow']}body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back';grk=e[4]||null}
+  else{let e=set[pose];if(pose==='wind'&&kind==='oneh'&&/^(lighthammer|handaxe)$/.test(wpn(h).art||'')){e=[WINDB.has(bs)?'windB':'releaseB',null,0]}   // backhand wind-up: the weapon and hand are hidden behind the body
+    body=e[0];wn=e[1];ang=e[2];bk=e[3]==='back';grk=e[4]||null}
   const art=wpn(h).art,gk=wn;
   const L=(src,z)=>{if(PK[bs]){const i=PKF.indexOf(src);if(i<0)return '';const w=dim[0]*S,h2=dim[1]*S;return `<div style="position:absolute;left:${-off*S}px;top:0;width:${w}px;height:${h2}px;z-index:${z};background:url(img/${bs}.webp) ${-(i%5)*w}px ${-Math.floor(i/5)*h2}px/${5*w}px ${5*h2}px no-repeat"></div>`}return `<img src="img/${bs}/${src}.webp" style="position:absolute;left:${-off*S}px;top:0;width:${dim[0]*S}px;height:${dim[1]*S}px;z-index:${z}">`};
   let o='';
@@ -1091,7 +1093,7 @@ function preloadAll(everyone,critical){
     hl.filter(hasRig).forEach(h=>{
       cr(`img/${toonImg(h)}.webp`);
       const bs=rigSet(h);cr(`img/hh_${bs}.webp`);
-      if(PK[bs])cr(`img/${bs}.webp`);else poses.forEach(q=>{cr(`img/${bs}/${q}.webp`);if(RIGHAND.has(q)||q==='releaseB')cr(`img/${bs}/${q}_hand.webp`);if(RIGFG.has(q))cr(`img/${bs}/${q}_fg.webp`)});
+      if(PK[bs])cr(`img/${bs}.webp`);else poses.concat(WINDB.has(bs)?['windB']:[]).forEach(q=>{cr(`img/${bs}/${q}.webp`);if(RIGHAND.has(q)||q==='releaseB')cr(`img/${bs}/${q}_hand.webp`);if(RIGFG.has(q))cr(`img/${bs}/${q}_fg.webp`)});
       const w=wpn(h),art=w.art;[art,WBASE[art],PBASE[rigKind(h)],'arrow'].forEach(k=>{if(k&&RIGW[k]||k==='arrow')cr(`img/w/${k}.webp`)});
     });
     (BGS[state.floor]||[]).forEach(n=>cr(`img/${n}.jpg`));
@@ -1109,7 +1111,7 @@ function preloadAll(everyone,critical){
       sets.forEach(bs=>{
         go(`img/hh_${bs}.webp`);
         if(PK[bs]){go(`img/${bs}.webp`);return}
-        poses.forEach(q=>{go(`img/${bs}/${q}.webp`);if(RIGHAND.has(q)||q==='releaseB')go(`img/${bs}/${q}_hand.webp`);if(RIGFG.has(q))go(`img/${bs}/${q}_fg.webp`)});
+        poses.concat(WINDB.has(bs)?['windB']:[]).forEach(q=>{go(`img/${bs}/${q}.webp`);if(RIGHAND.has(q)||q==='releaseB')go(`img/${bs}/${q}_hand.webp`);if(RIGFG.has(q))go(`img/${bs}/${q}_fg.webp`)});
       });
       go(`img/${toonImg(h)}.webp`);
     });
@@ -1755,7 +1757,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.19';
+const VERSION='1.20';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
