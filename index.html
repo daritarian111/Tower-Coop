@@ -434,7 +434,7 @@ const FOES={
   hound:{name:'Ember Hound',img:'hound',imgH:46,icon:'🐕',lvl:6,hp:38,min:7,max:10,def:1,spd:5,dodge:15,rp:5,weak:['ice','poison'],resist:['fire']},
   flamewisp:{name:'Flame Wisp',img:'flamewisp',imgH:52,icon:'🔥',lvl:6,hp:22,min:6,max:10,def:0,spd:5,dodge:30,rp:6,weak:['ice','pierce'],resist:[],immune:['fire','poison'],magic:true,spellEl:'fire'},
   forgegolem:{name:'Forge Golem',img:'forgegolem',imgH:64,icon:'⚙️',lvl:7,hp:70,min:8,max:12,def:5,spd:1,dodge:0,rp:7,immune:['poison'],weak:['ice','lightning'],resist:['fire','blade','pierce']},
-  drake:{name:'Cinder Drake',img:'drake',imgH:96,icon:'🐉',lvl:8,hp:260,min:11,max:16,def:3,spd:3,dodge:5,rp:80,weak:['ice'],resist:['fire','poison'],boss:true},
+  drake:{name:'Cinder Drake',img:'drake',imgH:96,bigS:1.4,icon:'🐉',lvl:8,hp:260,min:11,max:16,def:3,spd:3,dodge:5,rp:80,weak:['ice'],resist:['fire','poison'],boss:true},
   /* Floor 3 — Flying */
   galebat:{name:'Gale Bat',img:'galebat',imgH:44,icon:'🦇',lvl:9,hp:30,min:8,max:12,def:0,spd:8,dodge:30,rp:8,weak:['pierce','lightning','poison'],resist:['blunt']},
   harpy:{name:'Harpy',img:'harpy',imgH:56,icon:'🦜',lvl:10,hp:48,min:9,max:13,def:1,spd:7,dodge:25,rp:10,weak:['pierce','lightning','poison'],resist:['blade','blunt']},
@@ -1613,7 +1613,8 @@ function fitBattle(){
   const H=f.clientHeight,avail=H-34-150-6,st=14,ff=Math.round(H*.66),ff0=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
   // Sizes depend only on the screen height, never on how many heroes or foes are on it (sized as if for 3 heroes and a 4-foe row).
   const hs=clamp((avail-2*st)/150*.75,.34,1.3),fsz=clamp((ff0-6)/184,.45,1.5);
-  bt.style.setProperty('--hs',hs.toFixed(2));bt.style.setProperty('--fs',fsz.toFixed(2));
+  const big=B.foes.reduce((m,x)=>Math.max(m,x.bigS||1),1);   // a towering boss: the party shrinks, the boss grows
+  bt.style.setProperty('--hs',(hs*(big>1?.5:1)).toFixed(2));bt.style.setProperty('--fs',(fsz*big).toFixed(2));
 }
 addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
 
@@ -1678,7 +1679,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.02';
+const VERSION='1.03';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
