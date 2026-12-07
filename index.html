@@ -237,12 +237,9 @@ body.scr-hub #app{max-width:none;padding:6px 12px;height:100dvh;overflow:hidden}
 #hub .hfoot{margin-top:14px;text-align:center}
 #backbtn{position:fixed;top:6px;right:94px;z-index:40;width:38px;height:38px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:20px;line-height:1;display:none;align-items:center;justify-content:center}
 body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:flex}
-#shotbtn{position:fixed;top:3px;left:50%;transform:translateX(-50%);z-index:99990;display:none;width:38px;height:30px;padding:0;border-radius:8px;border:1px solid #e6dcc3aa;background:#0c0a14b0;color:#fff;font-size:17px;line-height:1}
-#shotbtn.on{display:block}
 </style>
 </head>
 <body>
-<button id="shotbtn" title="Screenshot (dev)" aria-label="Screenshot">📸</button>
 <div id="boot" class="ind"><div class="bt">Tower of Champions</div><div class="bb"><i></i></div><div class="bs">Loading…</div></div>
 <div id="app">
   <div id="hub" class="screen on"></div>
@@ -1682,7 +1679,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.04';
+const VERSION='1.05';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1800,24 +1797,6 @@ openStart();
   const im=new Image();im.onload=im.onerror=()=>setTimeout(hide,250);im.src='img/splash.jpg';setTimeout(hide,6000);}}
 try{const pv=localStorage.getItem('towerVer');localStorage.setItem('towerVer',VERSION);
   if(pv&&pv!==VERSION){const n=document.createElement('div');n.className='updnote';n.textContent='Updated to v'+VERSION;document.body.appendChild(n);setTimeout(()=>n.remove(),6000)}}catch(e){}
-
-/* ---- dev screenshot ---- */
-(function(){const b=document.getElementById('shotbtn');if(!b)return;
-  setInterval(()=>{b.classList.toggle('on',!!(typeof state!=='undefined'&&state&&state.dev))},700);
-  let busy=false;
-  b.onclick=async e=>{e.stopPropagation();if(busy)return;busy=true;
-    try{
-      if(!window.html2canvas)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='html2canvas.min.js?v='+VERSION;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
-      b.style.visibility='hidden';
-      const cv=await html2canvas(document.body,{backgroundColor:'#000',useCORS:true,scale:1,logging:false,width:innerWidth,height:innerHeight,windowWidth:innerWidth,windowHeight:innerHeight});
-      b.style.visibility='';
-      const blob=await new Promise(r=>cv.toBlob(r,'image/png')),name='tower_'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.png';
-      const file=new File([blob],name,{type:'image/png'});
-      if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});busy=false;return}catch(er){if(er&&er.name==='AbortError'){busy=false;return}}}
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-    }catch(er){b.style.visibility='';try{alert('Screenshot failed: '+(er&&er.message||er))}catch(x){}}
-    busy=false};
-})();
 
 /* ---- fullscreen + landscape ---- */
 try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js')}catch(e){}
