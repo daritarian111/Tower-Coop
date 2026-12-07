@@ -179,6 +179,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
 #fsbtn,#mutebtn{background:none!important;border:0!important;padding:0!important;width:38px!important;height:38px!important;border-radius:0!important}#fsbtn img,#mutebtn img{width:100%;height:100%;display:block;pointer-events:none}
 #mutebtn{position:fixed;top:6px;right:50px;z-index:40;width:34px;height:34px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
 #rot{position:fixed;inset:0;z-index:100;background:#0f0d14;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:30px}
+#rot.hide{display:none!important}
 #rot .ph{font-size:64px;animation:rotph 2s ease-in-out infinite}
 @keyframes rotph{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 @media (orientation:portrait) and (max-width:700px){#rot.show{display:flex}}
@@ -1609,7 +1610,7 @@ async function endOfRound(){
 
 function fitBattle(){
   const bt=$('#battle'),f=$('#field');if(!f||!B)return;
-  if(!matchMedia('(orientation:landscape) and (min-width:560px)').matches){bt.style.removeProperty('--hs');bt.style.removeProperty('--fs');return}
+  if(!(innerWidth>innerHeight&&innerWidth>=560)){bt.style.removeProperty('--hs');bt.style.removeProperty('--fs');return}
   const H=f.clientHeight,avail=H-34-150-6,st=14,ff=Math.round(H*.66),ff0=Math.round(H*.52);bt.style.setProperty('--ff',ff+'px');
   // Sizes depend only on the screen height, never on how many heroes or foes are on it (sized as if for 3 heroes and a 4-foe row).
   const hs=clamp((avail-2*st)/150*.75,.34,1.3),fsz=clamp((ff0-6)/184,.45,1.5);
@@ -1679,7 +1680,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.06';
+const VERSION='1.07';
 const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1812,6 +1813,13 @@ try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))naviga
   let tried=false;
   let tries=0;addEventListener('click',()=>{if(tries>=4||isFs()||!matchMedia('(pointer:coarse)').matches)return;tries++;goFs()},true);
   $('#rotgo').onclick=()=>{$('#rot').classList.remove('show')};
+  // iPhone Safari reports orientation late (or not at all) through CSS: measure the window ourselves, on every kind of rotation signal
+  const rotChk=()=>{try{const w=window.innerWidth,h=window.innerHeight,land=w>h;$('#rot').classList.toggle('hide',land);document.documentElement.classList.toggle('island',land);try{fitBattle()}catch(e){}}catch(e){}};
+  const rotSoon=()=>{rotChk();[120,350,800,1500].forEach(t=>setTimeout(rotChk,t))};
+  addEventListener('resize',rotSoon);addEventListener('orientationchange',rotSoon);addEventListener('pageshow',rotSoon);
+  try{window.visualViewport&&visualViewport.addEventListener('resize',rotSoon)}catch(e){}
+  try{screen.orientation&&screen.orientation.addEventListener('change',rotSoon)}catch(e){}
+  setInterval(rotChk,1000);rotChk();
   document.addEventListener('fullscreenchange',()=>{$('#fsbtn').innerHTML='<img src="img/'+(isFs()?'ui_fsx':'ui_fs')+'.webp" alt="Full screen">'});
 })();
 </script>
