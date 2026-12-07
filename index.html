@@ -1065,7 +1065,7 @@ let RAPWIND=76,ARROWUP=14;
 const WINDB=new Set(['t1','t1l','t1c','t1s','t1p','t1r','t1r2']);   // sets with a drawn backhand wind-up frame (no weapon shown)
 const RIGHAND=new Set(['ready1','wind1','windH','hit1','ready2','wind2','hit2','readyS','windS','hitS']),RIGFG=new Set(['readyS','hitS']);
 const ARMORSET={robe:'t1r',robe2:'t1r2',ratty_rags:'t1',leather:'t1l',chain:'t1c',scale:'t1s',plate:'t1p'};
-const RIGHURT={"t1": [175, 139], "t1c": [172, 141], "t1l": [178, 131], "t1p": [182, 134], "t1s": [238, 138], "t2": [226, 154], "t2c": [227, 157], "t2l": [227, 157], "t2p": [229, 161], "t2s": [229, 150], "t3": [227, 154], "t3c": [231, 162], "t3l": [227, 165], "t3p": [234, 165], "t3s": [232, 162], "t4": [244, 162], "t4c": [251, 161], "t4l": [237, 159], "t4p": [246, 165], "t4s": [254, 160], "t1r2": [190, 158], "t2r2": [225.5, 179.0], "t3r2": [226, 144], "t4r2": [231, 174], "t1r": [177.0, 157.5], "t2r": [215.0, 175.5], "t3r": [217.5, 172.5], "t4r": [214.0, 174.5]};   // grip point of the closed right fist on each set's hurt frame
+const RIGHURT={"t1": [175, 139], "t1c": [172, 141], "t1l": [178, 131], "t1p": [182, 134], "t1s": [238, 138], "t2": [226, 154], "t2c": [227, 157], "t2l": [227, 157], "t2p": [229, 161], "t2s": [229, 150], "t3": [227, 154], "t3c": [231, 162], "t3l": [227, 165], "t3p": [234, 165], "t3s": [232, 162], "t4": [244, 162], "t4c": [251, 161], "t4l": [237, 159], "t4p": [246, 165], "t4s": [254, 160], "t1r2": [190, 158], "t2r2": [225.5, 179.0], "t3r2": [227, 146], "t4r2": [231, 174], "t1r": [177.0, 157.5], "t2r": [215.0, 175.5], "t3r": [217.5, 172.5], "t4r": [214.0, 174.5]};   // grip point of the closed right fist on each set's hurt frame
 const HURTANG={oneh:35,twoh:35,staff:25,bow:0};
 const hasRig=h=>h.toon>=1&&h.toon<=4;
 const ARMOR2={robe:'t2r',robe2:'t2r2',leather:'t2l',chain:'t2c',scale:'t2s',plate:'t2p'};
@@ -1813,7 +1813,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.30';
+const VERSION='1.31';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
