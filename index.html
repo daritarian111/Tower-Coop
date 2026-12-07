@@ -468,14 +468,68 @@ const FOES={
   zbear:{name:'Rotting Bear',img:'zbear',imgH:112,icon:'🐻',lvl:19,hp:760,min:19,max:27,def:4,spd:3,dodge:0,rp:320,weak:['fire','lightning'],resist:['ice','blunt'],immune:['poison','dark'],boss:true,fr:['stand','claw','bite'],atks:[{f:['stand','claw'],v:'claws at'},{f:['bite'],v:'bites'}]},
   wyrm:{name:'Tremor Wyrm',img:'wyrm',imgH:110,icon:'🐛',lvl:16,hp:520,min:16,max:22,def:4,spd:4,dodge:0,rp:250,weak:['blunt','fire'],resist:['lightning','blade','poison'],boss:true}
 };
+/* ---- new foes (emoji stand-ins until Mike's art is cut in) ---- */
+const FOREST={immune:['ice'],weak:['blade'],resist:[]},VOLT={immune:['lightning'],weak:['ice'],resist:['pierce']};
+Object.assign(FOES,{
+  stag:{name:'Spirit Stag',icon:'🦌',lvl:5,hp:34,min:6,max:9,def:1,spd:6,dodge:15,rp:6,...FOREST},
+  treant:{name:'Treant',icon:'🌳',lvl:6,hp:64,min:8,max:11,def:3,spd:2,dodge:0,rp:8,...FOREST,resist:['blunt']},
+  dryad:{name:'Dryad',icon:'🧝‍♀️',lvl:6,hp:36,min:7,max:10,def:0,spd:5,dodge:15,rp:8,...FOREST},
+  naga:{name:'Naga Queen',icon:'🐍',lvl:7,hp:52,min:8,max:12,def:2,spd:4,dodge:10,rp:9,...FOREST},
+  shroom:{name:'Mushroom Ogre',icon:'🍄',lvl:7,hp:70,min:8,max:12,def:2,spd:2,dodge:0,rp:9,...FOREST,immune:['ice','poison']},
+  vineserp:{name:'Vine Serpent',icon:'🌿',lvl:6,hp:46,min:7,max:10,def:1,spd:5,dodge:10,rp:8,...FOREST},
+  elderwood:{name:'Elderwood Treant',icon:'🌲',lvl:8,hp:300,min:11,max:16,def:3,spd:2,dodge:0,rp:90,...FOREST,boss:true},
+  forestqueen:{name:'Queen of the Grove',icon:'👑',lvl:9,hp:420,min:12,max:18,def:3,spd:4,dodge:5,rp:120,...FOREST,boss:true},
+  sparkimp:{name:'Spark Imp',icon:'😈',lvl:17,hp:70,min:14,max:19,def:1,spd:7,dodge:25,rp:20,...VOLT},
+  thunderhawk:{name:'Thunder Hawk',icon:'🦅',lvl:18,hp:90,min:15,max:21,def:2,spd:8,dodge:25,rp:23,...VOLT,fly:1},
+  crystalgolem:{name:'Crystal Golem',icon:'🗿',lvl:19,hp:160,min:17,max:24,def:6,spd:1,dodge:0,rp:30,...VOLT,resist:['pierce','blade'],weak:['blunt','ice']},
+  stormcloud:{name:'Storm Cloud',icon:'⛈️',lvl:18,hp:80,min:15,max:21,def:0,spd:6,dodge:30,rp:23,...VOLT,magic:true,spellEl:'lightning',immune:['lightning','blunt']},
+  voltserp:{name:'Lightning Serpent',icon:'⚡',lvl:19,hp:110,min:16,max:23,def:2,spd:6,dodge:10,rp:26,...VOLT},
+  voltwasp:{name:'Volt Wasp',icon:'🐝',lvl:18,hp:75,min:15,max:21,def:1,spd:8,dodge:30,rp:22,...VOLT,fly:1},
+  stormlord:{name:'Thunder Roc',icon:'🦅',lvl:20,hp:900,min:20,max:28,def:4,spd:6,dodge:10,rp:360,...VOLT,boss:true},
+  tempestking:{name:'Tempest Colossus',icon:'🗿',lvl:22,hp:1200,min:22,max:31,def:6,spd:3,dodge:0,rp:480,...VOLT,resist:['pierce','blade'],boss:true},
+  cherub:{name:'Cherub',icon:'👼',lvl:24,hp:130,min:20,max:27,def:1,spd:7,dodge:25,rp:34,weak:['dark'],resist:['ice'],immune:[],fly:1},
+  sentinel:{name:'Sentinel',icon:'🛡️',lvl:25,hp:220,min:22,max:30,def:7,spd:2,dodge:0,rp:42,weak:['dark','lightning'],resist:['blade','pierce'],immune:[]},
+  seraph:{name:'Seraph Adept',icon:'🪽',lvl:25,hp:150,min:21,max:29,def:2,spd:5,dodge:15,rp:42,weak:['dark'],resist:['fire'],immune:[],magic:true,spellEl:'fire',fly:1},
+  archon:{name:'Archon of Dawn',icon:'☀️',lvl:27,hp:1500,min:26,max:36,def:6,spd:5,dodge:5,rp:600,weak:['dark'],resist:['fire','blunt'],immune:[],boss:true},
+  throne:{name:'Throne Angel',icon:'👑',lvl:29,hp:1900,min:28,max:39,def:7,spd:4,dodge:5,rp:760,weak:['dark'],resist:['fire','blade'],immune:[],boss:true},
+  shade:{name:'Shade',icon:'👤',lvl:30,hp:180,min:26,max:35,def:1,spd:7,dodge:30,rp:48,weak:['fire'],resist:['blade','pierce'],immune:['dark','poison']},
+  gargoyle:{name:'Night Gargoyle',icon:'🗿',lvl:31,hp:260,min:28,max:38,def:8,spd:3,dodge:0,rp:56,weak:['fire','blunt'],resist:['pierce','ice'],immune:['dark','poison']},
+  voidcaster:{name:'Void Caster',icon:'🔮',lvl:31,hp:170,min:27,max:36,def:0,spd:5,dodge:20,rp:56,weak:['fire','lightning'],resist:[],immune:['dark','poison'],magic:true,spellEl:'dark'},
+  duskwolf:{name:'Dusk Wolf',icon:'🐺',lvl:30,hp:190,min:27,max:36,def:2,spd:8,dodge:25,rp:50,weak:['fire'],resist:['dark'],immune:['poison']},
+  voidknight:{name:'Void Knight',icon:'🌑',lvl:33,hp:2300,min:30,max:42,def:8,spd:4,dodge:5,rp:900,weak:['fire'],resist:['blade','pierce'],immune:['dark','poison'],boss:true},
+  abyssal:{name:'Abyssal Warden',icon:'🌌',lvl:35,hp:2800,min:32,max:45,def:8,spd:4,dodge:5,rp:1100,weak:['fire','lightning'],resist:['blade'],immune:['dark','poison'],boss:true},
+  fourdragon:{name:'Four-Headed Dragon',icon:'🐲',imgH:120,bigS:1.5,lvl:38,hp:4200,min:36,max:50,def:8,spd:5,dodge:5,rp:1600,weak:['ice'],resist:['fire','blade'],immune:['poison'],boss:true},
+  darkdragon:{name:'Dark Dragon',icon:'🐉',imgH:120,bigS:1.5,lvl:40,hp:4800,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,weak:['lightning'],resist:['blade','pierce','blunt'],immune:['dark','poison','fire'],boss:true}
+});
+const bossUp=(k,name,m)=>{const t=FOES[k];return{...t,name,lvl:t.lvl+2,hp:Math.round(t.hp*m),min:Math.round(t.min*(1+(m-1)*.6)),max:Math.round(t.max*(1+(m-1)*.6)),rp:Math.round(t.rp*m),boss:true}};
+FOES.drake2=bossUp('drake','Molten Drake',1.5);FOES.roc2=bossUp('roc','Tempest Roc',1.5);FOES.wyrm2=bossUp('wyrm','Elder Wyrm',1.5);FOES.zbear2=bossUp('zbear','Ancient Bear',1.5);
+/* ---- the tower: 9 themes x 2 floors (even floors = same monsters, stronger, new boss), a boss rush, and the dragon ---- */
 const FLOORS=[
   {name:'Floor 1 — The Dripping Cellar',theme:'Ooze & Water',pool:['slime_green','slime_green','slime_blue','slime_blue','frog','frog','slime_red','slime_yellow','crab'],n:[2,3],fights:8,boss:'kingfrog'},
   {name:'Floor 2 — The Slime Vaults',theme:'Ooze',pool:['slime_red','slime_yellow','slime_blue','slime_purple','slime_purple','crab','slime_green'],n:[2,3],fights:8,boss:'kingslime'},
-  {name:'Floor 3 — The Cinder Forge',theme:'Fire',pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake'},
-  {name:'Floor 4 — The Windswept Aviary',theme:'Flying',pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc'},
-  {name:'Floor 5 — The Burrow Deep',theme:'Burrowing',pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm'},
-  {name:'Floor 6 — The Ossuary',theme:'Undead',pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear'}
+  {name:'Floor 3 — The Overgrown Hollow',theme:'Forest',pool:['stag','treant','dryad','naga','shroom','vineserp'],n:[2,3],fights:10,boss:'elderwood'},
+  {name:'Floor 4 — The Verdant Depths',theme:'Forest',tier:1.35,pool:['stag','treant','dryad','naga','shroom','vineserp'],n:[2,3],fights:10,boss:'forestqueen'},
+  {name:'Floor 5 — The Cinder Forge',theme:'Fire',pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake'},
+  {name:'Floor 6 — The Molten Core',theme:'Fire',tier:1.35,pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake2'},
+  {name:'Floor 7 — The Windswept Aviary',theme:'Flying',pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc'},
+  {name:'Floor 8 — The Storm Heights',theme:'Flying',tier:1.35,pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc2'},
+  {name:'Floor 9 — The Burrow Deep',theme:'Burrowing',pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm'},
+  {name:'Floor 10 — The Tremor Warrens',theme:'Burrowing',tier:1.35,pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm2'},
+  {name:'Floor 11 — The Static Halls',theme:'Lightning',pool:['sparkimp','thunderhawk','crystalgolem','stormcloud','voltserp','voltwasp'],n:[3,4],fights:12,boss:'stormlord'},
+  {name:'Floor 12 — The Tempest Spire',theme:'Lightning',tier:1.35,pool:['sparkimp','thunderhawk','crystalgolem','stormcloud','voltserp','voltwasp'],n:[3,4],fights:12,boss:'tempestking'},
+  {name:'Floor 13 — The Ossuary',theme:'Undead',pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear'},
+  {name:'Floor 14 — The Charnel Vault',theme:'Undead',tier:1.35,pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear2'},
+  {name:'Floor 15 — The Radiant Cloister',theme:'Angelic',pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'archon'},
+  {name:'Floor 16 — The Choir of Light',theme:'Angelic',tier:1.35,pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'throne'},
+  {name:'Floor 17 — The Gloaming',theme:'Dark',pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'voidknight'},
+  {name:'Floor 18 — The Abyssal Gate',theme:'Dark',tier:1.35,pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'abyssal'},
+  {name:'Floor 19 — The Gauntlet of Champions',theme:'Boss Rush',pool:[],n:[1,1],fights:0,rush:['forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal','kingslime'],rushM:1.3,boss:'forestqueen'},
+  {name:'Floor 20 — The Dragon\'s Summit',theme:'The Tower Boss',pool:[],n:[1,1],fights:0,boss:'fourdragon',then:'darkdragon'}
 ];
+FLOORS[18].rush=['kingslime','forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal'];
+const bossKey=F=>F.rush?F.rush[Math.min(state.rush||0,F.rush.length-1)]:F.boss;
+const floorKeys=F=>{const a=[...(F.pool||[])];if(F.rush)a.push(...F.rush);else if(F.boss)a.push(F.boss);if(F.then)a.push(F.then);return a};
+
 
 /* ---------------- DERIVED STATS ---------------- */
 const lvHp=h=>5+h.s.str,lvMp=h=>apt(h);   // each level gained: HP +5 plus Brawn, MP +full Aptitude
@@ -526,7 +580,7 @@ function mkHero(key,i){
 }
 function newState(heroes){
   const items={};Object.keys(ITEMS).forEach(k=>items[k]=0);items.potion_lo=3;items.bomb_lo=1;
-  return{heroes:heroes||['brute','lithe','caster','slate'].map(mkHero),items,known:{},fv:2,floor:0,maxFloor:0,bossDown:{},fights:0,streak:0,cleared:false,shopHero:0,tab:'stats'};
+  return{heroes:heroes||['brute','lithe','caster','slate'].map(mkHero),items,known:{},fv:3,floor:0,maxFloor:0,bossDown:{},fights:0,streak:0,cleared:false,shopHero:0,tab:'stats'};
 }
 function load(){try{const s=localStorage.getItem(slotKey(SLOT));return s?JSON.parse(s):null}catch(e){return null}}
 function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn'].includes(k)?undefined:v))}catch(e){}}
@@ -535,6 +589,7 @@ function bootState(){
 if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
 (st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];h.ownN=h.ownN||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
 if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
+if(st.fv<3){const M=[0,1,4,6,8,12],nb={};Object.keys(st.bossDown||{}).forEach(k=>{if(st.bossDown[k]&&M[k]!=null)nb[M[k]]=true});st.bossDown=nb;st.floor=M[st.floor||0]!=null?M[st.floor||0]:0;st.maxFloor=M[st.maxFloor||0]!=null?M[st.maxFloor||0]:0;st.fights=0;st.fv=3}
 (st.heroes||[]).forEach(h=>{if(h.skills&&h.skills.includes('identify')){h.skills=h.skills.filter(k=>k!=='identify');h.spells=h.spells||[];if(!h.spells.includes('identify'))h.spells.push('identify')}if(h.sta==null)h.sta=maxSta(h)});
 (st.heroes||[]).forEach(h=>{if(h.weapon==='breeze_staff')h.weapon='venom_staff';if(h.ownW)h.ownW=h.ownW.map(k=>k==='breeze_staff'?'venom_staff':k)});   // wind element retired: Breeze Staff became the Venom Staff
 (st.heroes||[]).forEach(h=>{if(h.spells&&h.spells.includes('heal')){h.spells=h.spells.filter(k=>k!=='heal');['mend2','mend3'].forEach(k=>{if(!h.spells.includes(k))h.spells.push(k)})}});   // old Heal becomes Heal III (Mend is now Heal I)
@@ -598,7 +653,7 @@ function renderHub(){try{preloadRig()}catch(e){}
   const down=!!state.bossDown[state.floor];
   const ready=!down&&state.fights>=F.fights;
   const have=Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'No items';
-  const stage=down?'Cleared ✔':ready?'Boss':`Stage ${state.fights+1}/${F.fights}`;
+  const stage=down?'Cleared ✔':ready?(F.rush?`Champion ${(state.rush||0)+1}/${F.rush.length}`:'Boss'):`Stage ${state.fights+1}/${F.fights}`;
   const enter=ready?'Challenge the Boss':state.fights>0?'Push Further':'Enter Tower';
   const ptsAny=state.heroes.some(h=>statPts(h)>0);
   $('#hub').innerHTML=`
@@ -889,7 +944,7 @@ function renderSheet(){
 const A={
   fight:async()=>{const ko=state.heroes.length>1?state.heroes.filter(h=>h.hp<=0):[];if(ko.length){await modal(`<p><b>${ko.map(h=>esc(h.name)).join(' and ')}</b> ${ko.length>1?'are':'is'} unconscious and cannot fight. The party can't climb until everyone is on their feet. Rest at the Inn (you return to the start of the floor).</p>`);return}return startBattle(!state.bossDown[state.floor]&&state.fights>=FLOORS[state.floor].fights)},
   bgswap:()=>{const l=BGS[state.floor];if(!l)return;state.bgv=((state.bgv||0)+1)%l.length;save();applyBg();const b=$('#bgswap');b.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:350})},
-  floor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;save();renderHub()},
+  floor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;state.rush=0;save();renderHub()},
   shop:()=>{state.shopMode=null;show('shop');renderShop()},
   shopMode:d=>{state.shopMode=d.m;const M=SHOPMODES[d.m];if(!M.t.includes(state.tab))state.tab=M.t[0];show('shop');renderShop()},
   hub:()=>{show('hub');renderHub()},
@@ -1097,11 +1152,11 @@ function preloadAll(everyone,critical){
       const w=wpn(h),art=w.art;[art,WBASE[art],PBASE[rigKind(h)],'arrow'].forEach(k=>{if(k&&RIGW[k]||k==='arrow')cr(`img/w/${k}.webp`)});
     });
     (BGS[state.floor]||[]).forEach(n=>cr(`img/${n}.jpg`));
-    const fk=new Set(),F0=FLOORS[state.floor];if(F0){(F0.pool||[]).forEach(k=>fk.add(k));if(F0.boss)fk.add(F0.boss)}
+    const fk=new Set(),F0=FLOORS[state.floor];if(F0){floorKeys(F0).forEach(k=>fk.add(k))}
     const fload=(k,c)=>{const f=FOES[k];if(!f)return;const g=c?cr:go;if(f.frames)['closed','open','tongue'].forEach(m=>g(`img/${f.img}_${m}.webp`));else if(f.img){g(`img/${f.img}.webp`);(f.fr||[]).forEach(n=>g(`img/${f.img}_${n}.webp`))}};
     fk.forEach(k=>fload(k,true));
     // 2) everything else, in the background
-    const f1=FLOORS[state.floor+1];if(f1){(f1.pool||[]).forEach(k=>fload(k));if(f1.boss)fload(f1.boss)}
+    const f1=FLOORS[state.floor+1];if(f1){floorKeys(f1).forEach(k=>fload(k))}
     Object.keys(IMGFAM).forEach(k=>go(`img/item_${k}.webp`));
     (BGS[state.floor+1]||[]).forEach(n=>go(`img/${n}.jpg`));
     Object.keys(RIGW).forEach(k=>go(`img/w/${k}.webp`));go('img/w/arrow.webp');
@@ -1140,8 +1195,8 @@ async function rigFire(h,t){
 const spr=u=>u.isHero?(hasRig(u)?rigHtml(u):heroImg(u)):((u.shift||u.crown)&&u.img?`<div class="kwrap" style="animation-delay:${(Math.random()*1.6).toFixed(2)}s"><span class="crown" style="left:${u.crownX||'50%'};top:${u.crownY===undefined?-8:u.crownY}px">👑</span>${foeImg(u)}</div>`:((u.shift||u.crown)?'<span class="crown">👑</span>':'')+(u.img?foeImg(u):u.icon));
 const isMagic=f=>f.magic||(f.shift&&f.color==='purple');
 ['flamewisp','windwisp','galebat','harpy','raven','roc','drake'].forEach(k=>{if(FOES[k])FOES[k].fly=1});   // flyers take +50% from ranged weapons and thrown daggers
-function mkFoe(key,i){
-  const t=FOES[key];
+function mkFoe(key,i,m){
+  let t=FOES[key];if(m&&m>1&&t)t={...t,lvl:t.lvl+(t.boss?3:2),hp:Math.round(t.hp*m),min:Math.round(t.min*(1+(m-1)*.7)),max:Math.round(t.max*(1+(m-1)*.7)),def:t.def+1,rp:Math.round(t.rp*m)};
   const hpx=Math.round(t.hp*FOE_HP_MULT*(t.boss&&state.heroes.length===1?.75:1));   // solo bosses have 75% HP
   const f={immune:[],...t,key,id:'f'+i,maxHp:hpx,hp:hpx,isHero:false,known:!t.shift&&!!(state.known&&state.known[key]),stun:0,slow:0,poison:null,burrowed:false};
   if(t.shift){f.color='green';Object.assign(f,KING.green)}
@@ -1757,8 +1812,8 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.22';
-const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg3_c'],3:['bg4_c'],4:['bg5_c'],5:['bg5_c']};
+const VERSION='1.23';
+const BGS={0:['bg1_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg5_c'],13:['bg5_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
   {let done=false;const pr=preloadAll(false,true).then(()=>{done=true});await Promise.race([pr,sleep(60)]);
@@ -1768,11 +1823,12 @@ async function startBattle(boss){
   const fac=[1,.4,.6,1.25,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
   let cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
   if(heroes0.length===1&&!boss&&state.fights>=F.fights-2)cnt=Math.max(cnt,2);   // solo: the last two fights before the boss send a second creature
-  const keys=window.__keys||(boss?[F.boss]:Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
-  const foes=keys.map(mkFoe);
+  const keys=window.__keys||(boss?[bossKey(F)]:Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
+  const fm=boss?(F.rush?F.rushM:0):(F.tier||0);
+  const foes=keys.map((k,i)=>mkFoe(k,i,fm));
   const heroes=state.heroes;
   heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
-  B={heroes,foes,round:0,pick:null,boss,cur:null};
+  B={heroes,foes,round:0,pick:null,boss,cur:null,then:boss?F.then:null};
   state.heroes.forEach(h=>{h._lv0=lvlOf(h)});show('battle');lobbyOff();musicStop('victory');{const bt=B;setTimeout(()=>{if(B===bt&&!bt.over)musicPlay('battle',true)},1000)}
   applyBg();$('#floorname').textContent=F.name;$('#log').innerHTML='';$('#menu').innerHTML='';$('#turnbar').textContent='';$('#turnbar').className='';
   const hc=$('#heroes'),fc=$('#foes');hc.innerHTML='';fc.innerHTML='';
@@ -1787,9 +1843,12 @@ async function startBattle(boss){
   refresh();
   logLine(boss?`${foes[0].name} blocks the stairs!`:'Enemies appear!');
   await sleep(700);
-  const check=()=>B.foes.every(f=>f.hp<=0)?'win':B.heroes.every(h=>h.hp<=0)?'lose':null;
+  const check=()=>{if(B.foes.every(f=>f.hp<=0)){if(B.then&&!B.morphed){B.morphPending=true;return null}return 'win'}return B.heroes.every(h=>h.hp<=0)?'lose':null};
+  const doMorph=async()=>{B.morphPending=false;B.morphed=true;const old=B.foes[0];logLine(`${old.name} collapses… and darkness pours from the wreckage!`);await sleep(900);
+    if(old.el)old.el.remove();const nf=mkFoe(B.then,9,0);B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','26%');e.style.setProperty('--y','40px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
   let result=null;
   while(!result){
+    if(B.morphPending)await doMorph();
     B.round++;
     if(boss&&!foes[0].noSlam&&(B.round+1)%3===0)logLine(`${foes[0].name} rumbles… a slam is coming!`);
     const order=[...heroes.filter(h=>h.hp>0),...foes.filter(f=>f.hp>0)]
@@ -1806,10 +1865,10 @@ async function startBattle(boss){
       [...heroes,...foes].forEach(x=>{if(x.fear&&x.fear.by===u){if(x.fear.fresh)x.fear.fresh=false;else if(--x.fear.left<=0){x.fear=null;refresh()}}});
       setActive(null);
       result=B.fled?'flee':check();
-      return !!result;
+      return !!result||!!B.morphPending;
     };
     for(const u of order){if(await doTurn(u))break}
-    if(!result)for(const u of [...heroes,...foes].filter(x=>x.hasteOn&&x.hp>0)){logLine(`⚡ ${u.name} acts again!`);if(await doTurn(u))break}   // Haste: the extra turn at the end of the round
+    if(!result&&!B.morphPending)for(const u of [...heroes,...foes].filter(x=>x.hasteOn&&x.hp>0)){logLine(`⚡ ${u.name} acts again!`);if(await doTurn(u))break}   // Haste: the extra turn at the end of the round
     [...heroes,...foes].forEach(x=>{x.hasteOn=false});refresh();
     if(!result){await endOfRound();result=check()}
   }
@@ -1843,9 +1902,13 @@ async function endBattle(result){if(B)B.over=true;
     });
     let msg='';
     if(B.boss){
+      const FF=FLOORS[state.floor];
+      if(FF.rush&&(state.rush||0)<FF.rush.length-1){state.rush=(state.rush||0)+1;msg=`<p><b>Champion ${state.rush} of ${FF.rush.length} defeated!</b> The next boss awaits.</p><p>The whole party is fully restored.</p>`}
+      else{state.rush=0;
       state.bossDown[state.floor]=true;
       if(state.floor<FLOORS.length-1){state.floor++;state.maxFloor=Math.max(state.maxFloor,state.floor);state.fights=0;msg=`<p><b>The boss falls! You climb to ${FLOORS[state.floor].name}.</b></p><p>The whole party is fully restored.</p>`}
       else{state.cleared=true;state.fights=0;msg='<p><b>You conquered the top of the prototype tower!</b> Keep fighting the final floor to train.</p><p>The whole party is fully restored.</p>'}
+      }
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
     await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:6px;color:var(--gold)">💰 ${state.heroes.length===1?(B.foes.length>1?'Creatures dropped':'Creature dropped')+' '+goldTotal+' gold.':'Gold found: '+goldTotal+' · +'+goldEach+' each'}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} XP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in XP, plus a small % bonus.</span></div>`);
