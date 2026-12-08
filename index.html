@@ -336,15 +336,25 @@ const WEAPONS={
   Object.assign(WEAPONS.ratty_bow,{n:'Weak Bow'});
 }
 const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Brw)'}${w.str?' · needs BRW '+w.str:''}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`;
+let ARMORFAM;
 const ARMORS={
   ratty_rags:{n:'Cloth Shirt',def:0,pen:0,str:0,cost:0},
   leather:{n:'Leather Vest',def:1,pen:0,str:0,cost:45},
   robe:{n:'Cloth Robe',def:0,pen:0,str:0,spb:1,intd:1,cost:90},
   robe2:{n:"Adept's Robe",def:1,pen:0,str:0,spb:2,intd:2,cost:300},
-  chain:{n:'Chain Mail',def:3,pen:1,str:3,cost:330},
-  scale:{n:'Scale Mail',def:4,pen:2,str:4,cost:540},
-  plate:{n:'Plate Mail',def:6,pen:3,str:5,cost:800}
+  chain:{n:'Iron Chain Mail',def:3,pen:1,str:3,cost:330},
+  scale:{n:'Iron Scale Mail',def:4,pen:2,str:4,cost:540},
+  plate:{n:'Iron Plate Mail',def:6,pen:3,str:5,cost:800}
 };
+/* ---- Armor ladder: heavy armor by metal (Iron today · Steel · Adamantine · Oricalcum), light armor by leaf ---- */
+{const A=ARMORS,fam={},mk=(k,base,n,o)=>{A[k]=Object.assign({},A[base],{n},o);fam[k]=base};
+  mk('steel_chain','chain','Steel Chain Mail',{def:5,cost:825});mk('adamantine_chain','chain','Adamantine Chain Mail',{def:8,cost:2700});mk('oricalcum_chain','chain','Oricalcum Chain Mail',{def:11,cost:8100});
+  mk('steel_scale','scale','Steel Scale Mail',{def:7,cost:1350});mk('adamantine_scale','scale','Adamantine Scale Mail',{def:11,cost:4500});mk('oricalcum_scale','scale','Oricalcum Scale Mail',{def:14,cost:13500});
+  mk('steel_plate','plate','Steel Plate Mail',{def:10,cost:2000});mk('adamantine_plate','plate','Adamantine Plate Mail',{def:14,cost:6600});mk('oricalcum_plate','plate','Oricalcum Plate Mail',{def:18,cost:20000});
+  mk('hardened_leather','leather','Hardened Leather',{def:3,cost:115});mk('greenwood_leather','leather','Greenwood Leather',{def:6,cost:380});mk('livingwood_leather','leather','Livingwood Leather',{def:9,cost:1150});
+  mk('greenwood_robe','robe2',"Greenwood Robe",{def:3,spb:3,intd:3,cost:1000});mk('livingwood_robe','robe2',"Livingwood Robe",{def:5,spb:4,intd:4,cost:3000});
+  const ord=['ratty_rags','leather','hardened_leather','greenwood_leather','livingwood_leather','robe','robe2','greenwood_robe','livingwood_robe','chain','steel_chain','adamantine_chain','oricalcum_chain','scale','steel_scale','adamantine_scale','oricalcum_scale','plate','steel_plate','adamantine_plate','oricalcum_plate'];
+  const cp={};ord.forEach(k=>cp[k]=A[k]);Object.keys(A).forEach(k=>delete A[k]);Object.assign(A,cp);ARMORFAM=fam}
 const SPELLS={
   ember:{n:'Ember',cantrip:true,mp:0,el:'fire',base:[3,5],minApt:0,cost:18},
   chill:{n:'Chill',cantrip:true,mp:0,el:'ice',base:[3,5],minApt:0,cost:18},
@@ -1118,6 +1128,7 @@ const hasRig=h=>h.toon>=1&&h.toon<=4;
 const ARMOR2={robe:'t2r',robe2:'t2r2',leather:'t2l',chain:'t2c',scale:'t2s',plate:'t2p'};
 const ARMOR3={robe:'t3r',robe2:'t3r2',leather:'t3l',chain:'t3c',scale:'t3s',plate:'t3p'};
 const ARMOR4={robe:'t4r',robe2:'t4r2',leather:'t4l',chain:'t4c',scale:'t4s',plate:'t4p'};
+[ARMORSET,ARMOR2,ARMOR3,ARMOR4,TOONARM].forEach(M=>Object.keys(ARMORFAM).forEach(k=>{if(M[ARMORFAM[k]])M[k]=M[ARMORFAM[k]]}));
 const rigSet=h=>h.toon===4?(ARMOR4[h.armor]||'t4'):h.toon===2?(ARMOR2[h.armor]||'t2'):h.toon===3?(ARMOR3[h.armor]||'t3'):(ARMORSET[h.armor]||'t1');
 const RIGOV={t2:{bow:{raise:['readyB','bow',-4],fire:['readyB','bow',-4],wind:['readyB','bow',-4],hit:['readyB','bow',-4]}}};
 ['t2r','t3r','t4r','t2r2','t3r2','t4r2','t2l','t2c','t2s','t2p','t3','t3l','t3c','t3s','t3p','t4','t4l','t4c','t4s','t4p'].forEach(k=>RIGOV[k]=RIGOV.t2);
@@ -1861,7 +1872,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.39';
+const VERSION='1.40';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
