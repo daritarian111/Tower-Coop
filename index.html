@@ -498,35 +498,52 @@ Object.assign(FOES,{
   duskwolf:{name:'Dusk Wolf',icon:'🐺',lvl:30,hp:190,min:27,max:36,def:2,spd:8,dodge:25,rp:50,weak:['fire'],resist:['dark'],immune:['poison']},
   voidknight:{name:'Void Knight',icon:'🌑',lvl:33,hp:2300,min:30,max:42,def:8,spd:4,dodge:5,rp:900,weak:['fire'],resist:['blade','pierce'],immune:['dark','poison'],boss:true},
   abyssal:{name:'Abyssal Warden',icon:'🌌',lvl:35,hp:2800,min:32,max:45,def:8,spd:4,dodge:5,rp:1100,weak:['fire','lightning'],resist:['blade'],immune:['dark','poison'],boss:true},
-  fourdragon:{name:'Four-Headed Dragon',icon:'🐲',imgH:120,bigS:1.5,lvl:38,hp:4200,min:36,max:50,def:8,spd:5,dodge:5,rp:1600,weak:['ice'],resist:['fire','blade'],immune:['poison'],boss:true},
-  darkdragon:{name:'Dark Dragon',icon:'🐉',imgH:120,bigS:1.5,lvl:40,hp:4800,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,weak:['lightning'],resist:['blade','pierce','blunt'],immune:['dark','poison','fire'],boss:true}
+  fourdragon:{bm:14,name:'Four-Headed Dragon',icon:'🐲',imgH:120,bigS:1.5,lvl:38,hp:4200,min:36,max:50,def:8,spd:5,dodge:5,rp:1600,weak:['ice'],resist:['fire','blade'],immune:['poison'],boss:true},
+  darkdragon:{bm:16,name:'Dark Dragon',icon:'🐉',imgH:120,bigS:1.5,lvl:40,hp:4800,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,weak:['lightning'],resist:['blade','pierce','blunt'],immune:['dark','poison','fire'],boss:true}
 });
 const bossUp=(k,name,m)=>{const t=FOES[k];return{...t,name,lvl:t.lvl+2,hp:Math.round(t.hp*m),min:Math.round(t.min*(1+(m-1)*.6)),max:Math.round(t.max*(1+(m-1)*.6)),rp:Math.round(t.rp*m),boss:true}};
 FOES.drake2=bossUp('drake','Molten Drake',1.5);FOES.roc2=Object.assign(bossUp('roc','Tempest Roc',1.5),{img:'roc2',imgH:140,fr:['claw','gust'],atks:[{f:['claw'],v:'rakes'},{f:['gust'],v:'whips up a gale against'}]});FOES.wyrm2=bossUp('wyrm','Elder Wyrm',1.5);FOES.zbear2=bossUp('zbear','Ancient Bear',1.5);
 /* ---- the tower: 9 themes x 2 floors (even floors = same monsters, stronger, new boss), a boss rush, and the dragon ---- */
 const FLOORS=[
   {name:'Floor 1 — The Dripping Cellar',theme:'Ooze & Water',pool:['slime_green','slime_green','slime_blue','slime_blue','frog','frog','slime_red','slime_yellow','crab'],n:[2,3],fights:8,boss:'kingfrog'},
-  {name:'Floor 2 — The Slime Vaults',theme:'Ooze',pool:['slime_red','slime_yellow','slime_blue','slime_purple','slime_purple','crab','slime_green'],n:[2,3],fights:8,boss:'kingslime'},
-  {name:'Floor 3 — The Overgrown Hollow',theme:'Forest',pool:['stag','treant','dryad','naga','shroom','vineserp'],n:[2,3],fights:10,boss:'elderwood'},
-  {name:'Floor 4 — The Verdant Depths',theme:'Forest',tier:1.35,pool:['stag','treant','dryad','naga','shroom','vineserp'],n:[2,3],fights:10,boss:'forestqueen'},
-  {name:'Floor 5 — The Cinder Forge',theme:'Fire',pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake'},
-  {name:'Floor 6 — The Molten Core',theme:'Fire',tier:1.35,pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake2'},
-  {name:'Floor 7 — The Windswept Aviary',theme:'Flying',pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc'},
-  {name:'Floor 8 — The Storm Heights',theme:'Flying',tier:1.35,pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc2'},
-  {name:'Floor 9 — The Burrow Deep',theme:'Burrowing',pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm'},
-  {name:'Floor 10 — The Tremor Warrens',theme:'Burrowing',tier:1.35,pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm2'},
-  {name:'Floor 11 — The Static Halls',theme:'Lightning',pool:['sparkimp','thunderhawk','crystalgolem','stormcloud','voltserp','voltwasp'],n:[3,4],fights:12,boss:'stormlord'},
-  {name:'Floor 12 — The Tempest Spire',theme:'Lightning',tier:1.35,pool:['sparkimp','thunderhawk','crystalgolem','stormcloud','voltserp','voltwasp'],n:[3,4],fights:12,boss:'tempestking'},
-  {name:'Floor 13 — The Ossuary',theme:'Undead',pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear'},
-  {name:'Floor 14 — The Charnel Vault',theme:'Undead',tier:1.35,pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear2'},
-  {name:'Floor 15 — The Radiant Cloister',theme:'Angelic',pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'archon'},
-  {name:'Floor 16 — The Choir of Light',theme:'Angelic',tier:1.35,pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'throne'},
-  {name:'Floor 17 — The Gloaming',theme:'Dark',pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'voidknight'},
-  {name:'Floor 18 — The Abyssal Gate',theme:'Dark',tier:1.35,pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'abyssal'},
+  {name:'Floor 2 — The Slime Vaults',theme:'Ooze',lv:[6, 7],bl:9,pool:['slime_red','slime_yellow','slime_blue','slime_purple','slime_purple','crab','slime_green'],n:[2,3],fights:8,boss:'kingslime'},
+  {name:'Floor 3 — The Overgrown Hollow',theme:'Forest',lv:[8, 9],bl:10,pool:['stag','treant','dryad','naga','shroom','vineserp'],n:[2,3],fights:10,boss:'elderwood'},
+  {name:'Floor 4 — The Verdant Depths',theme:'Forest',lv:[11, 12],bl:14,pool:['stag','treant','dryad','naga','shroom','vineserp'],n:[2,3],fights:10,boss:'forestqueen'},
+  {name:'Floor 5 — The Cinder Forge',theme:'Fire',lv:[13, 14],bl:15,pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake'},
+  {name:'Floor 6 — The Molten Core',theme:'Fire',lv:[16, 17],bl:19,pool:['imp','beetle','hound','flamewisp','forgegolem','redcrab'],n:[3,4],fights:10,boss:'drake2'},
+  {name:'Floor 7 — The Windswept Aviary',theme:'Flying',lv:[18, 19],bl:20,pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc'},
+  {name:'Floor 8 — The Storm Heights',theme:'Flying',lv:[21, 22],bl:24,pool:['galebat','harpy','windwisp','raven'],n:[3,4],fights:10,boss:'roc2'},
+  {name:'Floor 9 — The Burrow Deep',theme:'Burrowing',lv:[23, 24],bl:25,pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm'},
+  {name:'Floor 10 — The Tremor Warrens',theme:'Burrowing',lv:[26, 27],bl:29,pool:['ant','mole','scorpion','worm'],n:[3,4],fights:12,boss:'wyrm2'},
+  {name:'Floor 11 — The Static Halls',theme:'Lightning',lv:[28, 29],bl:30,pool:['sparkimp','thunderhawk','crystalgolem','stormcloud','voltserp','voltwasp'],n:[3,4],fights:12,boss:'stormlord'},
+  {name:'Floor 12 — The Tempest Spire',theme:'Lightning',lv:[31, 32],bl:34,pool:['sparkimp','thunderhawk','crystalgolem','stormcloud','voltserp','voltwasp'],n:[3,4],fights:12,boss:'tempestking'},
+  {name:'Floor 13 — The Ossuary',theme:'Undead',lv:[33, 34],bl:35,pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear'},
+  {name:'Floor 14 — The Charnel Vault',theme:'Undead',lv:[36, 37],bl:39,pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear2'},
+  {name:'Floor 15 — The Radiant Cloister',theme:'Angelic',lv:[38, 39],bl:40,pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'archon'},
+  {name:'Floor 16 — The Choir of Light',theme:'Angelic',lv:[41, 42],bl:44,pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'throne'},
+  {name:'Floor 17 — The Gloaming',theme:'Dark',lv:[43, 44],bl:45,pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'voidknight'},
+  {name:'Floor 18 — The Abyssal Gate',theme:'Dark',lv:[46, 47],bl:49,pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'abyssal'},
   {name:'Floor 19 — The Gauntlet of Champions',theme:'Boss Rush',pool:[],n:[1,1],fights:0,rush:['forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal','kingslime'],rushM:1.3,boss:'forestqueen'},
   {name:'Floor 20 — The Dragon\'s Summit',theme:'The Tower Boss',pool:[],n:[1,1],fights:0,boss:'fourdragon',then:'darkdragon'}
 ];
+FLOORS[18].bl=50;FLOORS[18].rushM=1;FLOORS[19].bl=53;FLOORS[19].bl2=56;
 FLOORS[18].rush=['kingslime','forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal'];
+
+/* ---- level ladder: a floor sets the monsters' level range; stats follow the curve below, each monster keeping its role (tanky, glassy, hard-hitting) relative to its floor-mates ---- */
+const hpf=L=>L*(4.6+.04*L),dminf=L=>.85*L+1,dmaxf=L=>1.15*L+2;
+const floorR=F=>Math.round(1250/((F.fights||10)*3.8+12));   // XP per average foe so a floor is worth about 2.5 levels
+const poolMeans=F=>{const ks=[...new Set(F.pool)],g=f=>ks.reduce((a,k)=>a+f(FOES[k]),0)/ks.length;return{hp:g(t=>t.hp),dm:g(t=>t.min+t.max),rp:g(t=>t.rp),lo:Math.min(...ks.map(k=>FOES[k].lvl)),hi:Math.max(...ks.map(k=>FOES[k].lvl))}};
+const MEANS=new Map();
+const floorCtx=(F,which)=>{if(!F||!F.lv&&!F.bl)return null;if(F.pool&&F.pool.length&&!MEANS.has(F))MEANS.set(F,poolMeans(F));return{F,m:MEANS.get(F)||null,R:floorR(F),bl:which==='then'?F.bl2:F.bl,lv:F.lv}};
+function scaleFoe(key,c){
+  const t=FOES[key];if(!c||!t)return t;
+  if(t.boss){const L=c.bl||t.lvl,bm=t.bm||(c.F.rush?7.6:c.F.then?14:7),dm=(dminf(L)+dmaxf(L))*1.05/2;
+    return{...t,lvl:L,hp:Math.round(hpf(L)*bm),min:Math.round(dminf(L)*1.05),max:Math.round(dmaxf(L)*1.05),def:Math.max(0,Math.round(t.def+(L-t.lvl)*.18)),rp:Math.round(c.R*12)}}
+  const m=c.m;if(!m||!c.lv)return t;
+  const L=c.lv[0]+(m.hi>m.lo?Math.round((t.lvl-m.lo)/(m.hi-m.lo)*(c.lv[1]-c.lv[0])):0);
+  const rh=t.hp/m.hp,rd=(t.min+t.max)/m.dm,rr=t.rp/m.rp;
+  const mn=Math.max(1,Math.round(dminf(L)*rd)),mx=Math.max(mn+1,Math.round(dmaxf(L)*rd));
+  return{...t,lvl:L,hp:Math.max(8,Math.round(hpf(L)*rh)),min:mn,max:mx,def:Math.max(0,Math.round(t.def+(L-t.lvl)*.18)),rp:Math.max(2,Math.round(c.R*rr))}}
 const bossKey=F=>F.rush?F.rush[Math.min(state.rush||0,F.rush.length-1)]:F.boss;
 const floorKeys=F=>{const a=[...(F.pool||[])];if(F.rush)a.push(...F.rush);else if(F.boss)a.push(F.boss);if(F.then)a.push(F.then);return a};
 
@@ -1198,7 +1215,7 @@ const spr=u=>u.isHero?(hasRig(u)?rigHtml(u):heroImg(u)):((u.shift||u.crown)&&u.i
 const isMagic=f=>f.magic||(f.shift&&f.color==='purple');
 ['flamewisp','windwisp','galebat','harpy','raven','roc','drake'].forEach(k=>{if(FOES[k])FOES[k].fly=1});   // flyers take +50% from ranged weapons and thrown daggers
 function mkFoe(key,i,m){
-  let t=FOES[key];if(m&&m>1&&t)t={...t,lvl:t.lvl+(t.boss?3:2),hp:Math.round(t.hp*m),min:Math.round(t.min*(1+(m-1)*.7)),max:Math.round(t.max*(1+(m-1)*.7)),def:t.def+1,rp:Math.round(t.rp*m)};
+  let t=scaleFoe(key,m);
   const hpx=Math.round(t.hp*FOE_HP_MULT*(t.boss&&state.heroes.length===1?.75:1));   // solo bosses have 75% HP
   const f={immune:[],...t,key,id:'f'+i,maxHp:hpx,hp:hpx,isHero:false,known:!t.shift&&!!(state.known&&state.known[key]),stun:0,slow:0,poison:null,burrowed:false};
   if(t.shift){f.color='green';Object.assign(f,KING.green)}
@@ -1814,7 +1831,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.35';
+const VERSION='1.36';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1826,7 +1843,7 @@ async function startBattle(boss){
   let cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
   if(heroes0.length===1&&!boss&&state.fights>=F.fights-2)cnt=Math.max(cnt,2);   // solo: the last two fights before the boss send a second creature
   const keys=window.__keys||(boss?[bossKey(F)]:Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
-  const fm=boss?(F.rush?F.rushM:0):(F.tier||0);
+  const fm=floorCtx(F);
   const foes=keys.map((k,i)=>mkFoe(k,i,fm));
   const heroes=state.heroes;
   heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
@@ -1847,7 +1864,7 @@ async function startBattle(boss){
   await sleep(700);
   const check=()=>{if(B.foes.every(f=>f.hp<=0)){if(B.then&&!B.morphed){B.morphPending=true;return null}return 'win'}return B.heroes.every(h=>h.hp<=0)?'lose':null};
   const doMorph=async()=>{B.morphPending=false;B.morphed=true;const old=B.foes[0];logLine(`${old.name} collapses… and darkness pours from the wreckage!`);await sleep(900);
-    if(old.el)old.el.remove();const nf=mkFoe(B.then,9,0);B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','26%');e.style.setProperty('--y','40px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
+    if(old.el)old.el.remove();const nf=mkFoe(B.then,9,floorCtx(FLOORS[state.floor],'then'));B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','26%');e.style.setProperty('--y','40px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
   let result=null;
   while(!result){
     if(B.morphPending)await doMorph();
