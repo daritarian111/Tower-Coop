@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Tower of Champions">
 <title>Tower of Champions</title>
 <link rel="icon" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f0d14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -261,13 +262,26 @@ body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:fle
 </div>
 <div id="modal"></div>
 <button id="mutebtn" title="Sound" aria-label="Sound"><img src="img/ui_sound.webp" alt="Sound"></button>
-<div id="sndmenu"><button id="snd_m"></button><button id="snd_f"></button></div>
+<div id="sndmenu"><button id="snd_m"></button><button id="snd_f"></button><button id="snd_r"></button></div>
 <button id="backbtn" title="Back to character selection" aria-label="Back">↩</button>
 <button id="fsbtn" title="Full screen" aria-label="Full screen"><img src="img/ui_fs.webp" alt="Full screen"></button>
-<div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower of Champions plays in landscape.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
+<div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower of Champions plays in landscape.</div><button id="rotfix">Rotate it for me</button><div class="mut sm">Phone locked in portrait? Tap this, then turn the phone sideways.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
 
 <script>
 const $=s=>document.querySelector(s);
+/* Rotate view: iPhone Safari cannot lock orientation, so with this on (and the phone held upright) the whole game runs in a landscape frame turned 90° */
+let ROT=false;try{ROT=localStorage.getItem('toc_rot')==='1'}catch(e){}
+const FRAMED=window.self!==window.top,ROTHOST=ROT&&!FRAMED&&innerHeight>innerWidth;
+const rotReload=()=>{try{const t=+sessionStorage.getItem('toc_rl')||0;if(Date.now()-t<2500)return;sessionStorage.setItem('toc_rl',Date.now())}catch(e){}try{(FRAMED?parent:window).location.reload()}catch(e){location.reload()}};
+if(ROTHOST){
+  document.body.innerHTML='';document.body.style.cssText='margin:0;background:#0f0d14;overflow:hidden';
+  const W=innerWidth,H=innerHeight,f=document.createElement('iframe');
+  f.src=location.pathname+location.search;f.allow='fullscreen; autoplay';
+  f.style.cssText=`position:fixed;left:0;top:0;width:${H}px;height:${W}px;border:0;transform-origin:0 0;transform:translateX(${W}px) rotate(90deg)`;
+  document.body.appendChild(f);
+  const chk=()=>{if(innerWidth>innerHeight)rotReload()};addEventListener('resize',chk);addEventListener('orientationchange',()=>setTimeout(chk,300));
+  throw 'rotate-host';   // the host page only holds the frame; the game itself boots inside it
+}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -1870,9 +1884,9 @@ document.addEventListener('pointerdown',()=>{if(!B)lobbyOn()},{capture:true});  
 function musicStop(n){if(n==='battle')battleStop();try{const f=MUS.f&&MUS.f[n];if(f){f.onended=null;f.stop();f.disconnect();MUS.f[n]=null}}catch(e){}try{const a=MUS.a[n];if(a){a.pause();a.currentTime=0}}catch(e){}}
 function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}catch(e){}if(m){battleStop();lobbyOff();Object.keys(MUS.a).forEach(musicStop)}else if(!B)lobbyOn();soundUi()}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
-function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
+function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.40';
+const VERSION='1.41';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -2008,13 +2022,15 @@ try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))naviga
   async function leaveFs(){try{screen.orientation.unlock()}catch(e){}try{await (document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
   soundUi();$('#mutebtn').onclick=e=>{e.stopPropagation();$('#sndmenu').classList.toggle('on')};
   $('#snd_m').onclick=e=>{e.stopPropagation();setMute(!MUS.muted);sfx('click')};$('#snd_f').onclick=e=>{e.stopPropagation();setSfx(!MUS.sfxOff);sfx('click')};
+  $('#snd_r').onclick=e=>{e.stopPropagation();try{localStorage.setItem('toc_rot',ROT?'0':'1')}catch(x){}try{save()}catch(x){}try{sessionStorage.removeItem('toc_rl')}catch(x){}rotReload()};
   document.addEventListener('click',e=>{if(!e.target.closest('#sndmenu,#mutebtn'))$('#sndmenu').classList.remove('on')},true);
   $('#backbtn').onclick=e=>{e.stopPropagation();A.slots()};$('#fsbtn').onclick=e=>{e.stopPropagation();isFs()?leaveFs():goFs()};
   let tried=false;
   let tries=0;addEventListener('click',()=>{if(tries>=4||isFs()||!matchMedia('(pointer:coarse)').matches)return;tries++;goFs()},true);
   $('#rotgo').onclick=()=>{$('#rot').classList.remove('show')};
+  $('#rotfix').onclick=()=>{try{localStorage.setItem('toc_rot','1');sessionStorage.removeItem('toc_rl')}catch(x){}try{save()}catch(x){}rotReload()};
   // iPhone Safari reports orientation late (or not at all) through CSS: measure the window ourselves, on every kind of rotation signal
-  const rotChk=()=>{try{const w=window.innerWidth,h=window.innerHeight,land=w>h;$('#rot').classList.toggle('hide',land);document.documentElement.classList.toggle('island',land);try{fitBattle()}catch(e){}}catch(e){}};
+  const rotChk=()=>{try{const w=window.innerWidth,h=window.innerHeight,land=w>h;if(ROT&&!FRAMED&&!land)rotReload();$('#rot').classList.toggle('hide',land);document.documentElement.classList.toggle('island',land);try{fitBattle()}catch(e){}}catch(e){}};
   const rotSoon=()=>{rotChk();[120,350,800,1500].forEach(t=>setTimeout(rotChk,t))};
   addEventListener('resize',rotSoon);addEventListener('orientationchange',rotSoon);addEventListener('pageshow',rotSoon);
   try{window.visualViewport&&visualViewport.addEventListener('resize',rotSoon)}catch(e){}
