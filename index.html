@@ -295,21 +295,46 @@ const WEAPONS={
   static_staff:{n:'Static Staff',t:'lightning',min:1,max:2,light:false,cost:10,art:'staticstaff'},
   chill_staff:{n:'Chill Staff',t:'ice',min:1,max:2,light:false,cost:10,art:'chillstaff'},
   venom_staff:{n:'Venom Staff',t:'poison',min:1,max:2,light:false,cost:10,art:'venomstaff'},
-  dagger:{n:'Dagger',t:'blade',min:2,max:4,light:true,cost:45,art:'dagger'},
-  short_sword:{n:'Short Sword',t:'blade',min:3,max:5,light:true,str:3,cost:60,art:'shortsword'},
+  dagger:{n:'Iron Dagger',t:'blade',min:2,max:4,light:true,cost:45,art:'dagger'},
+  short_sword:{n:'Iron Short Sword',t:'blade',min:3,max:5,light:true,str:3,cost:60,art:'shortsword'},
   short_bow:{n:'Short Bow',t:'pierce',min:3,max:6,light:true,ranged:true,cost:60},
-  staff:{n:'Oak Staff',t:'blunt',min:2,max:4,light:false,magic:1,cost:60},
+  staff:{n:'Strong Staff',t:'blunt',min:2,max:4,light:false,magic:1,cost:60},
   iron_sword:{n:'Iron Sword',t:'blade',min:4,max:7,light:false,cost:105,rig:'oneh'},
   mace:{n:'Iron Mace',t:'blunt',min:5,max:8,light:false,cost:135,art:'lighthammer',rig:'oneh'},
-  light_hammer:{n:'Light Hammer',t:'blunt',min:4,max:6,light:true,cost:90,art:'lighthammer',rig:'oneh'},
-  hand_axe:{n:'Hand Axe',t:'blade',min:4,max:7,light:false,cost:120,art:'handaxe',rig:'oneh'},
-  war_hammer:{n:'War Hammer',t:'blunt',min:8,max:15,light:false,str:5,cost:250,art:'warhammer',rig:'twoh'},
-  war_axe:{n:'War Axe',t:'blade',min:8,max:15,light:false,str:5,cost:250,art:'waraxe',rig:'twoh'},
+  light_hammer:{n:'Iron Light Hammer',t:'blunt',min:4,max:6,light:true,cost:90,art:'lighthammer',rig:'oneh'},
+  hand_axe:{n:'Iron Hand Axe',t:'blade',min:4,max:7,light:false,cost:120,art:'handaxe',rig:'oneh'},
+  war_hammer:{n:'Steel War Hammer',t:'blunt',min:8,max:15,light:false,str:5,cost:350,art:'warhammer',rig:'twoh'},
+  war_axe:{n:'Steel War Axe',t:'blade',min:8,max:15,light:false,str:5,cost:350,art:'waraxe',rig:'twoh'},
   steel_sword:{n:'Steel Sword',t:'blade',min:6,max:10,light:false,cost:270,art:'sword_steel',rig:'oneh'},
-  great_sword:{n:'Great Sword',t:'blade',min:8,max:15,light:false,str:5,cost:250,art:'greatsword',rig:'twoh'},
-  rapier:{n:'Rapier',t:'pierce',min:6,max:10,light:true,jab:true,cost:270,art:'rapier',rig:'oneh'},
-  long_bow:{n:'Longbow',t:'pierce',min:5,max:9,light:true,ranged:true,cost:270,art:'longbow'}
+  great_sword:{n:'Steel Great Sword',t:'blade',min:8,max:15,light:false,str:5,cost:350,art:'greatsword',rig:'twoh'},
+  rapier:{n:'Steel Rapier',t:'pierce',min:6,max:10,light:true,jab:true,cost:270,art:'rapier',rig:'oneh'},
+  long_bow:{n:'Long Bow',t:'pierce',min:5,max:9,light:true,ranged:true,cost:270,art:'longbow'}
 };
+
+/* ---- Metal ladder: Rusty · Iron · Steel · Adamantine · Oricalcum (higher tiers reuse the steel art for now) ---- */
+{const W=(k,n,t,a,b,c,x)=>{WEAPONS[k]=Object.assign({n,t,min:a,max:b,cost:c,light:false},x||{})};
+  // one-handed heavy (Brawn): ranges per tier; cost 10/105/270/900/2700 x factor
+  const H1=[[2,5],[4,7],[6,10],[9,13],[13,17]],H2=[[3,7],[5,11],[8,15],[12,20],[16,26]],LT=[[1,3],[3,5],[6,10],[9,15],[12,20]],DG=[[1,2],[2,4],[5,9],[8,14],[11,17]],BW=[[1,3],[3,6],[5,9],[8,16],[12,20]];
+  const BC=[10,105,270,900,2700],r5=x=>Math.round(x/5)*5||10;
+  const T=['Rusty','Iron','Steel','Adamantine','Oricalcum'],ks=['rusty','iron','steel','adamantine','oricalcum'];
+  const fam=(pre,nm,t,rng,mul,x,have)=>ks.forEach((k,i)=>{const key=pre.replace('*',k);if(WEAPONS[key]||(have&&have[i]===0))return;W(key,T[i]+' '+nm,t,rng[i][0],rng[i][1],i?r5(BC[i]*mul):10,x)});
+  fam('*_sword','Sword','blade',H1,1,{rig:'oneh',art:'sword_steel'});
+  fam('*_great_sword','Great Sword','blade',H2,1.3,{str:5,rig:'twoh',art:'greatsword'},[1,1,0,1,1]);
+  fam('*_hand_axe','Hand Axe','blade',H1,1.15,{rig:'oneh',art:'handaxe'},[1,0,1,1,1]);
+  fam('*_war_axe','War Axe','blade',H2,1.3,{str:5,rig:'twoh',art:'waraxe'},[1,1,0,1,1]);
+  fam('*_mace','Mace','blunt',H1,1.3,{rig:'oneh',art:'lighthammer'},[1,0,1,1,1]);
+  fam('*_war_hammer','War Hammer','blunt',H2,1.3,{str:5,rig:'twoh',art:'warhammer'},[1,1,0,1,1]);
+  fam('*_short_sword','Short Sword','blade',LT,1,{light:true,str:3,art:'shortsword'},[0,0,1,1,1]);
+  fam('*_dagger','Dagger','blade',DG,.6,{light:true,art:'dagger'},[0,0,1,1,1]);
+  fam('*_light_hammer','Light Hammer','blunt',LT,.85,{light:true,rig:'oneh',art:'lighthammer'},[0,0,1,1,1]);
+  fam('*_rapier','Rapier','pierce',LT,1,{light:true,jab:true,rig:'oneh',art:'rapier'},[0,0,0,1,1]);
+  fam('*_bow','Bow','pierce',BW,1,{light:true,ranged:true,art:'longbow'},[0,0,0,1,1]);
+  W('reinforced_staff','Reinforced Staff','blunt',3,5,r5(BC[2]),{magic:3,art:'staff'});   // staves: low melee, the value is spell power
+  W('greenwood_staff','Greenwood Staff','blunt',4,6,BC[3],{magic:6,art:'staff'});
+  W('livingwood_staff','Livingwood Staff','blunt',5,8,BC[4],{magic:10,art:'staff'});
+  WEAPONS.greenwood_bow=WEAPONS.adamantine_bow;WEAPONS.greenwood_bow.n='Greenwood Bow';WEAPONS.livingwood_bow=WEAPONS.oricalcum_bow;WEAPONS.livingwood_bow.n='Livingwood Bow';delete WEAPONS.adamantine_bow;delete WEAPONS.oricalcum_bow;
+  Object.assign(WEAPONS.ratty_bow,{n:'Weak Bow'});
+}
 const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Brw)'}${w.str?' · needs BRW '+w.str:''}${w.ranged?' · ranged':''}${w.magic?' · +'+w.magic+' spell':''}`;
 const ARMORS={
   ratty_rags:{n:'Cloth Shirt',def:0,pen:0,str:0,cost:0},
@@ -799,7 +824,7 @@ function renderShop(){
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
       return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
-    const WCAT=[['Swords',k=>/sword/.test(k)],['Daggers',k=>/dagger|dirk/.test(k)],['Axes',k=>/axe/.test(k)],['Hammers & Maces',k=>/hammer|mace/.test(k)],['Bows',k=>WEAPONS[k].ranged],['Staves',k=>/staff/.test(k)]];
+    const WCAT=[['Swords',k=>/sword|rapier/.test(k)],['Daggers',k=>/dagger|dirk/.test(k)],['Axes',k=>/axe/.test(k)],['Hammers & Maces',k=>/hammer|mace/.test(k)],['Bows',k=>WEAPONS[k].ranged],['Staves',k=>/staff/.test(k)]];
     const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));let left=wl.slice();
     const wgroups=WCAT.map(([n,f])=>{const g=left.filter(k=>f(k));left=left.filter(k=>!f(k));return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.sort((a,b)=>WEAPONS[a].cost-WEAPONS[b].cost).map(wrow).join(''):''}).join('')+(left.length?'<div class="mt" style="font-size:13px;opacity:.85">Other</div>'+left.map(wrow).join(''):'');
     body='<div class="mt">Weapons</div>'+wgroups+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
@@ -1359,7 +1384,7 @@ async function heroAttack(h,t,o={}){
     let raw=rollDmg(w.min,w.max,h.luck)+stat+lvDmg(h)+(line?techSum(h,line,'dmg'):0);
     if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult)raw=Math.ceil(raw*o.mult);
     const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(crit)raw=Math.ceil(raw*1.5);
-    const flyW=t.fly&&(w.ranged||h.weapon==='dagger');   // flyers are weak to ranged weapons; a dagger can be thrown
+    const flyW=t.fly&&(w.ranged||/dagger$/.test(h.weapon));   // flyers are weak to ranged weapons; a dagger can be thrown
     let em0=elemMult(t,w.t);if(em0===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))em0=1;   // Power Attack ignores resistance; later Twin Strike blows only meet it once
     const m=em0*(flyW?1.5:1);
     let dmg=dmgCalc(raw,t.def,m);
@@ -1833,7 +1858,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.37';
+const VERSION='1.38';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
