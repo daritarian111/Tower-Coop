@@ -824,9 +824,11 @@ function renderShop(){
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
       return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
-    const WCAT=[['Swords',k=>/sword|rapier/.test(k)],['Daggers',k=>/dagger|dirk/.test(k)],['Axes',k=>/axe/.test(k)],['Hammers & Maces',k=>/hammer|mace/.test(k)],['Bows',k=>WEAPONS[k].ranged],['Staves',k=>/staff/.test(k)]];
-    const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));let left=wl.slice();
-    const wgroups=WCAT.map(([n,f])=>{const g=left.filter(k=>f(k));left=left.filter(k=>!f(k));return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.sort((a,b)=>WEAPONS[a].cost-WEAPONS[b].cost).map(wrow).join(''):''}).join('')+(left.length?'<div class="mt" style="font-size:13px;opacity:.85">Other</div>'+left.map(wrow).join(''):'');
+    const WCATS=[['twoh','Two-Handed',k=>WEAPONS[k].rig==='twoh'],['oneh','One-Handed',k=>!WEAPONS[k].light&&!WEAPONS[k].ranged&&!/staff/.test(k)&&WEAPONS[k].rig!=='twoh'],['light','Light',k=>WEAPONS[k].light&&!WEAPONS[k].ranged],['bows','Bows',k=>WEAPONS[k].ranged],['staves','Staves',k=>/staff/.test(k)]];
+    const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));
+    if(!WCATS.some(c=>c[0]===state.wcat))state.wcat='twoh';
+    const wc=WCATS.find(c=>c[0]===state.wcat);
+    const wgroups=`<div class="tabs">${WCATS.map(([c,n])=>`<button class="${c===state.wcat?'sel':''}" data-a="wcat" data-c="${c}">${n}</button>`).join('')}</div>`+wl.filter(wc[2]).sort((a,b)=>WEAPONS[a].cost-WEAPONS[b].cost||WEAPONS[a].max-WEAPONS[b].max).map(wrow).join('');
     body='<div class="mt">Weapons</div>'+wgroups+'<div class="mt">Armor</div>'+Object.keys(ARMORS).map(k=>{
       const a=ARMORS[k],own=h.ownA.includes(k),eq=h.armor===k,weak=h.s.str<a.str;
       const d=`Defense ${a.def}${a.pen?' · Speed −'+a.pen:''}${a.spb?' · Speed +'+a.spb:''}${a.intd?' · Dodge +Int×'+a.intd:''}${a.str?' · needs BRW '+a.str:''}`;
@@ -988,6 +990,7 @@ const A={
   fight:async()=>{const ko=state.heroes.length>1?state.heroes.filter(h=>h.hp<=0):[];if(ko.length){await modal(`<p><b>${ko.map(h=>esc(h.name)).join(' and ')}</b> ${ko.length>1?'are':'is'} unconscious and cannot fight. The party can't climb until everyone is on their feet. Rest at the Inn (you return to the start of the floor).</p>`);return}return startBattle(!state.bossDown[state.floor]&&state.fights>=FLOORS[state.floor].fights)},
   bgswap:()=>{const l=BGS[state.floor];if(!l)return;state.bgv=((state.bgv||0)+1)%l.length;save();applyBg();const b=$('#bgswap');b.animate([{transform:'rotate(0)'},{transform:'rotate(360deg)'}],{duration:350})},
   floor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;state.rush=0;save();renderHub()},
+  wcat:d=>{state.wcat=d.c;renderShop()},
   shop:()=>{state.shopMode=null;show('shop');renderShop()},
   shopMode:d=>{state.shopMode=d.m;const M=SHOPMODES[d.m];if(!M.t.includes(state.tab))state.tab=M.t[0];show('shop');renderShop()},
   hub:()=>{show('hub');renderHub()},
@@ -1858,7 +1861,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.38';
+const VERSION='1.39';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
