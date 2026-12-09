@@ -605,7 +605,7 @@ const floorKeys=F=>{const a=[...(F.pool||[])];if(F.rush)a.push(...F.rush);else i
 const lvHp=h=>5+h.s.str,lvMp=h=>apt(h);   // each level gained: HP +5 plus Brawn, MP +full Aptitude
 const maxHp=h=>(h.s.str+h.s.wil)*5+10+lvHp(h)*(lvlOf(h)-1);
 const apt=h=>h.s.int+h.s.wis;
-const maxMp=h=>10+Math.min(apt(h),5)*3+Math.max(0,apt(h)-5)*8+lvMp(h)*(lvlOf(h)-1);   // first 5 Aptitude = 3 MP each; every point above 5 = 8 MP   // base 10 for everyone, plus stats
+const MP_CAP=400,maxMp=h=>Math.min(MP_CAP,10+Math.min(apt(h),5)*3+Math.max(0,apt(h)-5)*8+lvMp(h)*(lvlOf(h)-1));   // first 5 Aptitude = 3 MP each; every point above 5 = 8 MP   // base 10 for everyone, plus stats
 const lvSta=h=>Math.ceil((h.s.str+h.s.spd)/2);
 const STA_CAP=150,maxSta=h=>Math.min(STA_CAP,20+h.s.agi+h.s.spd*15+lvlOf(h));   // green bar: 20 + Agility + Speed×15 + level, capped at 150
 const hasMp=h=>(h.spells&&h.spells.length>0)||!!(h.specials&&h.specials.burst);
@@ -616,7 +616,8 @@ const cantripInt=L=>1+(L>=40?2:L>=30?1.5:L>=20?1:L>=10?.5:0);   // Intelligence 
 const cantripFlat=h=>2*Math.floor(lvlOf(h)/2);
 // Heal is a fixed amount per tier (about 150% of an average regular creature hit on the floors where that tier is used): I F1-3 (hit ~8), II F4-7 (~17), III F8-12 (~29), IV F13-18 (~44)
 const HEAL_AMT=[12,26,43,66];
-const healAmt=(h,sp)=>HEAL_AMT[(sp.tier||1)-1];
+const healInt=h=>.5+.05*h.s.int;   // Intelligence 10 = the listed amount, Intelligence 5 = 75%
+const healAmt=(h,sp)=>Math.max(1,Math.round(HEAL_AMT[(sp.tier||1)-1]*healInt(h)));
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
 const spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98);
 const effChance=(h,b)=>clamp(b+h.s.wis*6,10,90);
@@ -663,7 +664,7 @@ if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
 (st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];h.ownN=h.ownN||[];if(h.armor==='studded')h.armor='leather';if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
 if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
 if(st.fv<3){const M=[0,1,4,6,8,12],nb={};Object.keys(st.bossDown||{}).forEach(k=>{if(st.bossDown[k]&&M[k]!=null)nb[M[k]]=true});st.bossDown=nb;st.floor=M[st.floor||0]!=null?M[st.floor||0]:0;st.maxFloor=M[st.maxFloor||0]!=null?M[st.maxFloor||0]:0;st.fights=0;st.fv=3}
-(st.heroes||[]).forEach(h=>{if(h.skills&&h.skills.includes('identify')){h.skills=h.skills.filter(k=>k!=='identify');h.spells=h.spells||[];if(!h.spells.includes('identify'))h.spells.push('identify')}if(h.sta==null)h.sta=maxSta(h);h.sta=Math.min(h.sta,maxSta(h))});
+(st.heroes||[]).forEach(h=>{if(h.skills&&h.skills.includes('identify')){h.skills=h.skills.filter(k=>k!=='identify');h.spells=h.spells||[];if(!h.spells.includes('identify'))h.spells.push('identify')}if(h.sta==null)h.sta=maxSta(h);h.sta=Math.min(h.sta,maxSta(h));if(h.mp>maxMp(h))h.mp=maxMp(h)});
 (st.heroes||[]).forEach(h=>{if(h.weapon==='breeze_staff')h.weapon='venom_staff';if(h.ownW)h.ownW=h.ownW.map(k=>k==='breeze_staff'?'venom_staff':k)});   // wind element retired: Breeze Staff became the Venom Staff
 (st.heroes||[]).forEach(h=>{if(h.spells)h.spells=h.spells.filter(k=>SPELLS[k]);if(h.spells&&h.spells.includes('heal')){h.spells=h.spells.filter(k=>k!=='heal');['mend2','mend3'].forEach(k=>{if(!h.spells.includes(k))h.spells.push(k)})}});   // old Heal becomes Heal III (Mend is now Heal I)
 (st.heroes||[]).forEach(h=>{if(!h.specials){const sp=CLASSES[h.cls]&&CLASSES[h.cls].special;h.specials=sp?{[sp]:1}:{}}});
@@ -934,7 +935,7 @@ function infoHtml(h,t,k){
     if(sp.type==='heal'){
       const m=spMul(sp),b=spBonus(h,sp);
       return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
-        `<b>Healing</b> = a fixed <b>${healAmt(h,sp)}</b> HP (±10%). Intelligence and magic power do not change it.`,
+        `<b>Healing</b> = <b>${HEAL_AMT[(sp.tier||1)-1]}</b> × (50% + 5% per Intelligence) = <b>${healAmt(h,sp)}</b> HP with Intelligence ${h.s.int} (±10%). Magic power does not add to it.`,
         `Costs ${sp.mp} MP. It can't heal above max HP.`]);
     }
     if(sp.type==='identify')return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L(['Reveals one foe’s weaknesses, resistances and health bar. Once studied, that kind of creature is known to the whole party for good.',`<b>Chance</b> = 50% + Intelligence × 8 = <b>${clamp(50+h.s.int*8,20,95)}%</b>.`,`Costs ${sp.mp} MP.`]);
@@ -1896,7 +1897,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.43';
+const VERSION='1.44';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
