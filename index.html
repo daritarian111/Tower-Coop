@@ -614,9 +614,9 @@ const spTier=sp=>sp.minApt>=8?2:sp.minApt>=6?1.5:1;
 const spMul=sp=>sp.tier?2**(sp.tier-1):spTier(sp);
 const cantripInt=L=>1+(L>=40?2:L>=30?1.5:L>=20?1:L>=10?.5:0);   // Intelligence is the base; milestones add on top
 const cantripFlat=h=>2*Math.floor(lvlOf(h)/2);
-const HEAL_K=[.45,.8,1.15,1.5];   // Heal I-IV restore this multiple of an average foe hit (at Intelligence 10)
-const foeAvgHit=h=>{const L=lvlOf(h),fs=(document.body.classList.contains('inbattle')&&B&&B.foes||[]).filter(f=>f.hp>0&&f.max);return fs.length?fs.reduce((a,f)=>a+(f.min+f.max)/2,0)/fs.length:((.85*L+1)+(1.15*L+2))/2*1.05};
-const healAmt=(h,sp)=>Math.max(1,Math.round(foeAvgHit(h)*HEAL_K[(sp.tier||1)-1]*(.6+.06*h.s.int)/1.2));
+// Heal is a fixed amount per tier (about 150% of an average regular creature hit on the floors where that tier is used): I F1-3 (hit ~8), II F4-7 (~17), III F8-12 (~29), IV F13-18 (~44)
+const HEAL_AMT=[12,26,43,66];
+const healAmt=(h,sp)=>HEAL_AMT[(sp.tier||1)-1];
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
 const spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98);
 const effChance=(h,b)=>clamp(b+h.s.wis*6,10,90);
@@ -934,7 +934,7 @@ function infoHtml(h,t,k){
     if(sp.type==='heal'){
       const m=spMul(sp),b=spBonus(h,sp);
       return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
-        `<b>Healing</b> = about <b>${Math.round(HEAL_K[(sp.tier||1)-1]*100)}%</b> of an average foe's hit (×${((.6+.06*h.s.int)/1.2).toFixed(2)} for Intelligence ${h.s.int})<br>≈ <b>${healAmt(h,sp)}</b> HP right now`,
+        `<b>Healing</b> = a fixed <b>${healAmt(h,sp)}</b> HP (±10%). Intelligence and magic power do not change it.`,
         `Costs ${sp.mp} MP. It can't heal above max HP.`]);
     }
     if(sp.type==='identify')return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L(['Reveals one foe’s weaknesses, resistances and health bar. Once studied, that kind of creature is known to the whole party for good.',`<b>Chance</b> = 50% + Intelligence × 8 = <b>${clamp(50+h.s.int*8,20,95)}%</b>.`,`Costs ${sp.mp} MP.`]);
@@ -1896,7 +1896,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.42';
+const VERSION='1.43';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
