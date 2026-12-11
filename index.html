@@ -582,7 +582,7 @@ Object.assign(FOES,{
   lightninghead:{head:1,bm:2.02,name:'Lightning Head',icon:'⚡',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:9,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'lightning',castV:'spits lightning at',weak:['blade'],resist:[],immune:['lightning'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
   frosthead:{head:1,bm:2.02,name:'Frost Head',icon:'❄️',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:3,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'ice',castV:'exhales frost at',weak:['fire'],resist:[],immune:['ice'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
   toxichead:{head:1,bm:2.02,name:'Toxic Head',icon:'☠️',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:5,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'poison',castV:'spits venom at',poisonDot:.12,weak:['pierce'],resist:[],immune:['poison'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
-  darkdragon:{bm:8.36,name:'Void Dragon',icon:'🐉',imgH:120,bigS:1.5,lvl:56,hp:4000,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,rpm:8.33,weak:['blunt','lightning'],resist:['blade','pierce'],immune:['dark','poison','fire'],boss:true}
+  darkdragon:{bm:8.36,name:'Void Dragon',icon:'🐉',img:'darkdragon',imgH:115,bigS:1.5,fr:['claw','roar'],atks:[{f:['claw'],v:'rakes'}],lvl:56,hp:4000,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,rpm:8.33,weak:['blunt','lightning'],resist:['blade','pierce'],immune:['dark','poison','fire'],boss:true}
 });
 const bossUp=(k,name,m)=>{const t=FOES[k];return{...t,name,lvl:t.lvl+2,hp:Math.round(t.hp*m),min:Math.round(t.min*(1+(m-1)*.6)),max:Math.round(t.max*(1+(m-1)*.6)),rp:Math.round(t.rp*m),boss:true}};
 FOES.drake2=bossUp('drake','Molten Drake',1.5);FOES.roc2=Object.assign(bossUp('roc','Tempest Roc',1.5),{img:'roc2',imgH:140,fr:['claw','gust'],atks:[{f:['claw'],v:'rakes'},{f:['gust'],v:'whips up a gale against'}]});FOES.wyrm2=bossUp('wyrm','Elder Wyrm',1.5);FOES.zbear2=bossUp('zbear','Ancient Bear',1.5);
@@ -1801,7 +1801,8 @@ async function breath(f){   // heads: every 4th round all heads breathe on the w
 }
 async function slam(f){
   logLine(`${f.name} slams the floor!`);
-  f.el.style.transform='translateY(70px) scale(1.7)';await sleep(450);f.el.style.transform='';await sleep(200);
+  if(f.fr&&f.fr.includes('roar'))foeFr(f,'roar');
+  f.el.style.transform='translateY(70px) scale(1.7)';await sleep(450);f.el.style.transform='';await sleep(200);foeFr(f,null);
   for(const h of B.heroes.filter(h=>h.hp>0)){
     let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*.6)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);
     fx(h.el,'💢');await hurt(h,d);
@@ -1977,7 +1978,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.49';
+const VERSION='1.50';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -2015,7 +2016,7 @@ async function startBattle(boss){
   if(foes[0].head&&!window.__noIntro)await dragIntro();
   const check=()=>{if(B.foes.every(f=>f.hp<=0)){if(B.then&&!B.morphed){B.morphPending=true;return null}return 'win'}return B.heroes.every(h=>h.hp<=0)?'lose':null};
   const doMorph=async()=>{B.morphPending=false;B.morphed=true;const old=B.foes[0];B.foes.forEach(o=>{if(o.el&&o!==old)o.el.remove()});logLine(`${old.morphName||old.name} collapses… and darkness pours from the wreckage!`);if(B.dragon){B.dragon.dead=true;dragSync()}await sleep(1500);
-    if(B.dragon){B.dragon.el.remove();B.dragon=null}if(old.el)old.el.remove();const nf=mkFoe(B.then,9,floorCtx(FLOORS[state.floor],'then'));B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','26%');e.style.setProperty('--y','40px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
+    if(B.dragon){B.dragon.el.remove();B.dragon=null}if(old.el)old.el.remove();const nf=mkFoe(B.then,9,floorCtx(FLOORS[state.floor],'then'));B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','30%');e.style.setProperty('--y','-28px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
   let result=null;
   while(!result){
     if(B.morphPending)await doMorph();
