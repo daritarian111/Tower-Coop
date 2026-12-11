@@ -388,8 +388,9 @@ const SPELLS={
 };
 // Spell tiers: II-IV double the damage (base and Intelligence bonus), MP x1.7 per tier, +2 Aptitude per tier; each needs the tier below
 const TIERCOST=[0,0,160,480,960],TIERN=['','','II','III','IV'];
+const DM=(k,t)=>['shock','icicle','firelance'].includes(k)?[1,1.5,2,2.5][t-1]:2**(t-1);   // attack spells: tiers II-IV deal x1.5 / x2 / x2.5 (base and Intelligence bonus); Drain doubles
 ['shock','icicle','firelance','drain','mend','shield','fear'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
-  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),base:s.base?[s.base[0]*2**(t-1),s.base[1]*2**(t-1)]:undefined,d:s.type==='shield'?`🔰 Ally takes ${2*t} less magic damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
+  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),dm:DM(k,t),base:s.base?[Math.round(s.base[0]*DM(k,t)),Math.round(s.base[1]*DM(k,t))]:undefined,d:s.type==='shield'?`🔰 Ally takes ${2*t} less magic damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
 delete SPELLS.fear3;delete SPELLS.fear4;delete SPELLS.drain4;   // Drain runs I-III at 720 / 1440 / 2880 (Training ladder steps 3-5)
 Object.assign(SPELLS.fear2,{cost:450,d:'😱 One foe: 50% + 5% per Intelligence or Brawn (higher). Dodge −25 and +25% damage taken for 2 rounds'});
 const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+(wpn(h).magic||0):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heal ~'+(h?healAmt(h,s):'?'):s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.type?s.d:ICON[s.el]+' '+r};
@@ -558,7 +559,7 @@ Object.assign(FOES,{
   lightninghead:{head:1,bm:2.02,name:'Lightning Head',icon:'⚡',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:9,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'lightning',castV:'spits lightning at',weak:['blade'],resist:[],immune:['lightning'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
   frosthead:{head:1,bm:2.02,name:'Frost Head',icon:'❄️',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:3,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'ice',castV:'exhales frost at',weak:['fire'],resist:[],immune:['ice'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
   toxichead:{head:1,bm:2.02,name:'Toxic Head',icon:'☠️',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:5,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'poison',castV:'spits venom at',poisonDot:.12,weak:['pierce'],resist:[],immune:['poison'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
-  darkdragon:{bm:8.36,name:'Void Dragon',icon:'🐉',imgH:120,bigS:1.5,lvl:56,hp:4000,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,weak:['blunt','lightning'],resist:['blade','pierce'],immune:['dark','poison','fire'],boss:true}
+  darkdragon:{bm:8.36,name:'Void Dragon',icon:'🐉',imgH:120,bigS:1.5,lvl:56,hp:4000,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,rpm:8.33,weak:['blunt','lightning'],resist:['blade','pierce'],immune:['dark','poison','fire'],boss:true}
 });
 const bossUp=(k,name,m)=>{const t=FOES[k];return{...t,name,lvl:t.lvl+2,hp:Math.round(t.hp*m),min:Math.round(t.min*(1+(m-1)*.6)),max:Math.round(t.max*(1+(m-1)*.6)),rp:Math.round(t.rp*m),boss:true}};
 FOES.drake2=bossUp('drake','Molten Drake',1.5);FOES.roc2=Object.assign(bossUp('roc','Tempest Roc',1.5),{img:'roc2',imgH:140,fr:['claw','gust'],atks:[{f:['claw'],v:'rakes'},{f:['gust'],v:'whips up a gale against'}]});FOES.wyrm2=bossUp('wyrm','Elder Wyrm',1.5);FOES.zbear2=bossUp('zbear','Ancient Bear',1.5);
@@ -589,7 +590,8 @@ FLOORS[18].bl=50;FLOORS[18].rushM=1;FLOORS[19].bl=53;FLOORS[19].bl2=56;
 FLOORS[18].rush=['kingslime','forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal'];
 
 /* ---- level ladder: a floor sets the monsters' level range; stats follow the curve below, each monster keeping its role (tanky, glassy, hard-hitting) relative to its floor-mates ---- */
-const hpf=L=>L*(4.6+.04*L),dminf=L=>.85*L+1,dmaxf=L=>1.15*L+2;
+const dmgK=L=>1+.8*Math.min(1,L/45);   // foe damage ramps from x1.0 to x1.8 by level 45 (hits stay about 8-9% of a hero's HP, armor and healing are what keep a party up)
+const hpf=L=>L*(4.6+.04*L),dminf=L=>(.85*L+1)*dmgK(L),dmaxf=L=>(1.15*L+2)*dmgK(L);
 const floorR=F=>Math.round(1250/((F.fights||10)*3.8+12));   // XP per average foe so a floor is worth about 2.5 levels
 const poolMeans=F=>{const ks=[...new Set(F.pool)],g=f=>ks.reduce((a,k)=>a+f(FOES[k]),0)/ks.length;return{hp:g(t=>t.hp),dm:g(t=>t.min+t.max),rp:g(t=>t.rp),lo:Math.min(...ks.map(k=>FOES[k].lvl)),hi:Math.max(...ks.map(k=>FOES[k].lvl))}};
 const MEANS=new Map();
@@ -618,7 +620,7 @@ const STA_CAP=150,maxSta=h=>Math.min(STA_CAP,20+h.s.agi+h.s.spd*15+lvlOf(h));   
 const hasMp=h=>(h.spells&&h.spells.length>0)||!!(h.specials&&h.specials.burst);
 const hasSta=h=>(h.skills||[]).some(k=>SKILLS[k])||Object.keys(h.specials||{}).some(k=>k!=='burst');
 const spTier=sp=>sp.minApt>=8?2:sp.minApt>=6?1.5:1;
-const spMul=sp=>sp.tier?2**(sp.tier-1):spTier(sp);
+const spMul=sp=>sp.dm||(sp.tier?2**(sp.tier-1):spTier(sp));
 const cantripInt=L=>1+(L>=40?2:L>=30?1.5:L>=20?1:L>=10?.5:0);   // Intelligence is the base; milestones add on top
 const cantripFlat=h=>2*Math.floor(lvlOf(h)/2);
 // Heal is a fixed amount per tier (about 150% of an average regular creature hit on the floors where that tier is used): I F1-3 (hit ~8), II F4-7 (~17), III F8-12 (~29), IV F13-18 (~44)
@@ -1916,7 +1918,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.46';
+const VERSION='1.47';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
