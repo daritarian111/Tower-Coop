@@ -160,6 +160,26 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 .unit.foe{width:max-content;min-width:62px;flex:0 1 auto}   /* the click box is as wide as the creature, and its name/bar are centred under it */
 .unit.foe.big{width:max-content;min-width:62px}
 .unit.foe.big .spr{display:block;width:fit-content;margin:0 auto}
+/* the Four-Headed Dragon: one big sprite; each head is an invisible, tightly fitted hit box with its label above (top row) or below (bottom row) */
+.dragon{position:relative;width:min(100%,420px);margin:0 auto}
+.dragon .dl{display:block;width:100%;height:auto;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.dragon .dm{position:absolute;left:0;top:0;width:100%;height:100%;filter:grayscale(1) brightness(.42);pointer-events:none;display:none;transition:opacity .6s}
+.unit.hbox{position:absolute;width:auto;min-width:0;text-align:center}
+.unit.hbox .spr{width:100%;height:100%;border-radius:36%;font-size:0}
+.unit.hbox .hl{position:absolute;left:50%;transform:translateX(-50%);width:max-content;pointer-events:none;z-index:5;text-shadow:0 1px 2px #000,0 0 4px #000}
+.unit.hbox.up .hl{bottom:100%}.unit.hbox.dn .hl{top:100%}
+.unit.hbox .nm{font-size:9px;color:#fff}.unit.hbox .bar{width:64px;margin:1px auto 0}
+.unit.hbox.hit .spr{animation:hflash .3s}
+.unit.hbox.cast .spr{filter:none;box-shadow:0 0 14px 4px #8cf8}
+@keyframes hflash{0%,100%{background:transparent}30%{background:radial-gradient(ellipse,#ff5a4acc,#ff5a4a00 70%)}}
+#dragintro{position:fixed;inset:0;z-index:95;background:radial-gradient(ellipse at 50% 45%,#2a1033f2,#050308fa 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .8s;cursor:pointer}
+#dragintro.on{opacity:1}
+#dragintro img{height:68%;width:auto;max-width:94%;object-fit:contain;filter:drop-shadow(0 0 22px #b05cff88);transform:scale(.92);transition:transform 3.5s ease-out}
+#dragintro.on img{transform:scale(1)}
+#dragintro .sp{position:absolute;left:6%;right:6%;bottom:5%;background:#0b0710e8;border:1px solid #8a5cc8;border-radius:10px;padding:8px 14px;text-align:left}
+#dragintro .sp b{display:block;color:#ffb347;font-size:12px;letter-spacing:.5px;margin-bottom:2px}
+#dragintro .sp span{color:#f0e8ff;font-size:16px;line-height:1.35}
+#dragintro .sk{position:absolute;right:12px;top:8px;font-size:11px;color:#9a90b0}
 @media (orientation:landscape) and (min-width:560px){
  #app:has(#battle.on){max-width:none;padding:0}
  #battle.on{position:fixed;inset:0;z-index:5;background:#000;overflow:hidden;display:block}
@@ -202,6 +222,8 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
  #battle #heroes .unit{top:calc((var(--i,0) - (var(--n,1) - 1))*var(--st,14px))}
  #battle #party{position:absolute;left:8px;right:8px;bottom:76px;width:auto;z-index:4;margin:0;gap:6px}
  #battle .pc{padding:3px 8px;display:block}
+ #battle #party{transform:scale(.8);transform-origin:50% 100%}   /* party cards 20% smaller */
+ #battle #foes .dragon{position:absolute;left:44%;bottom:var(--y,0px);width:var(--dw,380px);margin:0 0 0 calc(var(--dw,380px)/-2)}
  #battle .pc b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #battle #menu{position:absolute;left:8px;right:8px;bottom:8px;width:auto;max-height:62vh;overflow-y:auto;z-index:6;min-height:0;background:#0c0916e0;border:1px solid var(--line);border-radius:10px;padding:5px}
  #battle #menu:empty{display:none}
@@ -1299,7 +1321,8 @@ function mkFoe(key,i,m){
 function mkEl(u){
   const d=document.createElement('div');
   d.className='unit '+(u.isHero?'hero':'foe')+(u.frames?' big':'');if(u.isHero)u._pose='idle';
-  d.innerHTML=`<div class="spr">${spr(u)}</div><div class="nm">${u.name}${u.isHero?'':' Lv'+u.lvl}</div><div class="bar"><i></i></div><div class="tag"></div>`;
+  d.innerHTML=u.head?`<div class="spr"></div><div class="hl"><div class="nm">${u.name} Lv${u.lvl}</div><div class="bar"><i></i></div><div class="tag"></div></div>`:`<div class="spr">${spr(u)}</div><div class="nm">${u.name}${u.isHero?'':' Lv'+u.lvl}</div><div class="bar"><i></i></div><div class="tag"></div>`;
+  if(u.head)d.classList.add('hbox');
   d.onclick=()=>{if(!B)return;if(B.pick)B.pick(u);else if(B.tap)B.tap(u)};
   u._k=u.shift?u.color:'x';u.el=d;return d;
 }
@@ -1327,7 +1350,7 @@ $('#party').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c||
 function refresh(){B.heroes.concat(B.foes).forEach(updateUnit);updateParty();clearTimeout(refresh._t);refresh._t=setTimeout(spreadStatus,0)}
 // foe status blocks (name, bar, Identify info, effects) must never overlap: push colliding ones down into the free space above the party cards
 function spreadStatus(){try{
-  if(!B||!B.foes)return;const live=B.foes.filter(f=>f.el&&f.el.isConnected&&f.hp>0);
+  if(!B||!B.foes)return;const live=B.foes.filter(f=>f.el&&f.el.isConnected&&f.hp>0&&!f.head);
   const parts=f=>['.nm','.bar','.tag'].map(q=>f.el.querySelector(q)).filter(Boolean);
   live.forEach(f=>parts(f).forEach(e=>{e.style.position='relative';e.style.top='0px'}));
   const info=live.map(f=>{const es=parts(f).filter(e=>e.getBoundingClientRect().height>0),rs=es.map(e=>e.getBoundingClientRect());if(!rs.length)return null;
@@ -1374,7 +1397,7 @@ function float(el,text,cls){
 }
 function fx(el,g){const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
 function die(u){if(!u.isHero)sfx('foedie');logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
-  if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone')}
+  if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone');if(u.head)dragSync()}
 async function hurt(u,dmg,o={}){
   if(dmg<=0){float(u.el,'Immune','miss');logLine(`${u.name} is immune!`);await sleep(450);return}
   if(u.fear)dmg=Math.ceil(dmg*1.25);
@@ -1769,7 +1792,7 @@ async function foeAttack(f,t,ambush){
 }
 async function breath(f){   // heads: every 4th round all heads breathe on the whole party; four breaths together ≈ 150% of one head's hit
   logLine(`${f.name} unleashes a breath!`);
-  f.el.style.transform='translateY(40px) scale(1.4)';await sleep(380);f.el.style.transform='';await sleep(160);
+  if(f.head)await sleep(560);else{f.el.style.transform='translateY(40px) scale(1.4)';await sleep(380);f.el.style.transform='';await sleep(160)}
   const el=f.spellEl;
   for(const h of B.heroes.filter(h=>h.hp>0)){
     let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*.375)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);
@@ -1784,7 +1807,41 @@ async function slam(f){
     fx(h.el,'💢');await hurt(h,d);
   }
 }
-async function foeTurn(f){await foeTurn0(f);if(f.blind>0&&f.hp>0){f.blind--;refresh()}}
+/* ---- Four-Headed Dragon sprite ---- */
+// hit boxes as % of the 543x241 art frame: [left, top, width, height] in head order flame, lightning, frost, toxic (red, yellow, blue, purple)
+const DRB=[[15.1,4.1,20.8,35.7],[12.9,41.5,23,34],[42,3.3,22.8,37.3],[40.9,41.5,22.7,35.7]];
+const DRF=['idle1','idle2','idle3','idle4','atk_fire','atk_ice','atk_lightning','atk_poison','dead1','dead2','dead3','dead4'],DRATK={fire:'atk_fire',ice:'atk_ice',lightning:'atk_lightning',poison:'atk_poison'},DRIDLE=[1,2,3,4,3,2];
+const dragPreload=()=>Promise.race([Promise.all([...DRF.map(n=>'img/dragon_'+n+'.webp'),'img/dragon_intro.webp'].map(u=>new Promise(r=>{const i=new Image();i.onload=i.onerror=()=>r();i.src=u}))),sleep(12000)]);
+function dragSync(){
+  const D=B&&B.dragon;if(!D||!D.el.isConnected)return;
+  const n=D.dead?'dead1':D.atk&&DRATK[D.atk]?DRATK[D.atk]:'idle'+DRIDLE[D.t%DRIDLE.length],u='img/dragon_'+n+'.webp';
+  D.el.querySelectorAll('img.dl,img.dm').forEach(i=>{if(i.getAttribute('src')!==u)i.src=u});
+  D.el.querySelectorAll('img.dm').forEach((i,k)=>{const h=B.foes[k];i.style.display=!D.dead&&h&&h.hp<=0?'block':'none'});   // a fallen head greys out where it hangs
+}
+function dragStart(el){
+  const D=B.dragon={el,t:0,atk:null,dead:false};
+  D.timer=setInterval(()=>{if(!B||B.dragon!==D||!D.el.isConnected){clearInterval(D.timer);return}D.t++;dragSync()},280);
+}
+function buildDragon(foes){
+  const dr=document.createElement('div');dr.className='dragon';
+  dr.innerHTML='<img class="dl" src="img/dragon_idle1.webp" alt="Four-Headed Dragon">'+foes.map((f,i)=>{const b=DRB[i],cx=b[0]+b[2]/2,cy=b[1]+b[3]/2,m=`radial-gradient(ellipse ${(b[2]*.62).toFixed(1)}% ${(b[3]*.62).toFixed(1)}% at ${cx.toFixed(1)}% ${cy.toFixed(1)}%,#000 55%,transparent 100%)`;return `<img class="dm" src="img/dragon_idle1.webp" alt="" style="-webkit-mask-image:${m};mask-image:${m}">`}).join('');
+  return dr;
+}
+async function dragIntro(){
+  const o=document.createElement('div');o.id='dragintro';
+  o.innerHTML='<img src="img/dragon_intro.webp" alt="The Four-Headed Dragon"><div class="sp"><b>THE FOUR-HEADED DRAGON</b><span></span></div><div class="sk">tap to skip</div>';
+  document.body.appendChild(o);const sp=o.querySelector('.sp span'),txt='Mortals… you have climbed far. But your climb ends here.';
+  let done=false;const fin=()=>{done=true};o.onclick=()=>{if(sp.textContent.length<txt.length)sp.textContent=txt;else fin()};
+  await sleep(40);o.classList.add('on');await sleep(900);
+  for(let i=1;i<=txt.length&&!done;i++){if(sp.textContent.length>=txt.length)break;sp.textContent=txt.slice(0,i);await sleep(42)}
+  sp.textContent=txt;
+  for(let k=0;k<45&&!done;k++)await sleep(100);
+  o.classList.remove('on');await sleep(800);o.remove();
+}
+async function foeTurn(f){
+  if(f.head&&B.dragon){B.dragon.atk=f.spellEl;dragSync()}
+  try{await foeTurn0(f)}finally{if(f.head&&B.dragon){B.dragon.atk=null;dragSync()}}
+  if(f.blind>0&&f.hp>0){f.blind--;refresh()}}
 async function foeTurn0(f){
   if(f.stun>0){f.stun--;logLine(`${f.name} can't act!`);float(f.el,'💫','miss');refresh();await sleep(650);return}
   let ambush=false;
@@ -1855,6 +1912,7 @@ function fitBattle(){
   const hs=clamp((avail-2*st)/150*.75,.34,1.3),fsz=clamp((ff0-6)/184,.45,1.5);
   const big=B.foes.reduce((m,x)=>Math.max(m,x.bigS||1),1);   // a towering boss: the party shrinks, the boss grows
   bt.style.setProperty('--hs',(hs*(big>=1.5?.34:big>1?.5:1)).toFixed(2));bt.style.setProperty('--fs',(fsz*big).toFixed(2));
+  if(B.foes.some(x=>x.head)){const vis=Math.min(f.clientWidth*.6,(ff+10)*2.25);bt.style.setProperty('--dw',Math.round(vis/(fsz*big))+'px')}   // the dragon fills the right side; the party is tiny beside it
 }
 addEventListener('resize',()=>{try{fitBattle()}catch(e){}});
 
@@ -1919,7 +1977,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.48';
+const VERSION='1.49';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -1933,6 +1991,7 @@ async function startBattle(boss){
   const keys=window.__keys||(boss?bossKeys(F):Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
   const fm=floorCtx(F);
   const foes=keys.map((k,i)=>mkFoe(k,i,fm));
+  if(foes[0].head)await dragPreload();
   const heroes=state.heroes;
   heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
   B={heroes,foes,round:0,pick:null,boss,cur:null,then:boss?F.then:null};
@@ -1943,16 +2002,20 @@ async function startBattle(boss){
   hc.style.paddingLeft=heroes.length===1?'20%':'0';hc.style.gap=heroes.length===2?'44px':'0';
   heroes.forEach((h,i)=>{const e=mkEl(h);e.style.setProperty('--i',i);hc.appendChild(e)});const bi=foes.findIndex(f=>f.boss),les=foes.filter((f,i)=>i!==bi);
   const SL=bi>=0?{1:[[42,-20]],2:[[14,-10],[66,-10]],3:[[0,10],[38,-24],[72,10]],4:[[0,26],[22,-24],[52,-24],[76,26]]}:{1:[[40,34]],2:[[62,54],[14,4]],3:[[66,58],[38,30],[10,0]],4:[[22,58],[52,58],[2,0],[72,0]],5:[[22,60],[54,60],[38,30],[2,0],[72,0]]};
-  foes.forEach((f,i)=>{const e=mkEl(f);e.style.setProperty('--i',i);let pos;const hx=f.head?[-6,15,36,57][i]:null;
-    if(f.head)pos=[hx,i%2?-20:20];else if(i===bi)pos=[26,40];else{const sl=(SL[les.length]||SL[4]||[]).slice().sort((a,b)=>b[1]-a[1]),ord=les.slice().sort((a,b)=>(/wisp/i.test(b.name||b.key||'')?1:0)-(/wisp/i.test(a.name||a.key||'')?1:0));pos=sl[ord.indexOf(f)]||[40,0]}   // flyers (wisps) take the rear-most slots
+  const dr=foes[0].head?buildDragon(foes):null;
+  foes.forEach((f,i)=>{const e=mkEl(f);e.style.setProperty('--i',i);let pos;
+    if(f.head){const b=DRB[i];e.classList.add(b[1]<20?'up':'dn');e.style.cssText+=`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;bottom:auto;margin:0`;dr.appendChild(e);return}
+    if(i===bi)pos=[26,40];else{const sl=(SL[les.length]||SL[4]||[]).slice().sort((a,b)=>b[1]-a[1]),ord=les.slice().sort((a,b)=>(/wisp/i.test(b.name||b.key||'')?1:0)-(/wisp/i.test(a.name||a.key||'')?1:0));pos=sl[ord.indexOf(f)]||[40,0]}   // flyers (wisps) take the rear-most slots
     e.style.setProperty('--x',pos[0]+'%');e.style.setProperty('--y',pos[1]+'px');e.style.zIndex=String(200-pos[1]);fc.appendChild(e)});
+  if(dr){dr.style.setProperty('--y','-40px');fc.appendChild(dr);dragStart(dr)}
   hc.style.setProperty('--n',heroes.length);fc.style.setProperty('--n',foes.length);fitBattle();setTimeout(fitBattle,250);setTimeout(fitBattle,900);
   refresh();
   logLine(foes[0].head?'The Four-Headed Dragon rears up: four heads, four elements!':boss?`${foes[0].name} blocks the stairs!`:'Enemies appear!');
   await sleep(700);
+  if(foes[0].head&&!window.__noIntro)await dragIntro();
   const check=()=>{if(B.foes.every(f=>f.hp<=0)){if(B.then&&!B.morphed){B.morphPending=true;return null}return 'win'}return B.heroes.every(h=>h.hp<=0)?'lose':null};
-  const doMorph=async()=>{B.morphPending=false;B.morphed=true;const old=B.foes[0];B.foes.forEach(o=>{if(o.el&&o!==old)o.el.remove()});logLine(`${old.morphName||old.name} collapses… and darkness pours from the wreckage!`);await sleep(900);
-    if(old.el)old.el.remove();const nf=mkFoe(B.then,9,floorCtx(FLOORS[state.floor],'then'));B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','26%');e.style.setProperty('--y','40px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
+  const doMorph=async()=>{B.morphPending=false;B.morphed=true;const old=B.foes[0];B.foes.forEach(o=>{if(o.el&&o!==old)o.el.remove()});logLine(`${old.morphName||old.name} collapses… and darkness pours from the wreckage!`);if(B.dragon){B.dragon.dead=true;dragSync()}await sleep(1500);
+    if(B.dragon){B.dragon.el.remove();B.dragon=null}if(old.el)old.el.remove();const nf=mkFoe(B.then,9,floorCtx(FLOORS[state.floor],'then'));B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','26%');e.style.setProperty('--y','40px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
   let result=null;
   while(!result){
     if(B.morphPending)await doMorph();
