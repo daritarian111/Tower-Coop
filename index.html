@@ -582,7 +582,7 @@ Object.assign(FOES,{
   lightninghead:{head:1,bm:2.02,name:'Lightning Head',icon:'⚡',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:9,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'lightning',castV:'spits lightning at',weak:['blade'],resist:[],immune:['lightning'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
   frosthead:{head:1,bm:2.02,name:'Frost Head',icon:'❄️',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:3,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'ice',castV:'exhales frost at',weak:['fire'],resist:[],immune:['ice'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
   toxichead:{head:1,bm:2.02,name:'Toxic Head',icon:'☠️',imgH:90,bigS:1.5,lvl:53,hp:900,min:48,max:66,def:8,spd:5,dodge:5,rp:1600,rpm:.25,magic:true,spellEl:'poison',castV:'spits venom at',poisonDot:.12,weak:['pierce'],resist:[],immune:['poison'],boss:true,noSlam:true,morphName:'The Four-Headed Dragon'},
-  darkdragon:{bm:8.36,name:'Void Dragon',icon:'🐉',img:'darkdragon',imgH:115,bigS:1.5,fr:['claw','roar'],atks:[{f:['claw'],v:'rakes'}],lvl:56,hp:4000,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,rpm:8.33,weak:['blunt','lightning'],resist:['blade','pierce'],immune:['dark','poison','fire'],boss:true}
+  darkdragon:{bm:8.36,name:'Void Dragon',icon:'🐉',img:'darkdragon',imgH:115,bigS:1.5,fr:['claw','roar'],atks:[{f:['claw'],v:'rakes'}],voidd:1,noSlam:true,lvl:56,hp:4000,min:40,max:56,def:9,spd:6,dodge:5,rp:2200,rpm:8.33,weak:['blunt','lightning'],resist:['blade','pierce'],immune:['dark','poison','fire'],boss:true}
 });
 const bossUp=(k,name,m)=>{const t=FOES[k];return{...t,name,lvl:t.lvl+2,hp:Math.round(t.hp*m),min:Math.round(t.min*(1+(m-1)*.6)),max:Math.round(t.max*(1+(m-1)*.6)),rp:Math.round(t.rp*m),boss:true}};
 FOES.drake2=bossUp('drake','Molten Drake',1.5);FOES.roc2=Object.assign(bossUp('roc','Tempest Roc',1.5),{img:'roc2',imgH:140,fr:['claw','gust'],atks:[{f:['claw'],v:'rakes'},{f:['gust'],v:'whips up a gale against'}]});FOES.wyrm2=bossUp('wyrm','Elder Wyrm',1.5);FOES.zbear2=bossUp('zbear','Ancient Bear',1.5);
@@ -1808,6 +1808,24 @@ async function slam(f){
     fx(h.el,'💢');await hurt(h,d);
   }
 }
+/* ---- Void Dragon: a claw on one target each turn; a roar + sweeping slash (80% claw, all) every 4th round; a random lightning storm (60% claw, all) between claws ---- */
+async function voidSweep(f,mult,icon,fr){
+  if(f.fr&&f.fr.includes(fr))foeFr(f,fr);
+  f.el.style.transform='translateY(40px) scale(1.25)';await sleep(450);f.el.style.transform='';await sleep(150);foeFr(f,null);
+  for(const h of B.heroes.filter(h=>h.hp>0)){
+    let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*mult)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);
+    fx(h.el,icon);await hurt(h,d);
+  }
+}
+async function voidTurn(f){
+  if(B.round%4===0){f.sinceL=(f.sinceL||0);logLine(`${f.name} roars!`);if(f.fr)foeFr(f,'roar');float(f.el,'📢','miss');await sleep(700);foeFr(f,null);logLine(`${f.name} slashes the whole party!`);await voidSweep(f,.8,'💢','claw');return}
+  f.sinceL=f.sinceL||0;
+  if(f.sinceL>=3||(f.sinceL>=2&&Math.random()<.4)){f.sinceL=0;logLine(`${f.name} calls down lightning on the party!`);await voidSweep(f,.6,'⚡','roar');return}
+  f.sinceL++;
+  const alive=B.heroes.filter(h=>h.hp>0);let t=alive[rnd(0,alive.length-1)];
+  const cov=alive.find(x=>x.covering===t&&x!==t);if(cov){logLine(`${cov.name} covers ${t.name}!`);t=cov}
+  await foeAttack(f,t,false);
+}
 /* ---- Four-Headed Dragon sprite ---- */
 // hit boxes as % of the 543x241 art frame: [left, top, width, height] in head order flame, lightning, frost, toxic (red, yellow, blue, purple)
 const DRB=[[15.1,4.1,20.8,35.7],[12.9,41.5,23,34],[42,3.3,22.8,37.3],[40.9,41.5,22.7,35.7]];
@@ -1851,6 +1869,7 @@ async function foeTurn0(f){
     else if(f.found){f.found=false}
     else if(Math.random()<.55){f.burrowed=true;logLine(`${f.name} burrows underground.`);float(f.el,'🕳️','miss');refresh();await sleep(650);return}
   }
+  if(f.voidd){await voidTurn(f);return}
   if(f.boss&&!f.noSlam&&B.round%3===0){await slam(f);return}
   if(f.head&&B.round%4===0){await breath(f);return}
   const alive=B.heroes.filter(h=>h.hp>0);
@@ -1978,7 +1997,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.50';
+const VERSION='1.51';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
@@ -2023,6 +2042,7 @@ async function startBattle(boss){
     B.round++;
     if(foes[0].head&&(B.round+1)%4===0&&foes.some(f=>f.hp>0))logLine('The heads rear back… a breath is coming!');
     if(boss&&!foes[0].noSlam&&(B.round+1)%3===0)logLine(`${foes[0].name} rumbles… a slam is coming!`);
+    if(B.foes[0]&&B.foes[0].voidd&&(B.round+1)%4===0)logLine(`${B.foes[0].name} draws a deep breath… a roar is coming!`);
     const order=[...heroes.filter(h=>h.hp>0),...foes.filter(f=>f.hp>0)]
       .map(u=>({u,k:effSpd(u)+(u.isHero?u.luck*.01:0)+Math.random()*.5})).sort((a,b)=>b.k-a.k).map(x=>x.u);
     [...heroes,...foes].forEach(x=>{if(x.fear&&x.fear.by.hp<=0)x.fear=null});
