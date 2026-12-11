@@ -391,9 +391,10 @@ const TIERCOST=[0,0,160,480,960],TIERN=['','','II','III','IV'];
 const DM=(k,t)=>['shock','icicle','firelance'].includes(k)?[1,1.5,2,2.5][t-1]:2**(t-1);   // attack spells: tiers II-IV deal x1.5 / x2 / x2.5 (base and Intelligence bonus); Drain doubles
 ['shock','icicle','firelance','drain','mend','shield','fear'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
   SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),dm:DM(k,t),base:s.base?[Math.round(s.base[0]*DM(k,t)),Math.round(s.base[1]*DM(k,t))]:undefined,d:s.type==='shield'?`🔰 Ally takes ${2*t} less magic damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
+SPELLS.mend.mp=7;SPELLS.mend2.mp=15;SPELLS.mend3.mp=30;SPELLS.mend4.mp=45;   // Heal I-IV
 delete SPELLS.fear3;delete SPELLS.fear4;delete SPELLS.drain4;   // Drain runs I-III at 720 / 1440 / 2880 (Training ladder steps 3-5)
 Object.assign(SPELLS.fear2,{cost:450,d:'😱 One foe: 50% + 5% per Intelligence or Brawn (higher). Dodge −25 and +25% damage taken for 2 rounds'});
-const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+(wpn(h).magic||0):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heal ~'+(h?healAmt(h,s):'?'):s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.type?s.d:ICON[s.el]+' '+r};
+const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+(wpn(h).magic||0):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heals '+Math.round(HEAL_PCT[(s.tier||1)-1]*100)+'% max HP':s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.type?s.d:ICON[s.el]+' '+r};
 const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
   cover:{n:'Cover',sta:2,cost:45,req:{str:3,wis:2},d:'Take hits aimed at an ally until your next turn'},
@@ -624,9 +625,9 @@ const spMul=sp=>sp.dm||(sp.tier?2**(sp.tier-1):spTier(sp));
 const cantripInt=L=>1+(L>=40?2:L>=30?1.5:L>=20?1:L>=10?.5:0);   // Intelligence is the base; milestones add on top
 const cantripFlat=h=>2*Math.floor(lvlOf(h)/2);
 // Heal is a fixed amount per tier (about 150% of an average regular creature hit on the floors where that tier is used): I F1-3 (hit ~8), II F4-7 (~17), III F8-12 (~29), IV F13-18 (~44)
-const HEAL_AMT=[12,26,43,66];
+const HEAL_PCT=[.10,.20,.30,.40];   // Heal I-IV restore this share of the TARGET's max HP (at Intelligence 10)
 const healInt=h=>.5+.05*h.s.int;   // Intelligence 10 = the listed amount, Intelligence 5 = 75%
-const healAmt=(h,sp)=>Math.max(1,Math.round(HEAL_AMT[(sp.tier||1)-1]*healInt(h)));
+const healAmt=(h,sp,t)=>Math.max(1,Math.round(maxHp(t||h)*HEAL_PCT[(sp.tier||1)-1]*healInt(h)));
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
 const spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98);
 const effChance=(h,b)=>clamp(b+h.s.wis*6,10,90);
@@ -944,7 +945,7 @@ function infoHtml(h,t,k){
     if(sp.type==='heal'){
       const m=spMul(sp),b=spBonus(h,sp);
       return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
-        `<b>Healing</b> = <b>${HEAL_AMT[(sp.tier||1)-1]}</b> × (50% + 5% per Intelligence) = <b>${healAmt(h,sp)}</b> HP with Intelligence ${h.s.int} (±10%). Magic power does not add to it.`,
+        `<b>Healing</b> = <b>${Math.round(HEAL_PCT[(sp.tier||1)-1]*100)}%</b> of the target's max HP × (50% + 5% per Intelligence) = <b>${Math.round(HEAL_PCT[(sp.tier||1)-1]*healInt(h)*100)}%</b> with Intelligence ${h.s.int} (±10%). Magic power does not add to it.`,
         `Costs ${sp.mp} MP. It can't heal above max HP.`]);
     }
     if(sp.type==='identify')return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L(['Reveals one foe’s weaknesses, resistances and health bar. Once studied, that kind of creature is known to the whole party for good.',`<b>Chance</b> = 50% + Intelligence × 8 = <b>${clamp(50+h.s.int*8,20,95)}%</b>.`,`Costs ${sp.mp} MP.`]);
@@ -1485,7 +1486,7 @@ async function castSpell(h,k,t){
     else{float(t.el,'Unclear','miss');logLine(`${h.name} can’t make sense of ${t.name}.`)}
     refresh();await sleep(600);
   }else if(sp.type==='heal'){
-    const amt=Math.max(1,Math.round(healAmt(h,sp)*rnd(90,110)/100));
+    const amt=Math.max(1,Math.round(healAmt(h,sp,t)*rnd(90,110)/100));
     t.hp=Math.min(maxHp(t),t.hp+amt);fx(t.el,'💚');float(t.el,'+'+amt,'heal');refresh();await sleep(600);
   }else{
     fx(t.el,ICON[sp.el]);await sleep(320);
@@ -1585,7 +1586,7 @@ async function burstCast(h,k){
   const foes=B.foes.filter(f=>f.hp>0&&!f.burrowed),allies=B.heroes.filter(x=>x.hp>0);
   if(!['heal','shield'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
   if(sp.type==='heal'){
-    for(const x of allies){const amt=Math.max(1,Math.floor(Math.round(healAmt(h,sp)*rnd(90,110)/100)*eff));x.hp=Math.min(maxHp(x),x.hp+amt);fx(x.el,'💚');float(x.el,'+'+amt,'heal')}
+    for(const x of allies){const amt=Math.max(1,Math.floor(Math.round(healAmt(h,sp,x)*rnd(90,110)/100)*eff));x.hp=Math.min(maxHp(x),x.hp+amt);fx(x.el,'💚');float(x.el,'+'+amt,'heal')}
     refresh();await sleep(650);
   }else if(sp.type==='shield'){
     const dr=Math.max(1,Math.floor(2*(sp.tier||1)*eff));
@@ -1918,7 +1919,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.47';
+const VERSION='1.48';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
