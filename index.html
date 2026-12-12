@@ -285,6 +285,8 @@ body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:fle
 #mp .row2{display:flex;gap:6px}#mp .row2>button{flex:1}
 #mp .mpcl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 #mp .mpch{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 10px;min-width:150px}#mp .mpch.sel{outline:2px solid #c9a14a}
+#mp .mpchat{display:flex;gap:6px;align-items:stretch}#mp .mplog{flex:1;min-width:0;background:#16121f;border:1px solid #3a3050;border-radius:10px;padding:4px 8px;font-size:12px;line-height:1.3;max-height:62px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+#mp .mpq{display:flex;flex-wrap:wrap;gap:5px}#mp .mpq button{padding:6px 9px;font-size:12px}
 @media (max-width:640px){#mp .mpw{flex-direction:column}#mp .mpr{width:auto}}
 </style>
 </head>
@@ -861,7 +863,8 @@ function openStart(){
 }
 let LOADED=false,_hintT=0,_hi=0;
 const HINTS=['You can try to Flee if the fight seems unwinnable, but not from a boss fight.','Each Archetype has its strengths and weaknesses. Try them all.','Each level and stage is replayable. Just not completed boss fights.','Upgrading weapons and gear can increase damage reduction and increase damage output.','Most creatures have a weakness. Use the Identify spell to learn them!','Any character can learn any Skill, Spell, or Special Ability if they meet the prerequisites. Plan your advancement accordingly.','Defend halves the damage you take until your next turn. Use it when a hero is hurt.','Resting at the Inn fully restores the whole party. Defeat costs gold, so spend it while you have it.','Fast heroes act first. Heavy armor slows you down, so weigh protection against speed.','Keep a few healing items in the party bag for the tough fights.','A defeated hero earns only half XP, so keep your party standing.'];
-function startHints(){const h=$('#hint');if(!h)return;clearInterval(_hintT);const show=()=>{h.style.opacity=0;setTimeout(()=>{h.textContent='💡 '+HINTS[_hi++%HINTS.length];h.style.opacity=1},300)};h.textContent='💡 '+HINTS[_hi++%HINTS.length];let tk=0;_hintT=setInterval(()=>{if(document.getElementById('boot')){tk=0;return}if(++tk>=9){tk=0;show()}},1000)}
+let _hd=[];const nextHint=()=>{if(!_hd.length){_hd=HINTS.map((t,i)=>i).sort(()=>Math.random()-.5);if(_hd[_hd.length-1]===_hl&&_hd.length>1)_hd.unshift(_hd.pop())}_hl=_hd.pop();return HINTS[_hl]};let _hl=-1;
+function startHints(){const h=$('#hint');if(!h)return;clearInterval(_hintT);const show=()=>{h.style.opacity=0;setTimeout(()=>{h.textContent='💡 '+nextHint();h.style.opacity=1},300)};h.textContent='💡 '+nextHint();let tk=0;_hintT=setInterval(()=>{if(document.getElementById('boot')){tk=0;return}if(++tk>=9){tk=0;show()}},1000)}
 const slSt=sl=>sl.st||CLASSES[sl.cls].st;
 const startSpells=(cls,st)=>{const c=CLASSES[cls],a=(st||c.st).int+(st||c.st).wis;return Object.keys(SPELLS).filter(k=>{const p=SPELLS[k];return !p.cantrip&&!p.prev&&(p.tier||1)===1&&p.minApt<=a&&!c.spells.includes(k)&&p.cost<=100})};   // a starting spell has to be a cheap one
 function openSetup(){SU={slots:[{cls:null,name:'',toon:null,weapon:null}]};show('setup');renderSetup()}
@@ -1253,7 +1256,7 @@ const mpBumpAll=()=>MP.players.forEach(p=>{if(!p.host)mpGuest(p.name).rev++});
 const mpHero=p=>p.host?state.heroes[p.ci]:p.ci==null?null:(mpGuest(p.name).chars[p.ci]||null);
 function mpSnap(){
   const F=FLOORS[state.floor],down=!!state.bossDown[state.floor],rd=!down&&state.fights>=F.fights;
-  return{t:'lobby',code:MP.code,mode:MP.mode,floor:state.floor,maxFloor:state.maxFloor,fname:F.name,stage:down?'Cleared ✔':rd?'Boss':`Stage ${state.fights+1}/${F.fights}`,
+  return{t:'lobby',chat:(MP.chat||[]).slice(-4),code:MP.code,mode:MP.mode,floor:state.floor,maxFloor:state.maxFloor,fname:F.name,stage:down?'Cleared ✔':rd?'Boss':`Stage ${state.fights+1}/${F.fights}`,
     players:MP.players.map(p=>({id:p.id,name:p.name,host:!!p.host,ready:!!p.ready,rest:!!p.rest,h:heroSum(mpHero(p))}))};
 }
 function mpBcast(){if(MP.role!=='host')return;const s=mpSnap();MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,s)});mpRender()}
@@ -1276,6 +1279,7 @@ function mpHostMsg(pid,m){
   else if(m.t==='ready'){if(p.ci!=null){p.ready=!!m.v;mpBcast()}}
   else if(m.t==='rest'){p.rest=!!m.v;mpBcast()}
   else if(m.t==='ans')mpAns(pid,m);
+  else if(m.t==='chat')mpChatAdd(p.name,m.i,m.to);
   else if(m.t==='bye')mpDrop(pid);
 }
 function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findIndex(x=>x.id===pid);if(i<1)return;MP.players.splice(i,1);if(MP.inB){state.heroes.forEach(h=>{if(h.remote===pid)h.auto=true});if(MP.pend&&MP.pend.pid===pid)mpAutoResolve()}try{MP.net.drop(pid)}catch(e){}mpBcast()}
@@ -1317,6 +1321,19 @@ function mpCard(p,me){
   return `<div class="mpc${me?' me':''}"><div class="mpp">${mpPortrait(h,62)}</div><div class="mpt"><b>${esc(p.name)}</b>${p.host?' 👑':''}<span class="mps">${p.host?'Leader':p.ready?'✅ Ready':p.h?'⏳ Not ready':'…'}${p.rest?' · 🛏 wants rest':''}</span>
    ${h?`<div class="sm">${esc(h.cn)} · <b>${esc(h.name)}</b> Lv ${h.lvl}</div>${mpBar(h.hp,h.mhp,'')}${h.hm?mpBar(h.mp,h.mmp,'m')+'':''}${h.hs?mpBar(h.sta,h.msta,'s'):''}<div class="sm mut">${STATS.map(([k,n])=>n.slice(0,3).toUpperCase()+' '+(h.s[k]!=null?h.s[k]:'-')).join(' · ')}</div>`:`<div class="sm mut">Choosing a hero…</div>`}</div></div>`;
 }
+
+const MPCHAT=['That was awesome.','Great job, {name}!','That was tough.','We need a healer.','We need a caster.','We need a heavy hitter.','I need to rest.','Should we grind on a lower floor?'];
+function mpChatAdd(from,i,to){if(!MP||MP.role!=='host'||!Number.isInteger(i)||!MPCHAT[i])return;const now=Date.now();MP._cl=MP._cl||{};if(now-(MP._cl[from]||0)<400)return;MP._cl[from]=now;
+  let x=MPCHAT[i];if(x.includes('{name}')){const t=MP.players.find(q=>q.name===to);if(!t)return;x=x.replace('{name}',t.name)}
+  MP.chat=(MP.chat||[]).concat({f:from,x}).slice(-30);mpBcast()}
+function mpChatHtml(S){
+  const log=(S.chat||[]).map(c=>`<div><b>${esc(c.f)}</b>: ${esc(c.x)}</div>`).join('')||'<div class="mut sm">Tap Chat to say something.</div>';
+  let panel='';
+  if(MP.chatOpen){
+    if(MP.chatPick!=null){const me=MP.role==='host'?'p0':MP.myId;panel=`<div class="mpq">${S.players.filter(p=>p.id!==me).map(p=>`<button data-a="mpSayTo" data-n="${esc(p.name)}">${esc(p.name)}</button>`).join('')||'<span class="mut sm">Nobody else is here yet.</span>'}<button class="ghost" data-a="mpChat">Cancel</button></div>`}
+    else panel=`<div class="mpq">${MPCHAT.map((t,i)=>`<button data-a="mpSay" data-i="${i}">${esc(t.replace('{name}','…'))}</button>`).join('')}</div>`}
+  return `<div class="mpchat"><div class="mplog">${log}</div><button data-a="mpChat">${MP.chatOpen?'✖ Close':'💬 Chat'}</button></div>${panel}`}
+const mpSend=(i,to)=>{if(MP.role==='host')mpChatAdd(MP.players[0].name,i,to);else MP.net.send({t:'chat',i,to});MP.chatOpen=false;MP.chatPick=null;mpRender()};
 function mpLobbyHtml(){
   const host=MP.role==='host',S=host?mpSnap():MP.lobby;
   if(!S)return `<div class="mpw"><div class="mpm"><div class="pix big">Joining…</div></div></div>`;
@@ -1329,13 +1346,14 @@ function mpLobbyHtml(){
     ${MP.stageOpen?`<div class="mpsel"><button data-a="mpFloor" data-d="-1" ${S.floor<=0?'disabled':''}>▼</button><span><b>Floor ${S.floor+1}</b><br><span class="sm">${esc(S.fname.replace(/^Floor \d+ — /,''))}</span></span><button data-a="mpFloor" data-d="1" ${S.floor>=S.maxFloor?'disabled':''}>▲</button></div>`:''}
     <button data-a="mpRest">🛏️ Rest</button>
     <button class="ghost" data-a="mpChange">🔄 Change hero</button>
-    <div class="row2"><button class="ghost" data-a="mpBack">Back</button><button class="ghost" data-a="mpEndAsk">End co-op</button></div>`:`
+    <button data-a="mpBack">🏪 Town &amp; Shops</button>
+    <button class="ghost" data-a="mpEndAsk">End co-op</button>`:`
     <button class="primary${me&&me.ready?' on':''}" data-a="mpReady" ${me&&me.h?'':'disabled'}>${me&&me.ready?'✔ Ready':'Ready!'}</button>
     <button class="${me&&me.rest?'on':''}" data-a="mpRestReq">${me&&me.rest?'🛏 Resting requested':"Let's Rest"}</button>
-    <button class="ghost" data-a="mpBack">Back</button>
+    <button data-a="mpBack">🏪 Town &amp; Shops</button>
     <button class="ghost" data-a="mpLeave">Leave Party</button>`;
   return `<div class="mpw"><div class="mpl"><div class="mph"><img src="img/party_icon.webp" style="height:30px;width:30px" alt=""><b class="pix">Party Lobby</b><span>Code <b class="mpcode">${esc(S.code)}</b></span><span class="mut sm">${MPMODES[S.mode]||''}</span></div>
-   <div class="mpg">${slots}</div></div>
+   <div class="mpg">${slots}</div>${mpChatHtml(S)}</div>
    <div class="mpr"><div class="mpfl"><b>Floor ${S.floor+1}</b> · ${S.stage}<div class="sm mut">${esc(S.fname.replace(/^Floor \d+ — /,''))}</div></div>${right}</div></div>`;
 }
 function mpPickHtml(){
@@ -1473,6 +1491,7 @@ Object.assign(A,{
   mpMenu:()=>{MP.ui='menu';mpRender()},mpClose:()=>mpEnd(true),
   mpHostForm:async()=>{if(MP.fromTitle){await modal('To host, first tap <b>Continue Adventure</b> and open your saved game, then tap <b>Co-op</b> at the top of the hub. Your host game is the one friends play in.');return}MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
   mpMode:d=>{MP.mode=d.v;mpRender()},mpHostGo:()=>mpStartHost(),mpJoinGo:()=>mpStartJoin(),
+  mpChat:()=>{MP.chatOpen=!MP.chatOpen;MP.chatPick=null;mpRender()},mpSay:d=>{const i=+d.i;if(MPCHAT[i].includes('{name}')){MP.chatPick=i;mpRender()}else mpSend(i)},mpSayTo:d=>mpSend(MP.chatPick,d.n),
   mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui=MP.role==='guest'&&MP.sel==null?(MP.roster&&MP.roster.length?'pick':'create'):'lobby';mpRender()},mpLeave:()=>{mpCommitNow();MP.net.send({t:'leave'});MP.sel=null;MP.ui='pick';mpRender()},mpQuit:()=>mpEnd(true),
   mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
   mpNew:()=>{MP.form={cls:'brute',toon:1,name:''};MP.ui='create';mpRender()},
@@ -2351,7 +2370,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.68';
+const VERSION='1.69';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
