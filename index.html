@@ -500,9 +500,9 @@ const TIERS=[['lo','Lo-',1,1],['mid','Mid-',2,3],['hi','Hi-',3,5]]; // key, pref
 const FAMS={
   potion:{n:'Potion',kind:'heal',base:15,price:5,tiers:[['lo','Lo-',1,1,20,8],['mid','Mid-',2,3,70,35],['hi','Hi-',3,5,150,75]],d:v=>`Restore ${v} HP`},
   ether:{n:'Ether',kind:'mp',base:5,price:6,tiers:[['lo','Lo-',1,1,10,12],['mid','Mid-',2,3,45,45],['hi','Hi-',3,5,100,90]],d:v=>`Restore ${v} MP`},
-  bomb:{n:'Bomb',kind:'bomb',el:'fire',base:8,price:8,d:v=>`🔥 ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
-  chillbomb:{n:'Chillbomb',kind:'bomb',el:'ice',base:8,price:9,d:v=>`❄️ ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
-  shockvile:{n:'Shockvile',kind:'bomb',el:'lightning',base:8,price:9,d:v=>`⚡ ${v} to one foe, or ${Math.max(1,Math.round(v/4))} to all`},
+  bomb:{n:'Bomb',kind:'bomb',el:'fire',base:8,price:8,d:v=>`🔥 ${v} to one foe, or ${Math.max(1,Math.round(v*.45))} to all`},
+  chillbomb:{n:'Chillbomb',kind:'bomb',el:'ice',base:8,price:9,d:v=>`❄️ ${v} to one foe, or ${Math.max(1,Math.round(v*.45))} to all`},
+  shockvile:{n:'Shockvile',kind:'bomb',el:'lightning',base:8,price:9,d:v=>`⚡ ${v} to one foe, or ${Math.max(1,Math.round(v*.45))} to all`},
   javelin:{n:'Javelin',kind:'javelin',base:0,price:15,single:1,uses:3,d:()=>'🏹 Throw for ½ Brawn pierce damage · can hit flyers (+50%) · 3 throws per purchase'},
   antidote:{n:'Antidote',kind:'cure',base:1,price:6,single:1,d:()=>'🧪 Cures one hero of poison'},
   poison:{n:'Poison Pouch',kind:'poison',base:2,price:10,d:(v,m)=>`☠️ ${v}/round for ${POISON_TURNS} rounds; others ${30+10*m}% to catch it`}
@@ -704,7 +704,7 @@ function applyFear(t,by,sp){const T=(sp.tier||1)>=2;t.fear={by,left:T?2:1,dod:T?
 const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0))*(u.hasteOn?2:1);
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
 const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // (old gold price, no longer used)
-const STAT_MAX=10,STAT_START=3,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>ptsEarned(lvlOf(h))-(h.spent||0);   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
+const STAT_MAX=10,STAT_CAP1=5,statCap=h=>lvlOf(h)<2?STAT_CAP1:STAT_MAX,STAT_START=3,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>ptsEarned(lvlOf(h))-(h.spent||0);   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
 const critOf=(h,type)=>h.luck*2+(type==='blade'?techSum(h,'sword','crit'):0);
 const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+h.luck*3,0,90);
 const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.crit}% crit`,t.splash&&`+${t.splash}% splash`,t.dr&&`+${t.dr} damage reduction`,t.dodge&&`+${t.dodge}% dodge`].filter(Boolean).join(' · ');
@@ -888,9 +888,9 @@ function renderSetup(){
         return `<button class="cpick" data-a="suPick" data-i="${i}" data-k="${k}"><b>${c.icon} ${c.n}</b><div class="mut sm">${CLASS_DESC[k]}</div><div class="sm" style="margin-top:3px">${STATS.map(([a])=>a.toUpperCase()+' '+c.st[a]).join(' · ')}</div></button>`}).join('')}</div>`;
     }else if(sl.custom){   // step 2b: spend 18 points on your own stats
       const st=sl.st,used=STATS.reduce((a,[k])=>a+st[k],0),left=18-used;
-      right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Custom stats · each stat 2–10 · 18 points in total</div>
+      right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Custom stats · each stat 2–5 · 18 points in total</div>
         <div class="sm" style="margin-bottom:6px"><b style="color:${left?'var(--gold)':'#7fd68a'}">Points left: ${left}</b></div>
-        ${STATS.map(([k,n,d])=>`<div class="ri" style="padding:4px 0"><div><b>${n}</b><div class="mut sm">${d}</div></div><span style="display:flex;gap:8px;align-items:center">${btn('−','suInc',{i,k,d:-1},st[k]<=2)}<b style="min-width:20px;text-align:center">${st[k]}</b>${btn('+','suInc',{i,k,d:1},st[k]>=10||left<=0)}</span></div>`).join('')}
+        ${STATS.map(([k,n,d])=>`<div class="ri" style="padding:4px 0"><div><b>${n}</b><div class="mut sm">${d}</div></div><span style="display:flex;gap:8px;align-items:center">${btn('−','suInc',{i,k,d:-1},st[k]<=2)}<b style="min-width:20px;text-align:center">${st[k]}</b>${btn('+','suInc',{i,k,d:1},st[k]>=STAT_CAP1||left<=0)}</span></div>`).join('')}
         <div class="row" style="margin-top:8px">${btn('Use class stats','suCustReset',{i},false,'ghost')}${btn('Done','suDone',{i},left!==0,'primary')}</div></div>`;
     }else{         // step 3: weapons + name
       right=`<div class="r"><div class="mut sm" style="margin-bottom:6px">Starting weapon</div>${STARTW.map(k=>{const w=WEAPONS[k];
@@ -919,7 +919,7 @@ function renderShop(){
     .filter(([k])=>!SM||SM.t.includes(k)).map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
   let body='';
   if(tab==='stats'){
-    body=`<div class="mut sm" style="margin-bottom:6px">A hero starts with <b>${STAT_START} stat points</b>, earns 1 at every even level, and 1 extra at every 5th level (5, 10, 15…). Spend them on any stat except Luck (max ${STAT_MAX}). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${h.s[k]}`,d,h.s[k]>=STAT_MAX?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('')
+    body=`<div class="mut sm" style="margin-bottom:6px">A hero starts with <b>${STAT_START} stat points</b>, earns 1 at every even level, and 1 extra at every 5th level (5, 10, 15…). Spend them on any stat except Luck (max ${statCap(h)} at your level${lvlOf(h)<2?'; higher levels will unlock more':''}). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${h.s[k]}`,d,h.s[k]>=statCap(h)?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('')
       +rowI(`Luck ${h.luck}`,'Random at start. Crits, loot & gold, skill success, and a better shot at the top of a weapon’s damage range.','');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
@@ -1125,7 +1125,7 @@ const A={
   suLook:d=>{SU.slots[+d.i].toon=+d.t;renderSetup()},
   suAvatar:d=>{SU.slots[+d.i].toon=null;renderSetup()},
   suCust:d=>{const sl=SU.slots[+d.i];if(!sl.st)sl.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};sl.custom=true;renderSetup()},
-  suInc:d=>{const sl=SU.slots[+d.i],v=sl.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+sl.st[k],0);if(v<2||v>10||(+d.d>0&&used>=18))return;sl.st[d.k]=v;renderSetup()},
+  suInc:d=>{const sl=SU.slots[+d.i],v=sl.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+sl.st[k],0);if(v<2||v>STAT_CAP1||(+d.d>0&&used>=18))return;sl.st[d.k]=v;renderSetup()},
   suCustReset:d=>{const sl=SU.slots[+d.i];sl.st=null;sl.custom=false;renderSetup()},
   suDone:d=>{const sl=SU.slots[+d.i];if(STATS.reduce((a,[k])=>a+sl.st[k],0)!==18)return;sl.custom=false;
     const w=WEAPONS[sl.weapon];if(!w||sl.st.str<(w.str||0)){sl.weapon=STARTW.find(k=>sl.st.str>=(WEAPONS[k].str||0))||CLASSES[sl.cls].weapon}
@@ -1177,7 +1177,7 @@ const A={
   buy:d=>{
     const h=state.heroes[state.shopHero],t=d.t,k=d.k;
     const pay=(c,perm=true)=>{if(h.gold<c)return false;if(!state.dev)h.gold-=c;return true};
-    if(t==='stat'){if(statPts(h)<=0||h.s[k]>=STAT_MAX)return;h.spent=(h.spent||0)+1;const a=maxHp(h),b=maxMp(h),c=maxSta(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b;h.sta=(h.sta||0)+maxSta(h)-c}
+    if(t==='stat'){if(statPts(h)<=0||h.s[k]>=statCap(h))return;h.spent=(h.spent||0)+1;const a=maxHp(h),b=maxMp(h),c=maxSta(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b;h.sta=(h.sta||0)+maxSta(h)-c}
     else if(t==='weapon'){if(h.s.str<(WEAPONS[k].str||0))return;if(!h.ownW.includes(k)){if(!pay(WEAPONS[k].cost))return;h.ownW.push(k)}h.weapon=k}
     else if(t==='armor'){const a=ARMORS[k];if(h.s.str<a.str)return;if(!h.ownA.includes(k)){if(!pay(a.cost))return;h.ownA.push(k)}h.armor=k}
     else if(t==='charm'){h.ownC=h.ownC||[];if(!h.ownC.includes(k)){if(!pay(CHARMS[k].cost))return;h.ownC.push(k)}h.charm=k}
@@ -1283,6 +1283,7 @@ function mpHostMsg(pid,m){
   if(m.t==='pick'){const g=mpGuest(p.name);if(Number.isInteger(m.idx)&&g.chars[m.idx]){p.ci=m.idx;g.last=m.idx;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}}
   else if(m.t==='create'){const g=mpGuest(p.name);if(g.chars.length>=3||!CLASSES[m.cls]||![1,2,3,4].includes(m.toon))return;
     g.chars.push(mpMakeChar(m.cls,m.toon,cleanName(m.name)||p.name));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}
+  else if(m.t==='del'){const g=mpGuest(p.name),i=m.idx;if(!MP.inB&&Number.isInteger(i)&&g.chars[i]){g.chars.splice(i,1);if(p.ci===i){p.ci=null;p.ready=false}else if(p.ci!=null&&p.ci>i)p.ci--;g.last=Math.min(g.last||0,Math.max(0,g.chars.length-1));save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}}
   else if(m.t==='leave'){p.ci=null;p.ready=false;p.rest=false;MP.net.send(pid,mpRoster(p));mpBcast()}
   else if(m.t==='commit'){const g=mpGuest(p.name),c=g.chars[p.ci];if(!MP.inB&&c&&m.c&&m.c.id===c.id&&m.rev===g.rev&&m.items){g.chars[p.ci]=m.c;Object.keys(g.items).forEach(k=>{if(m.items[k]!=null)g.items[k]=m.items[k]});save();mpBcast()}}
   else if(m.t==='ready'){if(p.ci!=null){p.ready=!!m.v;mpBcast()}}
@@ -1302,7 +1303,7 @@ function mpRejoinSend(pid){if(!mpLive())return;mpField(pid);mpSnapSend(pid);cons
 function mpGuestMsg(m){
   if(!MP||MP.role!=='guest'||!m)return;
   if(m.t==='hello'){MP.myId=m.id;MP.roster=m.roster;MP.sel=m.sel;MP.code=m.code;MP.ui=m.roster.length?(m.sel!=null?'lobby':'pick'):'create';MP.form={cls:'brute',toon:1,name:''};mpRender()}
-  else if(m.t==='roster'){MP.roster=m.chars;MP.sel=m.sel;if(m.sel!=null&&(MP.ui==='pick'||MP.ui==='create'))MP.ui='lobby';mpRender()}
+  else if(m.t==='roster'){MP.roster=m.chars;MP.sel=m.sel;if(m.sel!=null&&(MP.ui==='pick'||MP.ui==='create'))MP.ui='lobby';if(!m.chars.length){MP.ui='create';MP.form={cls:'brute',toon:1,name:''}}mpRender()}
   else if(m.t==='sess')mpGSess(m)
   else if(m.t==='lobby'){MP.lobby=m;MP.mode=m.mode;mpRender()}
   else if(m.t==='go'){MP.loading=true;MP.hidden=false;MP.ui='lobby';mpRender();try{preloadAll(false,true)}catch(e){}}
@@ -1313,11 +1314,12 @@ function mpGuestMsg(m){
   else if(m.t==='back')mpGBack();
   else if(m.t==='reject'){const w=m.why;mpEnd(true);modal(esc(w),['OK'])}
 }
+function mpHostCode(fresh){let c=null;try{c=fresh?null:localStorage.getItem('toc_hostcode')}catch(e){}if(!c||!/^[A-Z0-9]{5}$/.test(c)){c=mpCode();try{localStorage.setItem('toc_hostcode',c)}catch(e){}}return c}
 async function mpStartHost(){
   const nm=cleanName(document.getElementById('mp_name').value)||'Host';try{localStorage.setItem('toc_mpname',nm)}catch(e){}
-  let code,net=null,err=null;
-  for(let i=0;i<4&&!net;i++){code=mpCode();try{net=await NET.host(code,MP.mode,{open:()=>{},msg:mpHostMsg,close:pid=>mpDrop(pid),err:e=>{}})}catch(e){err=e;if(!(e&&e.type==='unavailable-id'))break}}
-  if(!net){modal(esc(NETERR(err)),['OK']);return}
+  const code=mpHostCode();let net=null,err=null;
+  for(let i=0;i<5&&!net;i++){try{net=await NET.host(code,MP.mode,{open:()=>{},msg:mpHostMsg,close:pid=>mpDrop(pid),err:e=>{}})}catch(e){err=e;if(!(e&&e.type==='unavailable-id'))break;await sleep(1500)}}
+  if(!net){modal(err&&err.type==='unavailable-id'?'Your code is still held by your previous session. Wait a few seconds and try again, or tap <b>New code</b>.':esc(NETERR(err)),['OK']);return}
   MP.role='host';MP.code=code;MP.net=net;MP.name=nm;MP.ui='lobby';MP.players=[{id:'p0',name:nm,host:true,ci:Math.min(MP.hostHero||0,state.heroes.length-1),ready:true,rest:false}];
   renderHub();mpRender();
 }
@@ -1396,7 +1398,7 @@ function mpLobbyHtml(){
 function mpPickHtml(){
   const host=MP.role==='host',list=host?state.heroes.map(heroSum):MP.roster,sel=host?MP.players[0].ci:MP.sel;
   return `<div class="mpw"><div class="mpm"><div class="pix big">Choose your hero</div>${host?'':'<div class="mut sm">Your heroes are saved on the host\'s game, under your name.</div>'}
-   <div class="mpcl">${list.map((h,i)=>`<button class="mpch${i===sel?' sel':''}" data-a="mpPick" data-i="${i}">${mpPortrait(h,54)}<div><b>${esc(h.name)}</b><div class="sm">${esc(h.cn)} · Lv ${h.lvl}</div></div></button>`).join('')}
+   <div class="mpcl">${list.map((h,i)=>`<div style="display:flex;gap:3px;align-items:stretch"><button class="mpch${i===sel?' sel':''}" data-a="mpPick" data-i="${i}">${mpPortrait(h,54)}<div><b>${esc(h.name)}</b><div class="sm">${esc(h.cn)} · Lv ${h.lvl}</div></div></button>${host?'':`<button class="ghost" data-a="mpDel" data-i="${i}" title="Delete this hero" style="padding:0 8px">🗑</button>`}</div>`).join('')}
    ${!host&&list.length<3?`<button class="mpch" data-a="mpNew"><span style="font-size:34px">＋</span><div><b>New hero</b><div class="sm">Starts at level 1</div></div></button>`:''}</div>
    <div class="row2">${host||MP.sel!=null?'<button class="ghost" data-a="mpToLobby">Back</button>':''}${host?'':'<button class="ghost" data-a="mpQuit">Quit multiplayer</button>'}</div></div></div>`;
 }
@@ -1414,7 +1416,7 @@ function mpMenuHtml(){
   if(MP.ui==='menu')return `<div class="mpw"><div class="mpm"><img src="img/party_emblem.webp" style="height:96px;width:96px;margin:0 auto" alt=""><div class="pix big">Co-op</div><div class="mut sm">Up to 4 players. The host is the party leader and keeps everyone's heroes.</div>
     <div class="row2"><button class="primary" data-a="mpHostForm">Host a game</button><button class="primary" data-a="mpJoinForm">Join a game</button></div><div class="row2"><button class="ghost" data-a="mpClose">Close</button></div></div></div>`;
   if(MP.ui==='host')return `<div class="mpw"><div class="mpm"><div class="pix big">Host a game</div>${mode}<input id="mp_name" class="nameinp" maxlength="14" placeholder="Your name" value="${esc(nm)}">
-    <div class="mut sm">You'll bring one of your heroes. Friends bring heroes saved under their name on your game.</div><div class="row2"><button class="ghost" data-a="mpMenu">Back</button><button class="primary" data-a="mpHostGo">Create lobby</button></div></div></div>`;
+    <div class="sm">Your join code: <b class="mpcode">${mpHostCode()}</b> <button class="ghost" data-a="mpNewCode" style="padding:2px 10px;min-height:0">New code</button><div class="mut sm">The code stays the same until you tap New code.</div></div><div class="mut sm">You'll bring one of your heroes. Friends bring heroes saved under their name on your game.</div><div class="row2"><button class="ghost" data-a="mpMenu">Back</button><button class="primary" data-a="mpHostGo">Create lobby</button></div></div></div>`;
   if(MP.ui==='join')return `<div class="mpw"><div class="mpm"><div class="pix big">Join a game</div>${mode}<input id="mp_name" class="nameinp" maxlength="14" placeholder="Your name" value="${esc(nm)}"><input id="mp_code" class="nameinp" maxlength="8" placeholder="Join code" value="${esc((()=>{try{return localStorage.getItem('toc_mpcode')||''}catch(e){return ''}})())}" style="text-transform:uppercase;letter-spacing:4px;text-align:center">
     <div class="row2"><button class="ghost" data-a="mpMenu">Back</button><button class="primary" data-a="mpJoinGo">Join</button></div></div></div>`;
   return `<div class="mpw"><div class="mpm"><div class="pix big">Connecting…</div><div class="mut sm">Looking for the host</div></div></div>`;
@@ -1463,25 +1465,25 @@ async function mpModal(html,btns){if(mpLive())mpEv({k:'md',h:html});return modal
 function mpAfterBattle(result){if(!(MP&&MP.role==='host'&&MP.inB))return;MP.lastEv=null;MP.lastLog=null;MP.players=MP.players.filter(p=>{if(p.gone){clearTimeout(p.gt);return false}return true});if(MP.hostItems){state.items=MP.hostItems;MP.hostItems=null}
   clearTimeout(MP._sn);MP._sn=0;MP.pend=null;
   state.heroes.forEach(h=>{delete h.remote;delete h.auto});state.heroes=MP.real;MP.real=null;MP.inB=false;MP.hidden=false;
-  MP.players.forEach(p=>{if(!p.host)p.ready=false});mpAll({t:'back'});mpBumpAll();mpSessAll();const win=result==='win';setTimeout(()=>{if(!(MP&&MP.role==='host'))return;if(win)mpPostChoice();else{mpBcast();mpRender()}},60)}
+  MP.players.forEach(p=>{if(!p.host)p.ready=false});if(result==='win')mpAll({t:'ev',k:'lg',x:'Waiting for the host to choose what happens next…'});else mpAll({t:'back'});mpBumpAll();mpSessAll();const win=result==='win';setTimeout(()=>{if(!(MP&&MP.role==='host'))return;if(win)mpPostChoice();else{mpBcast();mpRender()}},60)}
 async function mpPostChoice(){
   MP.hidden=true;mpRender();mpBcast();
   const i=await modal('<h3 class="pix" style="margin:0 0 6px">Victory!</h3><p>Keep climbing with the party, or head back to town to shop and heal?</p>',['Continue','Return to Town']);
   if(!MP||MP.role!=='host'||MP.inB)return;
-  if(i===0){MP.players.forEach(p=>{if(!p.host&&mpHero(p))p.ready=true});await mpEnterGo(true)}
-  else{mpBcast()}
+  if(i===0){MP.players.forEach(p=>{if(!p.host&&mpHero(p))p.ready=true});const started=await mpEnterGo(true);if(!started&&MP&&!MP.inB){mpAll({t:'back'});mpBcast()}}
+  else{mpAll({t:'back'});mpBcast()}
 }
 async function mpEnterGo(skipReady){
-  if(!MP||MP.inB||MP.role!=='host')return;
-  const others=MP.players.filter(p=>!p.host);if(!skipReady&&!others.every(p=>p.ready&&mpHero(p)))return;
+  if(!MP||MP.inB||MP.role!=='host')return false;
+  const others=MP.players.filter(p=>!p.host);if(!skipReady&&!others.every(p=>p.ready&&mpHero(p)))return false;
   const party=MP.players.map(p=>mpHero(p)).filter(Boolean),ko=party.filter(h=>h.hp<=0);
-  const hh=state.heroes[MP.players[0].ci];if(!skipReady&&hh&&statPts(hh)>0){const i=await modal(`<p>⭐ <b>${esc(hh.name)}</b> has <b>${statPts(hh)}</b> unspent stat points. Spend them in the Training Center (Stat Points tab) first?</p>`,['Enter anyway','Go spend them']);if(i===1){A.mpBack();setTimeout(()=>A.spendPts({i:MP.players[0].ci}),50);return}}
-  if(party.length>1&&ko.length){await modal(`<p><b>${ko.map(h=>esc(h.name)).join(' and ')}</b> ${ko.length>1?'are':'is'} unconscious. The party can't climb until everyone is on their feet. Use Rest.</p>`);return}
+  const hh=state.heroes[MP.players[0].ci];if(!skipReady&&hh&&statPts(hh)>0){const i=await modal(`<p>⭐ <b>${esc(hh.name)}</b> has <b>${statPts(hh)}</b> unspent stat points. Spend them in the Training Center (Stat Points tab) first?</p>`,['Enter anyway','Go spend them']);if(i===1){A.mpBack();setTimeout(()=>A.spendPts({i:MP.players[0].ci}),50);return false}}
+  if(party.length>1&&ko.length){await modal(`<p><b>${ko.map(h=>esc(h.name)).join(' and ')}</b> ${ko.length>1?'are':'is'} unconscious. The party can't climb until everyone is on their feet. Use Rest.</p>`);return false}
   MP.real=state.heroes;MP.players.forEach(p=>{const h=mpHero(p);if(h&&!p.host)h.remote=p.id});
   state.heroes=party;MP.inB=true;MP.hidden=true;MP.n=0;MP.pend=null;MP.lastEv=null;MP.lastLog=null;mpRender();mpAll({t:'go'});
   const boss=!state.bossDown[state.floor]&&state.fights>=FLOORS[state.floor].fights;
   try{await startBattle(boss)}catch(e){console.error(e);MP&&MP.inB&&(B=null,mpAfterBattle(),show('hub'),renderHub())}
-}
+  return true}
 /* guest side */
 async function mpGField(m){
   if(!MP||MP.role!=='guest')return;if(!MP.gb)MP.gb={floor:state.floor};state.floor=m.floor;MP.loading=false;MP.hidden=true;mpRender();
@@ -1537,10 +1539,11 @@ Object.assign(A,{
   lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
   mpMenu:()=>{MP.ui='menu';mpRender()},mpClose:()=>mpEnd(true),
   mpHostForm:async()=>{if(MP.fromTitle){await modal('To host, first tap <b>Continue Adventure</b> and open your saved game, then tap <b>Co-op</b> at the top of the hub. Your host game is the one friends play in.');return}MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
-  mpMode:d=>{MP.mode=d.v;mpRender()},mpHostGo:()=>mpStartHost(),mpJoinGo:()=>mpStartJoin(),
+  mpMode:d=>{MP.mode=d.v;mpRender()},mpHostGo:()=>mpStartHost(),mpNewCode:()=>{mpHostCode(true);mpRender()},mpJoinGo:()=>mpStartJoin(),
   mpChat:()=>{MP.chatOpen=!MP.chatOpen;MP.chatPick=null;MP.itemOpen=false;mpRender()},mpItems:()=>{MP.itemOpen=!MP.itemOpen;MP.useK=null;MP.chatOpen=false;mpRender()},mpUseK:d=>{MP.useK=d.k;mpRender()},mpUseT:d=>{const k=MP.useK;MP.useK=null;MP.itemOpen=false;if(MP.role==='host')mpUseItem(MP.players[0],k,d.p);else MP.net.send({t:'use',k,to:d.p});mpRender()},mpSay:d=>{const i=+d.i;if(MPCHAT[i].includes('{name}')){MP.chatPick=i;mpRender()}else mpSend(i)},mpSayTo:d=>mpSend(MP.chatPick,d.n),
   mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui=MP.role==='guest'&&MP.sel==null?(MP.roster&&MP.roster.length?'pick':'create'):'lobby';mpRender()},mpLeave:()=>{mpCommitNow();MP.net.send({t:'leave'});MP.sel=null;MP.ui='pick';mpRender()},mpQuit:()=>mpEnd(true),
   mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
+  mpDel:async d=>{const h=MP.roster&&MP.roster[+d.i];if(!h)return;const i=await modal(`Delete <b>${esc(h.name)}</b> (${esc(h.cn)}, Lv ${h.lvl}) forever? This can't be undone.`,['Cancel','Delete']);if(i===1)MP.net.send({t:'del',idx:+d.i})},
   mpNew:()=>{MP.form={cls:'brute',toon:1,name:''};MP.ui='create';mpRender()},
   mpForm:d=>{const n=document.getElementById('mp_hn');if(n)MP.form.name=n.value;MP.form[d.k]=d.k==='toon'?+d.v:d.v;mpRender()},
   mpCreate:()=>{const n=document.getElementById('mp_hn');MP.net.send({t:'create',cls:MP.form.cls,toon:MP.form.toon,name:n?n.value:''})},
@@ -2080,7 +2083,7 @@ async function useItem(h,k){
     await sleep(350);
     for(const t of targets){
       if(t.hp<=0)continue;
-      let raw=mode==='all'?Math.max(1,Math.round(it.val/4)):it.val;
+      let raw=mode==='all'?Math.max(1,Math.round(it.val*.45)):it.val;
       const crit=Math.random()*100<critOf(h,'item');if(crit)raw=Math.ceil(raw*1.5);
       const m=elemMult(t,it.el),d=m===0?0:Math.max(1,Math.round(raw*m));
       await hurt(t,d,{crit:crit&&d>0,quick:targets.length>1,el:it.el});
@@ -2417,7 +2420,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.72';
+const VERSION='1.73';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
