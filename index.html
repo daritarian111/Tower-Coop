@@ -263,6 +263,29 @@ body.scr-hub #app{max-width:none;padding:6px 12px;height:100dvh;overflow:hidden}
 #hub .hfoot{margin-top:14px;text-align:center}
 #backbtn{position:fixed;top:6px;right:94px;z-index:40;width:38px;height:38px;min-height:0;padding:0;border-radius:8px;background:#000000a0;border:1px solid #ffffff44;font-size:20px;line-height:1;display:none;align-items:center;justify-content:center}
 body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:flex}
+
+/* co-op lobby */
+#mp{position:fixed;inset:0;z-index:90;background:#07050d;overflow:auto;-webkit-overflow-scrolling:touch}
+#mp .mpw{min-height:100%;display:flex;align-items:stretch;justify-content:center;gap:10px;padding:10px}
+#mp .mpm{margin:auto;width:min(560px,96%);display:flex;flex-direction:column;gap:8px;text-align:center}
+#mp .mpl{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+#mp .mph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#mp .mpcode{font-size:20px;letter-spacing:4px;color:var(--gold,#ffb347);background:#000a;padding:1px 8px;border-radius:6px}
+#mp .mpg{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1}
+#mp .mpc{display:flex;gap:8px;align-items:center;background:#16121f;border:1px solid #3a3050;border-radius:10px;padding:6px 8px;min-height:92px}
+#mp .mpc.me{border-color:#c9a14a}#mp .mpc.empty{justify-content:center;text-align:center;border-style:dashed;opacity:.8}
+#mp .mpp{flex:0 0 auto;display:flex;align-items:flex-end;min-width:44px;justify-content:center}
+#mp .mpt{flex:1;min-width:0}#mp .mps{display:block;font-size:11px;color:#bfe3c4}
+#mp .mpb{position:relative;height:11px;background:#000a;border-radius:6px;margin:2px 0;overflow:hidden}#mp .mpb i{position:absolute;left:0;top:0;bottom:0;background:#4bb26a}#mp .mpb.m i{background:#4a86d8}#mp .mpb.s i{background:#b8c43a}
+#mp .mpb span{position:relative;font-size:9px;line-height:11px;display:block;text-align:center;color:#fff;text-shadow:0 0 2px #000}
+#mp .mpr{width:clamp(170px,30%,250px);display:flex;flex-direction:column;gap:6px;justify-content:center}
+#mp .mpr button,#mp .mpm button.primary,#mp .mpm>.row2 button{padding:9px 6px}
+#mp .mpr button.on{background:#2f6b3d;color:#fff}
+#mp .mpfl{text-align:center;background:#16121f;border:1px solid #3a3050;border-radius:10px;padding:6px}
+#mp .mpsel{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#16121f;border-radius:10px;padding:4px;text-align:center}
+#mp .row2{display:flex;gap:6px}#mp .row2>button{flex:1}
+#mp .mpcl{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#mp .mpch{display:flex;align-items:center;gap:8px;text-align:left;padding:6px 10px;min-width:150px}#mp .mpch.sel{outline:2px solid #c9a14a}
+@media (max-width:640px){#mp .mpw{flex-direction:column}#mp .mpr{width:auto}}
 </style>
 </head>
 <body>
@@ -777,7 +800,7 @@ function renderHub(){try{preloadRig()}catch(e){}
     ${state.dev?`<div class="row" style="margin:4px 0">${btn('⏭ Advance to Next Floor (dev)','devFloor',{},state.floor>=FLOORS.length-1)}</div>`:''}
    </div>
    <div class="hright"><div class="tiles">
-    ${tileHtml('fight',{},enter,'tower_icon','🗼',true)}
+    ${MP&&MP.role==='host'?tileHtml('lobby',{},'Party Lobby','tower_icon','👥',true):tileHtml('fight',{},enter,'tower_icon','🗼',true)}
     ${tileHtml('shopMode',{m:'weapons'},'Weapon Shop','tile_weapons','⚔️')}
     ${tileHtml('shopMode',{m:'armor'},'Armor Shop','tile_armor','🛡️')}
     ${tileHtml('shopMode',{m:'training'},'Training Center'+(ptsAny?' ⭐':''),'tile_training','🥋')}
@@ -785,7 +808,7 @@ function renderHub(){try{preloadRig()}catch(e){}
     ${tileHtml('rest',{},'Inn','icon_inn','🛏️')}
     ${tileHtml('shopMode',{m:'items'},'Item Shop','tile_items','🧪')}
    </div>
-   <div class="hfoot">${btn('Menu','menu',{},false,'ghost')} ${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:6px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div></div>`;
+   <div class="hfoot">${btn('Menu','menu',{},false,'ghost')} ${btn('Co-op','mp',{},false,'ghost')} ${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:6px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div></div>`;
   setTimeout(levelBanner,60);
 }
 
@@ -1161,6 +1184,182 @@ const A={
   }
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;try{musicCtx();sfxLoad();sfx(b.dataset.a==='buy'&&/GP/.test(b.textContent)?'buy':'click')}catch(x){}const f=A[b.dataset.a];if(f)f(b.dataset)});
+/* ---------------- MULTIPLAYER: connection, join code, Party Lobby (phase 1) ---------------- */
+const MPMAX=4,MPALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MPMODES={lan:'Same Wi-Fi',web:'Over the web',both:'Wi-Fi + web'};
+const MP_TURN=[];   // optional relay servers for strict networks, e.g. [{urls:'turn:host:443',username:'u',credential:'p'}]
+const mpCode=()=>Array.from({length:5},()=>MPALPHA[Math.floor(Math.random()*MPALPHA.length)]).join('');
+const mpKey=n=>String(n||'').trim().toLowerCase();
+let MP=null;
+const NET={
+  loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>{const urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;const go=()=>{if(i>=urls.length)return rej(new Error('Could not load the connection library. Check your internet.'));const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.Peer?res():go();s.onerror=go;document.head.appendChild(s)};go()})},
+  ice(mode){return mode==='lan'?[]:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},...MP_TURN]},
+  async host(code,mode,cb){
+    if(window.__MPBC){const ch=new BroadcastChannel('toc-'+code),peers=new Set();
+      ch.onmessage=e=>{const m=e.data;if(m.to!=='h')return;if(m.k==='hello'){peers.add(m.from);cb.open(m.from)}else if(m.k==='bye'){peers.delete(m.from);cb.close(m.from)}else if(m.k==='d')cb.msg(m.from,m.d)};
+      return{send:(p,d)=>ch.postMessage({to:p,k:'d',d}),drop:p=>{ch.postMessage({to:p,k:'x'});peers.delete(p)},close:()=>{peers.forEach(p=>ch.postMessage({to:p,k:'x'}));ch.close()}}}
+    await NET.loadPeer();
+    return new Promise((res,rej)=>{const peer=new Peer('toc-'+code,{config:{iceServers:NET.ice(mode)}});const conns={};let n=0,up=false;
+      peer.on('open',()=>{up=true;res({send:(p,d)=>{try{conns[p]&&conns[p].send(d)}catch(e){}},drop:p=>{try{conns[p]&&conns[p].close()}catch(e){}delete conns[p]},close:()=>{try{peer.destroy()}catch(e){}}})});
+      peer.on('error',e=>{if(!up)rej(e);else if(cb.err)cb.err(e)});
+      peer.on('connection',c=>{const pid='p'+(++n);conns[pid]=c;c.on('open',()=>cb.open(pid));c.on('data',d=>cb.msg(pid,d));c.on('close',()=>{delete conns[pid];cb.close(pid)});c.on('error',()=>{})});
+    });
+  },
+  async join(code,mode,cb){
+    if(window.__MPBC){const id='g'+Math.random().toString(36).slice(2,8),ch=new BroadcastChannel('toc-'+code);let got=false;
+      ch.onmessage=e=>{const m=e.data;if(m.to!==id)return;if(m.k==='d'){got=true;cb.msg(m.d)}else if(m.k==='x')cb.close()};
+      ch.postMessage({to:'h',k:'hello',from:id});
+      setTimeout(()=>{if(!got)cb.err({type:'peer-unavailable'})},2500);
+      return{send:d=>ch.postMessage({to:'h',k:'d',from:id,d}),close:()=>{ch.postMessage({to:'h',k:'bye',from:id});ch.close()}}}
+    await NET.loadPeer();
+    return new Promise((res,rej)=>{const peer=new Peer({config:{iceServers:NET.ice(mode)}});let conn=null,opened=false;
+      const fail=e=>{if(!opened)rej(e);else cb.err&&cb.err(e)};
+      const to=setTimeout(()=>{if(!opened){try{peer.destroy()}catch(e){}rej({type:'timeout'})}},15000);
+      peer.on('error',fail);
+      peer.on('open',()=>{conn=peer.connect('toc-'+code,{serialization:'json',reliable:true});
+        conn.on('open',()=>{opened=true;clearTimeout(to);res({send:d=>{try{conn.send(d)}catch(e){}},close:()=>{try{peer.destroy()}catch(e){}}})});
+        conn.on('data',d=>cb.msg(d));conn.on('close',()=>cb.close());conn.on('error',fail)});
+    });
+  }
+};
+const NETERR=e=>e&&e.type==='peer-unavailable'?'No game found with that code. Check it and try again (the host must have their lobby open).':e&&e.type==='unavailable-id'?'That code is already in use. Try again.':e&&e.type==='timeout'?'Timed out. The two devices could not reach each other. Try the other connection mode.':e&&e.message?e.message:'Could not connect. '+((e&&e.type)||'');
+function heroSum(h){if(!h)return null;let w='';try{w=wpn(h).n}catch(e){}
+  return{name:h.name,cls:h.cls,cn:CLASSES[h.cls]?CLASSES[h.cls].n:'',icon:h.icon,toon:h.toon,armor:h.armor,lvl:lvlOf(h),hp:h.hp,mhp:maxHp(h),mp:h.mp,mmp:maxMp(h),hm:hasMp(h),sta:h.sta||0,msta:maxSta(h),hs:hasSta(h),s:{...h.s},w}}
+const mpGuest=name=>{state.guests=state.guests||{};const k=mpKey(name);return state.guests[k]=state.guests[k]||{name,chars:[],last:0}};
+const mpHero=p=>p.host?state.heroes[p.ci]:p.ci==null?null:(mpGuest(p.name).chars[p.ci]||null);
+function mpSnap(){
+  const F=FLOORS[state.floor],down=!!state.bossDown[state.floor],rd=!down&&state.fights>=F.fights;
+  return{t:'lobby',code:MP.code,mode:MP.mode,floor:state.floor,maxFloor:state.maxFloor,fname:F.name,stage:down?'Cleared ✔':rd?'Boss':`Stage ${state.fights+1}/${F.fights}`,
+    players:MP.players.map(p=>({id:p.id,name:p.name,host:!!p.host,ready:!!p.ready,rest:!!p.rest,h:heroSum(mpHero(p))}))};
+}
+function mpBcast(){if(MP.role!=='host')return;const s=mpSnap();MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,s)});mpRender()}
+function mpRoster(p){const g=mpGuest(p.name);return{t:'roster',chars:g.chars.map(heroSum),sel:p.ci}}
+function mpMakeChar(cls,toon,name){const h=mkHero(cls,0);h.id='g'+Date.now().toString(36)+rnd(0,99);h.name=cleanName(name)||TOONNAME[toon]||CLASSES[cls].n;h.toon=toon;if(CLASSES[cls].pick&&!h.spells.includes('mend'))h.spells.push('mend');return h}
+function mpHostMsg(pid,m){
+  if(!MP||MP.role!=='host'||!m)return;let p=MP.players.find(x=>x.id===pid);
+  if(m.t==='join'){
+    const name=cleanName(m.name),rej=w=>{MP.net.send(pid,{t:'reject',why:w});setTimeout(()=>MP&&MP.net.drop(pid),300)};
+    if(!name)return rej('Enter a name.');if(MP.players.length>=MPMAX)return rej('The party is full (4 players).');
+    if(MP.players.some(x=>mpKey(x.name)===mpKey(name)))return rej('Someone in the party already has that name.');
+    const g=mpGuest(name);p={id:pid,name:g.name,host:false,ci:g.chars.length?Math.min(g.last||0,g.chars.length-1):null,ready:false,rest:false};MP.players.push(p);
+    MP.net.send(pid,{t:'hello',id:pid,roster:mpRoster(p).chars,sel:p.ci,code:MP.code});save();mpBcast();return}
+  if(!p)return;
+  if(m.t==='pick'){const g=mpGuest(p.name);if(Number.isInteger(m.idx)&&g.chars[m.idx]){p.ci=m.idx;g.last=m.idx;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpBcast()}}
+  else if(m.t==='create'){const g=mpGuest(p.name);if(g.chars.length>=3||!CLASSES[m.cls]||![1,2,3,4].includes(m.toon))return;
+    g.chars.push(mpMakeChar(m.cls,m.toon,m.name));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpBcast()}
+  else if(m.t==='ready'){if(p.ci!=null){p.ready=!!m.v;mpBcast()}}
+  else if(m.t==='rest'){p.rest=!!m.v;mpBcast()}
+  else if(m.t==='bye')mpDrop(pid);
+}
+function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findIndex(x=>x.id===pid);if(i<1)return;MP.players.splice(i,1);try{MP.net.drop(pid)}catch(e){}mpBcast()}
+function mpGuestMsg(m){
+  if(!MP||MP.role!=='guest'||!m)return;
+  if(m.t==='hello'){MP.myId=m.id;MP.roster=m.roster;MP.sel=m.sel;MP.code=m.code;MP.ui=m.roster.length?'lobby':'create';MP.form={cls:'brute',toon:1,name:''};mpRender()}
+  else if(m.t==='roster'){MP.roster=m.chars;MP.sel=m.sel;if(MP.ui==='pick'||MP.ui==='create')MP.ui='lobby';mpRender()}
+  else if(m.t==='lobby'){MP.lobby=m;MP.mode=m.mode;mpRender()}
+  else if(m.t==='reject'){const w=m.why;mpEnd(true);modal(esc(w),['OK'])}
+}
+async function mpStartHost(){
+  const nm=cleanName(document.getElementById('mp_name').value)||'Host';try{localStorage.setItem('toc_mpname',nm)}catch(e){}
+  let code,net=null,err=null;
+  for(let i=0;i<4&&!net;i++){code=mpCode();try{net=await NET.host(code,MP.mode,{open:()=>{},msg:mpHostMsg,close:pid=>mpDrop(pid),err:e=>{}})}catch(e){err=e;if(!(e&&e.type==='unavailable-id'))break}}
+  if(!net){modal(esc(NETERR(err)),['OK']);return}
+  MP.role='host';MP.code=code;MP.net=net;MP.name=nm;MP.ui='lobby';MP.players=[{id:'p0',name:nm,host:true,ci:Math.min(MP.hostHero||0,state.heroes.length-1),ready:true,rest:false}];
+  renderHub();mpRender();
+}
+async function mpStartJoin(){
+  const nm=cleanName(document.getElementById('mp_name').value),code=String(document.getElementById('mp_code').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!nm){modal('Enter your name first.',['OK']);return}if(code.length<4){modal('Enter the join code from the host.',['OK']);return}
+  try{localStorage.setItem('toc_mpname',nm)}catch(e){}
+  MP.ui='connecting';MP.name=nm;mpRender();
+  try{MP.net=await NET.join(code,MP.mode,{msg:mpGuestMsg,close:()=>{if(MP&&MP.role==='guest'){mpEnd(true);modal('The host closed the game or the connection dropped.',['OK'])}},err:e=>{if(MP&&MP.ui==='connecting'){mpEnd(true);modal(esc(NETERR(e)),['OK'])}}})}
+  catch(e){MP.ui='join';mpRender();modal(esc(NETERR(e)),['OK']);return}
+  MP.role='guest';MP.code=code;MP.net.send({t:'join',name:nm});
+}
+function mpEnd(silent){const was=MP;MP=null;if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
+const mpPortrait=(s,ht)=>s&&s.toon?`<img src="img/${toonImg(s)}.webp" style="height:${ht}px;width:auto" alt="${esc(s.icon||'')}" onerror="this.outerHTML='${s.icon||'🧙'}'">`:`<span style="font-size:${ht*.6}px">❔</span>`;
+const mpBar=(v,m,c)=>`<div class="mpb ${c}"><i style="width:${Math.round(100*v/Math.max(1,m))}%"></i><span>${v}/${m}</span></div>`;
+function mpCard(p,me){
+  const h=p.h;
+  return `<div class="mpc${me?' me':''}"><div class="mpp">${mpPortrait(h,62)}</div><div class="mpt"><b>${esc(p.name)}</b>${p.host?' 👑':''}<span class="mps">${p.host?'Leader':p.ready?'✅ Ready':p.h?'⏳ Not ready':'…'}${p.rest?' · 🛏 wants rest':''}</span>
+   ${h?`<div class="sm">${esc(h.cn)} · <b>${esc(h.name)}</b> Lv ${h.lvl}</div>${mpBar(h.hp,h.mhp,'')}${h.hm?mpBar(h.mp,h.mmp,'m')+'':''}${h.hs?mpBar(h.sta,h.msta,'s'):''}<div class="sm mut">${STATS.map(([k,n])=>n.slice(0,3).toUpperCase()+' '+(h.s[k]!=null?h.s[k]:'-')).join(' · ')}</div>`:`<div class="sm mut">Choosing a hero…</div>`}</div></div>`;
+}
+function mpLobbyHtml(){
+  const host=MP.role==='host',S=host?mpSnap():MP.lobby;
+  if(!S)return `<div class="mpw"><div class="mpm"><div class="pix big">Joining…</div></div></div>`;
+  const myId=host?'p0':MP.myId,me=S.players.find(p=>p.id===myId),others=S.players.filter(p=>!p.host),nR=others.filter(p=>p.ready).length;
+  const slots=[...S.players.map(p=>mpCard(p,p.id===myId)),...Array(MPMAX-S.players.length).fill('<div class="mpc empty"><div class="mut">Waiting for a player…<br><span class="sm">Share the code</span></div></div>')].join('');
+  const allReady=others.every(p=>p.ready&&p.h);
+  const right=host?`
+    <button class="primary" data-a="mpEnter" ${allReady?'':'disabled'}>⚔️ Enter the Tower${others.length?` <span class="sm">(${nR}/${others.length} ready)</span>`:''}</button>
+    <button data-a="mpStage">🗺️ Stage Selection</button>
+    ${MP.stageOpen?`<div class="mpsel"><button data-a="mpFloor" data-d="-1" ${S.floor<=0?'disabled':''}>▼</button><span><b>Floor ${S.floor+1}</b><br><span class="sm">${esc(S.fname.replace(/^Floor \d+ — /,''))}</span></span><button data-a="mpFloor" data-d="1" ${S.floor>=S.maxFloor?'disabled':''}>▲</button></div>`:''}
+    <button data-a="mpRest">🛏️ Rest</button>
+    <button class="ghost" data-a="mpChange">🔄 Change hero</button>
+    <div class="row2"><button class="ghost" data-a="mpBack">Back</button><button class="ghost" data-a="mpEndAsk">End co-op</button></div>`:`
+    <button class="primary${me&&me.ready?' on':''}" data-a="mpReady" ${me&&me.h?'':'disabled'}>${me&&me.ready?'✔ Ready':'Ready!'}</button>
+    <button class="${me&&me.rest?'on':''}" data-a="mpRestReq">${me&&me.rest?'🛏 Resting requested':"Let's Rest"}</button>
+    <button class="ghost" data-a="mpChange">🔄 Change hero</button>
+    <button class="ghost" data-a="mpBack">Back</button>`;
+  return `<div class="mpw"><div class="mpl"><div class="mph"><b class="pix">Party Lobby</b><span>Code <b class="mpcode">${esc(S.code)}</b></span><span class="mut sm">${MPMODES[S.mode]||''}</span></div>
+   <div class="mpg">${slots}</div></div>
+   <div class="mpr"><div class="mpfl"><b>Floor ${S.floor+1}</b> · ${S.stage}<div class="sm mut">${esc(S.fname.replace(/^Floor \d+ — /,''))}</div></div>${right}</div></div>`;
+}
+function mpPickHtml(){
+  const host=MP.role==='host',list=host?state.heroes.map(heroSum):MP.roster,sel=host?MP.players[0].ci:MP.sel;
+  return `<div class="mpw"><div class="mpm"><div class="pix big">Choose your hero</div>${host?'':'<div class="mut sm">Your heroes are saved on the host\'s game, under your name.</div>'}
+   <div class="mpcl">${list.map((h,i)=>`<button class="mpch${i===sel?' sel':''}" data-a="mpPick" data-i="${i}">${mpPortrait(h,54)}<div><b>${esc(h.name)}</b><div class="sm">${esc(h.cn)} · Lv ${h.lvl}</div></div></button>`).join('')}
+   ${!host&&list.length<3?`<button class="mpch" data-a="mpNew"><span style="font-size:34px">＋</span><div><b>New hero</b><div class="sm">Starts at level 1</div></div></button>`:''}</div>
+   <div class="row2"><button class="ghost" data-a="mpToLobby">Back</button></div></div></div>`;
+}
+function mpCreateHtml(){
+  const F=MP.form,TN=TOONNAME;
+  return `<div class="mpw"><div class="mpm"><div class="pix big">New hero</div>
+   <div class="mpcl">${[1,2,3,4].map(t=>`<button class="mpch${F.toon===t?' sel':''}" data-a="mpForm" data-k="toon" data-v="${t}"><img src="img/toon${t}.webp" style="height:54px" alt=""><div><b>${TN[t]}</b></div></button>`).join('')}</div>
+   <div class="mpcl">${Object.keys(CLASSES).map(k=>`<button class="mpch${F.cls===k?' sel':''}" data-a="mpForm" data-k="cls" data-v="${k}"><span style="font-size:28px">${CLASSES[k].icon}</span><div><b>${CLASSES[k].n}</b><div class="sm">${CLASS_DESC[k].split('.')[0]}.</div></div></button>`).join('')}</div>
+   <input id="mp_hn" class="nameinp" maxlength="14" placeholder="Hero name (default ${TN[F.toon]})" value="${esc(F.name||'')}">
+   <div class="row2"><button class="ghost" data-a="mpToLobby" ${MP.roster&&MP.roster.length?'':'disabled'}>Cancel</button><button class="primary" data-a="mpCreate">Create hero</button></div></div></div>`;
+}
+function mpMenuHtml(){
+  const nm=(()=>{try{return localStorage.getItem('toc_mpname')||''}catch(e){return ''}})();
+  const mode=`<div class="mpcl">${Object.entries(MPMODES).map(([k,v])=>`<button class="mpch${MP.mode===k?' sel':''}" data-a="mpMode" data-v="${k}"><div><b>${v}</b><div class="sm">${k==='lan'?'Phones on the same network':k==='web'?'Friends anywhere':'Works either way (recommended)'}</div></div></button>`).join('')}</div>`;
+  if(MP.ui==='menu')return `<div class="mpw"><div class="mpm"><div class="pix big">Co-op</div><div class="mut sm">Up to 4 players. The host is the party leader and keeps everyone's heroes.</div>
+    <div class="row2"><button class="primary" data-a="mpHostForm">Host a game</button><button class="primary" data-a="mpJoinForm">Join a game</button></div><div class="row2"><button class="ghost" data-a="mpClose">Close</button></div></div></div>`;
+  if(MP.ui==='host')return `<div class="mpw"><div class="mpm"><div class="pix big">Host a game</div>${mode}<input id="mp_name" class="nameinp" maxlength="14" placeholder="Your name" value="${esc(nm)}">
+    <div class="mut sm">You'll bring one of your heroes. Friends bring heroes saved under their name on your game.</div><div class="row2"><button class="ghost" data-a="mpMenu">Back</button><button class="primary" data-a="mpHostGo">Create lobby</button></div></div></div>`;
+  if(MP.ui==='join')return `<div class="mpw"><div class="mpm"><div class="pix big">Join a game</div>${mode}<input id="mp_name" class="nameinp" maxlength="14" placeholder="Your name" value="${esc(nm)}"><input id="mp_code" class="nameinp" maxlength="8" placeholder="Join code" style="text-transform:uppercase;letter-spacing:4px;text-align:center">
+    <div class="row2"><button class="ghost" data-a="mpMenu">Back</button><button class="primary" data-a="mpJoinGo">Join</button></div></div></div>`;
+  return `<div class="mpw"><div class="mpm"><div class="pix big">Connecting…</div><div class="mut sm">Looking for the host</div></div></div>`;
+}
+function mpRender(){
+  if(!MP)return;let e=document.getElementById('mp');if(!e){e=document.createElement('div');e.id='mp';document.body.appendChild(e)}
+  if(MP.hidden){e.remove();return}
+  const keep=['mp_name','mp_code','mp_hn'].map(id=>{const x=document.getElementById(id);return x?[id,x.value]:null}).filter(Boolean);
+  e.innerHTML=!MP.role||MP.ui==='menu'||MP.ui==='host'||MP.ui==='join'||MP.ui==='connecting'?mpMenuHtml():MP.ui==='pick'?mpPickHtml():MP.ui==='create'?mpCreateHtml():mpLobbyHtml();
+  keep.forEach(([id,v])=>{const x=document.getElementById(id);if(x)x.value=v});
+}
+Object.assign(A,{
+  mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[]};mpRender()},
+  lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
+  mpMenu:()=>{MP.ui='menu';mpRender()},mpClose:()=>mpEnd(true),
+  mpHostForm:()=>{MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
+  mpMode:d=>{MP.mode=d.v;mpRender()},mpHostGo:()=>mpStartHost(),mpJoinGo:()=>mpStartJoin(),
+  mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui='lobby';mpRender()},
+  mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
+  mpNew:()=>{MP.form={cls:'brute',toon:1,name:''};MP.ui='create';mpRender()},
+  mpForm:d=>{const n=document.getElementById('mp_hn');if(n)MP.form.name=n.value;MP.form[d.k]=d.k==='toon'?+d.v:d.v;mpRender()},
+  mpCreate:()=>{const n=document.getElementById('mp_hn');MP.net.send({t:'create',cls:MP.form.cls,toon:MP.form.toon,name:n?n.value:''})},
+  mpReady:()=>{const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'ready',v:!(me&&me.ready)})},
+  mpRestReq:()=>{const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'rest',v:!(me&&me.rest)})},
+  mpBack:()=>{if(MP.role==='host'){MP.hidden=true;mpRender();renderHub()}else mpEnd(true)},
+  mpEndAsk:async()=>{if(await modal('End the co-op session? Everyone will be disconnected.',['Cancel','End'])===1)mpEnd(true)},
+  mpStage:()=>{MP.stageOpen=!MP.stageOpen;mpRender()},
+  mpFloor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;state.rush=0;save();mpBcast()},
+  mpRest:async()=>{
+    if(!state.bossDown[state.floor]&&state.fights>0&&await modal('Resting heals everyone, but sends the party back to the <b>start of this floor</b>. Rest anyway?',['Cancel','Rest'])!==1)return;
+    MP.players.forEach(p=>{const h=mpHero(p);if(h){h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)}p.rest=false});state.fights=0;state.streak=0;save();mpBcast();
+  },
+  mpEnter:async()=>{await modal('<h3 class="pix" style="margin:0 0 6px">Battles are next</h3><p>The lobby, join codes, hero storage and ready checks work. Fighting together is the next update.</p>',['OK'])}
+});
 
 /* ---------------- BATTLE: SETUP ---------------- */
 const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
@@ -2012,7 +2211,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.61';
+const VERSION='1.62';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
