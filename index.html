@@ -315,6 +315,7 @@ body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:fle
 <div id="rot" class="show"><div class="ph">📱</div><div class="pix big">Turn your phone sideways</div><div class="mut">Tower of Champions plays in landscape.</div><button id="rotfix">Rotate it for me</button><div class="mut sm">Phone locked in portrait? Tap this, then turn the phone sideways.</div><button id="rotgo" class="ghost">Continue in portrait</button></div>
 
 <script>
+var MP=null;
 const $=s=>document.querySelector(s);
 /* Rotate view: iPhone Safari cannot lock orientation, so with this on (and the phone held upright) the whole game runs in a landscape frame turned 90° */
 let ROT=false;try{ROT=localStorage.getItem('toc_rot')==='1'}catch(e){}
@@ -719,7 +720,7 @@ function newState(heroes){
   return{heroes:heroes||['brute','lithe','caster','slate'].map(mkHero),items,known:{},fv:3,floor:0,maxFloor:0,bossDown:{},fights:0,streak:0,cleared:false,shopHero:0,tab:'stats'};
 }
 function load(){try{const s=localStorage.getItem(slotKey(SLOT));return s?JSON.parse(s):null}catch(e){return null}}
-function save(){try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn'].includes(k)?undefined:v))}catch(e){}}
+function save(){const sv=state.heroes;if(typeof MP!=='undefined'&&MP&&MP.real)state.heroes=MP.real;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn','remote','auto','_dead'].includes(k)?undefined:v))}catch(e){}state.heroes=sv}
 function bootState(){
   const _s=load();let st=_s||newState();
 if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
@@ -1189,7 +1190,7 @@ const MPMAX=4,MPALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',MPMODES={lan:'Same Wi-F
 const MP_TURN=[];   // optional relay servers for strict networks, e.g. [{urls:'turn:host:443',username:'u',credential:'p'}]
 const mpCode=()=>Array.from({length:5},()=>MPALPHA[Math.floor(Math.random()*MPALPHA.length)]).join('');
 const mpKey=n=>String(n||'').trim().toLowerCase();
-let MP=null;
+
 
 const RELAY='wss://void-engineers-relay.sestar2025.workers.dev/room/';
 const relayRoom=c=>'TC'+c;
@@ -1257,7 +1258,7 @@ function mpHostMsg(pid,m){
   if(!MP||MP.role!=='host'||!m)return;let p=MP.players.find(x=>x.id===pid);
   if(m.t==='join'){
     const name=cleanName(m.name),rej=w=>{MP.net.send(pid,{t:'reject',why:w});setTimeout(()=>MP&&MP.net.drop(pid),300)};
-    if(!name)return rej('Enter a name.');if(MP.players.length>=MPMAX)return rej('The party is full (4 players).');
+    if(!name)return rej('Enter a name.');if(MP.inB)return rej('A battle is in progress. Try again when it ends.');if(MP.players.length>=MPMAX)return rej('The party is full (4 players).');
     if(MP.players.some(x=>mpKey(x.name)===mpKey(name)))return rej('Someone in the party already has that name.');
     const g=mpGuest(name);p={id:pid,name:g.name,host:false,ci:g.chars.length?Math.min(g.last||0,g.chars.length-1):null,ready:false,rest:false};MP.players.push(p);
     MP.net.send(pid,{t:'hello',id:pid,roster:mpRoster(p).chars,sel:p.ci,code:MP.code});save();mpBcast();return}
@@ -1267,14 +1268,20 @@ function mpHostMsg(pid,m){
     g.chars.push(mpMakeChar(m.cls,m.toon,m.name));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpBcast()}
   else if(m.t==='ready'){if(p.ci!=null){p.ready=!!m.v;mpBcast()}}
   else if(m.t==='rest'){p.rest=!!m.v;mpBcast()}
+  else if(m.t==='ans')mpAns(pid,m);
   else if(m.t==='bye')mpDrop(pid);
 }
-function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findIndex(x=>x.id===pid);if(i<1)return;MP.players.splice(i,1);try{MP.net.drop(pid)}catch(e){}mpBcast()}
+function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findIndex(x=>x.id===pid);if(i<1)return;MP.players.splice(i,1);if(MP.inB){state.heroes.forEach(h=>{if(h.remote===pid)h.auto=true});if(MP.pend&&MP.pend.pid===pid)mpAutoResolve()}try{MP.net.drop(pid)}catch(e){}mpBcast()}
 function mpGuestMsg(m){
   if(!MP||MP.role!=='guest'||!m)return;
   if(m.t==='hello'){MP.myId=m.id;MP.roster=m.roster;MP.sel=m.sel;MP.code=m.code;MP.ui=m.roster.length?'lobby':'create';MP.form={cls:'brute',toon:1,name:''};mpRender()}
   else if(m.t==='roster'){MP.roster=m.chars;MP.sel=m.sel;if(MP.ui==='pick'||MP.ui==='create')MP.ui='lobby';mpRender()}
   else if(m.t==='lobby'){MP.lobby=m;MP.mode=m.mode;mpRender()}
+  else if(m.t==='field')mpGField(m);
+  else if(m.t==='ev')mpGEv(m);
+  else if(m.t==='ask')mpGAsk(m);
+  else if(m.t==='pick')mpGPick(m);
+  else if(m.t==='back')mpGBack();
   else if(m.t==='reject'){const w=m.why;mpEnd(true);modal(esc(w),['OK'])}
 }
 async function mpStartHost(){
@@ -1356,6 +1363,87 @@ function mpRender(){
   e.innerHTML=!MP.role||MP.ui==='menu'||MP.ui==='host'||MP.ui==='join'||MP.ui==='connecting'?mpMenuHtml():MP.ui==='pick'?mpPickHtml():MP.ui==='create'?mpCreateHtml():mpLobbyHtml();
   keep.forEach(([id,v])=>{const x=document.getElementById(id);if(x)x.value=v});
 }
+/* ---- co-op battle sync: host runs everything, guests mirror the field and send their choices ---- */
+const mpLive=()=>!!(MP&&MP.role==='host'&&MP.inB&&B&&!B.mpg);
+const mpAll=m=>{if(MP&&MP.role==='host')MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,m)})};
+function mpEv(m){if(!mpLive())return;m.t='ev';mpAll(m)}
+function mpId(el){if(!el||!mpLive())return null;const u=B.heroes.concat(B.foes).find(x=>x.el===el);return u?u.id:null}
+const mpU=id=>B&&B.heroes.concat(B.foes).find(u=>u.id===id);
+function mpSnapSoon(){if(!mpLive()||MP._sn)return;MP._sn=setTimeout(()=>{MP._sn=0;if(!mpLive())return;
+  mpAll({t:'ev',k:'sn',u:B.heroes.concat(B.foes).map(u=>({id:u.id,hp:u.hp,mp:u.mp,sta:u.sta,sh:u.shield||0,hd:!!u.hidden,bl:u.blessBy||0,po:!!u.poison,fe:!!u.fear,ha:!!(u.haste||u.hasteOn),st:u.stun||0,sl:u.slow||0,bu:!!u.burrowed,kn:!!u.known,col:u.color,mh:u.maxHp,w:u.weapon,df:!!u.defending}))})},30)}
+function mpField(){if(!mpLive())return;
+  const rp=(k,v)=>['el','fear','_k','poison','covering','remote','auto'].includes(k)?undefined:v;
+  const d=JSON.parse(JSON.stringify({heroes:B.heroes,foes:B.foes},rp));
+  mpAll({t:'field',heroes:d.heroes,foes:d.foes,boss:!!B.boss,floor:state.floor})}
+const mpRemote=()=>mpLive()&&B.cur&&B.cur.remote&&MP.players.some(p=>p.id===B.cur.remote);
+const mpAutoAsk=(opts,o2)=>{const d=opts.find(o=>o.v==='defend'&&!o.disabled)||opts.find(o=>o.v==='back')||opts.find(o=>!o.disabled);return d?d.v:undefined};
+function mpAutoResolve(){const p=MP&&MP.pend;if(!p)return;clearTimeout(p.to);MP.pend=null;
+  if(p.kind==='ask')p.res(mpAutoAsk(p.opts,{}));else p.res(p.valid.length?p.valid[rnd(0,p.valid.length-1)]:null)}
+function mpAskRemote(title,opts,o2){const h=B.cur;
+  if(h.auto)return Promise.resolve(mpAutoAsk(opts,o2));
+  return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'ask',opts,tap:!!o2.tap,h};
+    MP.net.send(h.remote,{t:'ask',n,title,tap:!!o2.tap,opts:opts.map(o=>({l:o.label,d:!!o.disabled}))});
+    MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
+function mpPickRemote(side,filter){const h=B.cur,units=side==='foe'?B.foes:B.heroes,valid=units.filter(filter);
+  if(h.auto||!valid.length)return Promise.resolve(valid.length?valid[rnd(0,valid.length-1)]:null);
+  return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'pick',valid,h};
+    MP.net.send(h.remote,{t:'pick',n,ids:valid.map(u=>u.id)});
+    MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
+function mpAns(pid,m){const p=MP.pend;if(!p||p.n!==m.n||p.pid!==pid)return;clearTimeout(p.to);p.h.auto=false;MP.pend=null;
+  if(p.kind==='pick'){const u=p.valid.find(x=>x.id===m.id);p.res(u||null);return}
+  if(p.tap&&m.tap){const u=B.foes.find(x=>x.id===m.tap);if(u&&u.hp>0&&!u.burrowed){p.res({t:u});return}}
+  const o=p.opts[m.i];if(o&&!o.disabled)p.res(o.v);else p.res(mpAutoAsk(p.opts,{}))}
+async function mpModal(html,btns){if(mpLive())mpEv({k:'md',h:html});return modal(html,btns)}
+function mpAfterBattle(){if(!(MP&&MP.role==='host'&&MP.inB))return;
+  clearTimeout(MP._sn);MP._sn=0;MP.pend=null;
+  state.heroes.forEach(h=>{delete h.remote;delete h.auto});state.heroes=MP.real;MP.real=null;MP.inB=false;MP.hidden=false;
+  MP.players.forEach(p=>{if(!p.host)p.ready=false});mpAll({t:'back'});setTimeout(()=>{if(MP&&MP.role==='host'){mpBcast();mpRender()}},60)}
+async function mpEnterGo(){
+  if(!MP||MP.inB||MP.role!=='host')return;
+  const others=MP.players.filter(p=>!p.host);if(!others.every(p=>p.ready&&mpHero(p)))return;
+  const party=MP.players.map(p=>mpHero(p)).filter(Boolean),ko=party.filter(h=>h.hp<=0);
+  if(party.length>1&&ko.length){await modal(`<p><b>${ko.map(h=>esc(h.name)).join(' and ')}</b> ${ko.length>1?'are':'is'} unconscious. The party can't climb until everyone is on their feet. Use Rest.</p>`);return}
+  MP.real=state.heroes;MP.players.forEach(p=>{const h=mpHero(p);if(h&&!p.host)h.remote=p.id});
+  state.heroes=party;MP.inB=true;MP.hidden=true;MP.n=0;MP.pend=null;mpRender();
+  const boss=!state.bossDown[state.floor]&&state.fights>=FLOORS[state.floor].fights;
+  try{await startBattle(boss)}catch(e){console.error(e);MP&&MP.inB&&(B=null,mpAfterBattle(),show('hub'),renderHub())}
+}
+/* guest side */
+async function mpGField(m){
+  if(!MP||MP.role!=='guest')return;if(!MP.gb)MP.gb={floor:state.floor};state.floor=m.floor;MP.hidden=true;mpRender();
+  try{await preloadAll(false,true)}catch(e){}
+  if(m.foes[0]&&m.foes[0].head)try{await dragPreload()}catch(e){}
+  m.heroes.forEach(h=>h.isHero=true);m.foes.forEach(f=>f.isHero=false);
+  buildField(m.heroes,m.foes,m.boss,FLOORS[m.floor]);B.mpg=true;B.then=null;
+}
+function mpDie(u){if(u._dead)return;u._dead=true;sfx(u.isHero?'':'foedie');if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone');if(u.head)dragSync()}
+function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
+  case 'lg':logLine(m.x);break;
+  case 'ac':{const u=m.id?mpU(m.id):null;$('#menu').innerHTML='';B.pick=null;B.tap=null;document.querySelectorAll('.unit.targetable').forEach(e=>e.classList.remove('targetable'));setActive(u);break}
+  case 'or':B.round=m.r;renderOrder(m.o.map(mpU).filter(Boolean),mpU(m.c));break;
+  case 'fl':{const u=mpU(m.u);if(!u||!u.el)break;float(u.el,m.x,m.c);if(['dmg','crit','poison'].includes(m.c)||/CRIT/.test(m.x)){u.el.classList.add('hit');setTimeout(()=>u.el.classList.remove('hit'),360)}break}
+  case 'lg2':{const a=mpU(m.a),b=mpU(m.b);if(a&&b&&a.el&&b.el)lunge(a.el,b.el,m.s);break}
+  case 'bk':{const a=mpU(m.a);if(a&&a.el)back(a.el);break}
+  case 'fy':{const a=mpU(m.a),b=mpU(m.b);if(a&&b&&a.el&&b.el)fly(a.el,b.el,m.g);break}
+  case 'ff':{const u=mpU(m.u);if(u&&u.el)foeFr(u,m.n);break}
+  case 'dr':if(B.dragon){B.dragon.atk=m.a;dragSync()}break;
+  case 'md':modal(m.h,['OK']);break;
+  case 'sn':{m.u.forEach(s=>{const u=mpU(s.id);if(!u)return;
+    u.hp=s.hp;if(u.isHero){u.mp=s.mp;u.sta=s.sta;u.weapon=s.w}else{u.maxHp=s.mh;u.known=s.kn;u.burrowed=s.bu;if(s.col&&u.color!==s.col&&typeof KING!=='undefined'&&KING[s.col]){u.color=s.col;Object.assign(u,KING[s.col])}}
+    u.shield=s.sh;u.hidden=s.hd;u.blessBy=s.bl||null;u.poison=s.po?{}:null;u.fear=s.fe?{by:{hp:1}}:null;u.haste=s.ha;u.stun=s.st;u.slow=s.sl;u.defending=s.df;
+    if(u.hp<=0)mpDie(u);else if(u._dead){u._dead=false;u.el.classList.remove('down','down2','gone');if(u.isHero&&hasRig(u))setPose(u,'idle')}});refresh();break}
+}}catch(e){console.error(e)}}
+function mpGAsk(m){if(!B||!B.mpg)return;const mm=$('#menu');mm.innerHTML=`<div class="mt">${m.title}</div><div class="mg"></div>`;const g=mm.querySelector('.mg');B.tap=null;B.pick=null;
+  const done=v=>{B.tap=null;mm.innerHTML='';MP.net.send({t:'ans',n:m.n,...v})};
+  if(m.tap)B.tap=u=>{if(u.isHero||u.hp<=0||u.burrowed)return;done({tap:u.id})};
+  m.opts.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML=o.l;b.disabled=!!o.d;b.onclick=()=>done({i});g.appendChild(b)})}
+function mpGPick(m){if(!B||!B.mpg)return;const mm=$('#menu'),units=B.heroes.concat(B.foes),valid=units.filter(u=>m.ids.includes(u.id));
+  const clean=()=>{units.forEach(u=>u.el&&u.el.classList.remove('targetable'));B.pick=null;mm.innerHTML=''};
+  valid.forEach(u=>u.el.classList.add('targetable'));B.tap=null;
+  B.pick=u=>{if(!valid.includes(u))return;clean();MP.net.send({t:'ans',n:m.n,id:u.id})};
+  mm.innerHTML='<div class="mt">Tap a target</div><div class="mg"><button id="bk">← Back</button></div>';$('#bk').onclick=()=>{clean();MP.net.send({t:'ans',n:m.n,id:null})}}
+function mpGBack(){if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
+  $('#menu').innerHTML='';B=null;if(MP.gb){state.floor=MP.gb.floor;MP.gb=null}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.ui='lobby';mpRender()}
 Object.assign(A,{
   mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[]};mpRender()},
   lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
@@ -1377,7 +1465,7 @@ Object.assign(A,{
     if(!state.bossDown[state.floor]&&state.fights>0&&await modal('Resting heals everyone, but sends the party back to the <b>start of this floor</b>. Rest anyway?',['Cancel','Rest'])!==1)return;
     MP.players.forEach(p=>{const h=mpHero(p);if(h){h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)}p.rest=false});state.fights=0;state.streak=0;save();mpBcast();
   },
-  mpEnter:async()=>{await modal('<h3 class="pix" style="margin:0 0 6px">Battles are next</h3><p>The lobby, join codes, hero storage and ready checks work. Fighting together is the next update.</p>',['OK'])}
+  mpEnter:()=>mpEnterGo()
 });
 
 /* ---------------- BATTLE: SETUP ---------------- */
@@ -1572,7 +1660,7 @@ function updateParty(){
    ${[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('')}</div>`).join('');
 }
 $('#party').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c||!B||!B.pick)return;const h=B.heroes[[...c.parentNode.children].indexOf(c)];if(h)B.pick(h)});
-function refresh(){B.heroes.concat(B.foes).forEach(updateUnit);updateParty();clearTimeout(refresh._t);refresh._t=setTimeout(spreadStatus,0)}
+function refresh(){mpSnapSoon();B.heroes.concat(B.foes).forEach(updateUnit);updateParty();clearTimeout(refresh._t);refresh._t=setTimeout(spreadStatus,0)}
 // foe status blocks (name, bar, Identify info, effects) must never overlap: push colliding ones down into the free space above the party cards
 function spreadStatus(){try{
   if(!B||!B.foes)return;const live=B.foes.filter(f=>f.el&&f.el.isConnected&&f.hp>0&&!f.head);
@@ -1588,34 +1676,38 @@ function spreadStatus(){try{
     placed.push({l:i.l,r:i.r,t:i.t+shift,b:i.b+shift})});
 }catch(e){}}
 function setActive(u){
-  B.cur=u;document.querySelectorAll('.unit.active').forEach(e=>e.classList.remove('active'));
+  mpEv({k:'ac',id:u?u.id:null});B.cur=u;document.querySelectorAll('.unit.active').forEach(e=>e.classList.remove('active'));
   if(u&&u.el)u.el.classList.add('active');
   if(u){const tb=$('#turnbar');tb.className=u.isHero?'':'foe';tb.textContent=u.isHero?`${u.name}'s turn`:`${u.icon} ${u.name} is acting`}
   updateParty();
 }
 function renderOrder(order,cur){
+  mpEv({k:'or',o:order.map(u=>u.id),c:cur?cur.id:null,r:B.round});
   $('#order').innerHTML='<span class="mut sm" style="align-self:center;margin-right:2px">Order</span>'+order.map(u=>`<div class="chip ${u.isHero?'':'foe'} ${u===cur?'cur':''} ${u.hp<=0?'dead':''}">${u.isHero?esc(u.name):u.icon}</div>`).join('');
   $('#roundno').textContent='Round '+B.round;
 }
-function logLine(t){const l=$('#log');const d=document.createElement('div');d.textContent=t;l.appendChild(d);while(l.children.length>3)l.removeChild(l.firstChild)}
+function logLine(t){mpEv({k:'lg',x:t});const l=$('#log');const d=document.createElement('div');d.textContent=t;l.appendChild(d);while(l.children.length>3)l.removeChild(l.firstChild)}
 
 /* ---------------- BATTLE: ANIMATION ---------------- */
 function aim(el){const sp=el.querySelector&&el.querySelector('.spr'),r=(sp||el).getBoundingClientRect(),f=$('#field').getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2}}
 function center(el){const r=el.getBoundingClientRect(),f=$('#field').getBoundingClientRect();return{x:r.left-f.left+r.width/2,y:r.top-f.top+r.height/2}}
 async function lunge(el,tel,sc=1){
+  mpEv({k:'lg2',a:mpId(el),b:mpId(tel),s:sc});
   const a=el.getBoundingClientRect(),b=tel.getBoundingClientRect();
   const S=(a.width/(el.offsetWidth||a.width))||1;
   const dx=((b.left+b.width/2)-(a.left+a.width/2))/S,dy=((b.top+b.height/2)-(a.top+a.height/2))/S;
   el.style.zIndex=5;el.style.transform=`translate(${dx*.75}px,${dy*.75}px) scale(${sc})`;await sleep(300);
 }
-async function back(el){el.style.transform='';await sleep(260);el.style.zIndex=''}
+async function back(el){mpEv({k:'bk',a:mpId(el)});el.style.transform='';await sleep(260);el.style.zIndex=''}
 async function fly(el,tel,g){
+  mpEv({k:'fy',a:mpId(el),b:mpId(tel),g});
   const p=document.createElement('span');p.className='proj';p.textContent=g;
   const a=center(el),b=aim(tel);p.style.left=a.x+'px';p.style.top=a.y+'px';
   $('#field').appendChild(p);await sleep(30);
   p.style.transform=`translate(${b.x-a.x}px,${b.y-a.y}px)`;await sleep(390);p.remove();
 }
 function float(el,text,cls){
+  mpEv({k:'fl',u:mpId(el),x:text,c:cls});
   const s=document.createElement('span');s.className='float '+cls;s.textContent=text;
   const c=center(el),sp=el.querySelector&&el.querySelector('.spr'),f=$('#field').getBoundingClientRect();s.style.left=c.x+'px';s.style.top=(sp?sp.getBoundingClientRect().top-f.top-6:c.y-26)+'px';
   $('#field').appendChild(s);setTimeout(()=>s.remove(),1000);
@@ -1648,14 +1740,14 @@ function critEffect(h,t,el,type){
 }
 
 /* ---------------- BATTLE: MENUS ---------------- */
-function ask(title,opts,o2={}){return new Promise(res=>{
+function ask(title,opts,o2={}){if(mpRemote())return mpAskRemote(title,opts,o2);return new Promise(res=>{
   const m=$('#menu');m.innerHTML=`<div class="mt">${title}</div><div class="mg"></div>`;
   const g=m.querySelector('.mg');
   B.tap=null;
   if(o2.tap)B.tap=u=>{if(u.isHero||u.hp<=0||u.burrowed)return;B.tap=null;m.innerHTML='';res({t:u})};   // tapping an enemy = Attack it
   opts.forEach(o=>{const b=document.createElement('button');b.innerHTML=o.label;b.disabled=!!o.disabled;b.onclick=()=>{B.tap=null;m.innerHTML='';res(o.v)};g.appendChild(b)});
 })}
-function pickTarget(side,filter=u=>u.hp>0&&!u.burrowed){return new Promise(res=>{
+function pickTarget(side,filter=u=>u.hp>0&&!u.burrowed){if(mpRemote())return mpPickRemote(side,filter);return new Promise(res=>{
   const units=side==='foe'?B.foes:B.heroes,valid=units.filter(filter);
   const clean=()=>{units.forEach(u=>u.el.classList.remove('targetable'));B.pick=null;$('#menu').innerHTML=''};
   valid.forEach(u=>u.el.classList.add('targetable'));
@@ -1943,7 +2035,7 @@ async function heroTurn(h){
       {v:'skill',label:'Skills',disabled:!h.skills.length},
       {v:'special',label:'Special',disabled:!Object.keys(h.specials||{}).length},
       {v:'magic',label:'Magic',disabled:!h.spells.length},
-      {v:'item',label:'Items',disabled:!anyItems()},
+      {v:'item',label:'Items',disabled:!anyItems()||!!h.remote},
       {v:'swap',label:'🔄 Swap',disabled:!swapList(h).length&&!neckSwaps(h).length},
       {v:'defend',label:'🛡️ Defend'},
       {v:'flee',label:'🏃 Flee',disabled:B.boss}],{tap:true});
@@ -1996,7 +2088,7 @@ async function foeMagic(f,t){
     if(f.poisonDot&&t.hp>0){t.poison={n:0,dmg:Math.max(2,Math.round(rnd(f.min,f.max)*f.poisonDot))};fx(t.el,'☠️');float(t.el,'Poisoned','poison');logLine(`${t.name} is poisoned!`)}}
   foeFr(f,null);
 }
-const foeFr=(f,n)=>{const i=f.el&&f.el.querySelector('img.foeimg');if(i)i.src=n?`img/${f.img}_${n}.webp`:`img/${f.img}.webp`};
+const foeFr=(f,n)=>{mpEv({k:'ff',u:f.id,n});const i=f.el&&f.el.querySelector('img.foeimg');if(i)i.src=n?`img/${f.img}_${n}.webp`:`img/${f.img}.webp`};
 async function foeRoar(f,t){
   logLine(`${f.name} lets out a terrifying howl at ${t.name}!`);
   foeFr(f,'roar');await sleep(520);fx(t.el,'😱');await sleep(260);
@@ -2091,8 +2183,8 @@ async function dragIntro(){
   o.classList.remove('on');await sleep(800);o.remove();
 }
 async function foeTurn(f){
-  if(f.head&&B.dragon){B.dragon.atk=f.spellEl;dragSync()}
-  try{await foeTurn0(f)}finally{if(f.head&&B.dragon){B.dragon.atk=null;dragSync()}}
+  if(f.head&&B.dragon){B.dragon.atk=f.spellEl;mpEv({k:'dr',a:f.spellEl});dragSync()}
+  try{await foeTurn0(f)}finally{if(f.head&&B.dragon){B.dragon.atk=null;mpEv({k:'dr',a:null});dragSync()}}
   if(f.blind>0&&f.hp>0){f.blind--;refresh()}}
 async function foeTurn0(f){
   if(f.stun>0){f.stun--;logLine(`${f.name} can't act!`);float(f.el,'💫','miss');refresh();await sleep(650);return}
@@ -2230,25 +2322,12 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.63';
+const VERSION='1.64';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
-async function startBattle(boss){
-  {let done=false;const pr=preloadAll(false,true).then(()=>{done=true});await Promise.race([pr,sleep(60)]);
-   if(!done){const l=document.createElement('div');l.id='ldg';l.textContent='Loading art…';l.style.cssText='position:fixed;inset:0;z-index:90;background:#0f0d14e0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px';document.body.appendChild(l);await Promise.race([pr,sleep(180000)]);l.remove()}}
-  state.entered=true;
-  const F=FLOORS[state.floor],heroes0=state.heroes;
-  const fac=[1,.4,.6,1.25,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
-  let cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
-  if(heroes0.length===1&&!boss&&state.fights>=F.fights-2)cnt=Math.max(cnt,2);   // solo: the last two fights before the boss send a second creature
-  const keys=window.__keys||(boss?bossKeys(F):Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
-  const fm=floorCtx(F);
-  const foes=keys.map((k,i)=>mkFoe(k,i,fm));
-  if(foes[0].head)await dragPreload();
-  const heroes=state.heroes;
-  heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
+function buildField(heroes,foes,boss,F){
   B={heroes,foes,round:0,pick:null,boss,cur:null,then:boss?F.then:null};
-  state.heroes.forEach(h=>{h._lv0=lvlOf(h)});show('battle');lobbyOff();musicStop('victory');{const bt=B;setTimeout(()=>{if(B===bt&&!bt.over)musicPlay('battle',true)},1000)}
+  show('battle');lobbyOff();musicStop('victory');{const bt=B;setTimeout(()=>{if(B===bt&&!bt.over)musicPlay('battle',true)},1000)}
   applyBg();$('#floorname').textContent=F.name;$('#log').innerHTML='';$('#menu').innerHTML='';$('#turnbar').textContent='';$('#turnbar').className='';
   const hc=$('#heroes'),fc=$('#foes');hc.innerHTML='';fc.innerHTML='';
   hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
@@ -2264,6 +2343,22 @@ async function startBattle(boss){
   hc.style.setProperty('--n',heroes.length);fc.style.setProperty('--n',foes.length);fitBattle();setTimeout(fitBattle,250);setTimeout(fitBattle,900);
   refresh();
   logLine(foes[0].head?'The Four-Headed Dragon rears up: four heads, four elements!':boss?`${foes[0].name} blocks the stairs!`:'Enemies appear!');
+}
+async function startBattle(boss){
+  {let done=false;const pr=preloadAll(false,true).then(()=>{done=true});await Promise.race([pr,sleep(60)]);
+   if(!done){const l=document.createElement('div');l.id='ldg';l.textContent='Loading art…';l.style.cssText='position:fixed;inset:0;z-index:90;background:#0f0d14e0;color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px';document.body.appendChild(l);await Promise.race([pr,sleep(180000)]);l.remove()}}
+  state.entered=true;
+  const F=FLOORS[state.floor],heroes0=state.heroes;
+  const fac=[1,.4,.6,1.25,1,1.1][state.heroes.length]||1;   // smaller parties face fewer foes
+  let cnt=Math.max(1,Math.round(rnd(F.n[0],F.n[1])*fac));
+  if(heroes0.length===1&&!boss&&state.fights>=F.fights-2)cnt=Math.max(cnt,2);   // solo: the last two fights before the boss send a second creature
+  const keys=window.__keys||(boss?bossKeys(F):Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
+  const fm=floorCtx(F);
+  const foes=keys.map((k,i)=>mkFoe(k,i,fm));
+  if(foes[0].head)await dragPreload();
+  const heroes=state.heroes;
+  heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
+  state.heroes.forEach(h=>{h._lv0=lvlOf(h)});buildField(heroes,foes,boss,F);mpField();
   await sleep(700);
   if(foes[0].head&&!window.__noIntro)await dragIntro();
   const check=()=>{if(B.foes.every(f=>f.hp<=0)){if(B.then&&!B.morphed){B.morphPending=true;return null}return 'win'}return B.heroes.every(h=>h.hp<=0)?'lose':null};
@@ -2271,7 +2366,7 @@ async function startBattle(boss){
     if(B.dragon){B.dragon.el.remove();B.dragon=null}if(old.el)old.el.remove();const nf=mkFoe(B.then,9,floorCtx(FLOORS[state.floor],'then'));B.foes.length=0;B.foes.push(nf);const e=mkEl(nf);e.style.setProperty('--i',0);e.style.setProperty('--x','30%');e.style.setProperty('--y','-28px');e.style.zIndex='160';$('#foes').appendChild(e);$('#foes').style.setProperty('--n',1);fitBattle();refresh();logLine(`${nf.name} rises at full strength!`);await sleep(900)};
   let result=null;
   while(!result){
-    if(B.morphPending)await doMorph();
+    if(B.morphPending){await doMorph();mpField()}
     B.round++;
     if(foes[0].head&&(B.round+1)%4===0&&foes.some(f=>f.hp>0))logLine('The heads rear back… a breath is coming!');
     if(boss&&!foes[0].noSlam&&(B.round+1)%3===0)logLine(`${foes[0].name} rumbles… a slam is coming!`);
@@ -2336,22 +2431,22 @@ async function endBattle(result){if(B)B.over=true;
       }
     }else if(!state.bossDown[state.floor])state.fights++;
     const prevStreak=state.streak||0;state.streak=prevStreak+1;
-    await modal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:6px;color:var(--gold)">💰 ${state.heroes.length===1?(B.foes.length>1?'Creatures dropped':'Creature dropped')+' '+goldTotal+' gold.':'Gold found: '+goldTotal+' · +'+goldEach+' each'}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} XP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in XP, plus a small % bonus.</span></div>`);
+    await mpModal(`<h3 class="pix" style="margin:0 0 8px">Victory!</h3>${msg}<div class="sm">${lines.join('<br>')}</div><div class="sm" style="margin-top:6px;color:var(--gold)">💰 ${state.heroes.length===1?(B.foes.length>1?'Creatures dropped':'Creature dropped')+' '+goldTotal+' gold.':'Gold found: '+goldTotal+' · +'+goldEach+' each'}</div><div class="sm" style="margin-top:8px;color:#ffb347">🔥 Win streak: ${state.streak} · next win: +${Math.ceil((state.streak+1)/2)} XP and +${(state.streak*.5).toFixed(1).replace(/\.0$/,'')}%<br><span class="mut">Streak pays half the win count (rounded up) in XP, plus a small % bonus.</span></div>`);
     musicStop('victory');
     state.heroes.filter(h=>h.hp>0).forEach(h=>{const a=maxHp(h),b=maxMp(h);h.hp=Math.min(a,h.hp+Math.ceil(a*.05));h.mp=Math.min(b,h.mp+Math.ceil(b*.05));h.sta=Math.min(maxSta(h),(h.sta||0)+Math.ceil(maxSta(h)*.1))});   // catch your breath: +5% HP/MP, +10% Stamina, applied on the Push Further screen
     if(B.boss)state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)});   // a boss victory restores everyone, fallen heroes included
   }else if(result==='flee'){
     const lost=state.streak||0;state.streak=0;
-    await modal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No XP or gold earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
+    await mpModal('<h3 class="pix" style="margin:0 0 8px">Escaped!</h3><p>You slip away. No XP or gold earned'+(lost?`, and your ${lost}-win streak is lost`:'')+'. Floor progress is unchanged. HP and MP stay as they are, so rest or heal up before trying again.</p>');
   }else{
     const lossTxt=state.heroes.map(h=>{let g=0,x=0;if(!state.dev){g=Math.floor((h.gold||0)*.10);h.gold-=g;const L=lvlOf(h),into=(h.xp||0)-lvlStart(L);x=Math.floor(into*.25);h.xp-=x}return `${h.icon} ${h.name}: −${g} GP, −${x} XP`}).join('<br>');
     state.heroes.forEach(h=>{h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)});
     state.fights=0;state.streak=0;
-    await modal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero loses 10% of their gold and 25% of their progress toward the next level (never a level itself).</p><p class="sm">'+lossTxt+'</p>');
+    await mpModal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero loses 10% of their gold and 25% of their progress toward the next level (never a level itself).</p><p class="sm">'+lossTxt+'</p>');
   }
   state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;delete h.el});
   const lvUp=result==='win'&&state.heroes.some(h=>lvlOf(h)>(h._lv0||1));state.heroes.forEach(h=>{delete h._lv0});
-  B=null;save();show('hub');renderHub();
+  mpAfterBattle();B=null;save();show('hub');renderHub();
   if(lvUp&&!MUS.muted){musicPlay('levelup',false);setTimeout(lobbyOn,3600)}else lobbyOn();   // level-up fanfare on the way back to the hub, then the lobby song
 }
 
