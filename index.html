@@ -1190,6 +1190,18 @@ const MP_TURN=[];   // optional relay servers for strict networks, e.g. [{urls:'
 const mpCode=()=>Array.from({length:5},()=>MPALPHA[Math.floor(Math.random()*MPALPHA.length)]).join('');
 const mpKey=n=>String(n||'').trim().toLowerCase();
 let MP=null;
+
+const RELAY='wss://void-engineers-relay.sestar2025.workers.dev/room/';
+const relayRoom=c=>'TC'+c;
+function relayOpen(code,onMsg,onGone){
+  return new Promise((res,rej)=>{let ws,done=false;try{ws=new WebSocket(RELAY+relayRoom(code))}catch(e){return rej({type:'relay'})}
+    const to=setTimeout(()=>{if(!done){done=true;try{ws.close()}catch(e){}rej({type:'timeout'})}},9000);
+    const ping=setInterval(()=>{try{ws.readyState===1&&ws.send('{"t":"ping"}')}catch(e){}},25000);
+    ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(!done&&m.t==='hello'){done=true;clearTimeout(to);res({ws,hello:m})}else if(done)onMsg(m)};
+    ws.onerror=()=>{if(!done){done=true;clearTimeout(to);clearInterval(ping);rej({type:'relay'})}};
+    ws.onclose=()=>{clearInterval(ping);clearTimeout(to);if(!done){done=true;rej({type:'relay'})}else onGone()};
+  });
+}
 const NET={
   loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>{const urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];let i=0;const go=()=>{if(i>=urls.length)return rej(new Error('Could not load the connection library. Check your internet.'));const s=document.createElement('script');s.src=urls[i++];s.onload=()=>window.Peer?res():go();s.onerror=go;document.head.appendChild(s)};go()})},
   ice(mode){return mode==='lan'?[]:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},...MP_TURN]},
@@ -1197,6 +1209,10 @@ const NET={
     if(window.__MPBC){const ch=new BroadcastChannel('toc-'+code),peers=new Set();
       ch.onmessage=e=>{const m=e.data;if(m.to!=='h')return;if(m.k==='hello'){peers.add(m.from);cb.open(m.from)}else if(m.k==='bye'){peers.delete(m.from);cb.close(m.from)}else if(m.k==='d')cb.msg(m.from,m.d)};
       return{send:(p,d)=>ch.postMessage({to:p,k:'d',d}),drop:p=>{ch.postMessage({to:p,k:'x'});peers.delete(p)},close:()=>{peers.forEach(p=>ch.postMessage({to:p,k:'x'}));ch.close()}}}
+    if(mode!=='lan'){const r=await relayOpen(code,m=>{if(m.t==='g')cb.msg('p'+m.from,m.d);else if(m.t==='left')cb.close('p'+m.id)},()=>{if(cb.err)cb.err({type:'relay-closed'})});
+      if(r.hello.host!==r.hello.id){r.ws.close();throw{type:'unavailable-id'}}
+      const sendTo=(p,d)=>{try{r.ws.send(JSON.stringify({t:'g',to:+String(p).slice(1),d}))}catch(e){}};
+      return{send:sendTo,drop:p=>{},close:()=>{try{r.ws.close()}catch(e){}}}}
     await NET.loadPeer();
     return new Promise((res,rej)=>{const peer=new Peer('toc-'+code,{config:{iceServers:NET.ice(mode)}});const conns={};let n=0,up=false;
       peer.on('open',()=>{up=true;res({send:(p,d)=>{try{conns[p]&&conns[p].send(d)}catch(e){}},drop:p=>{try{conns[p]&&conns[p].close()}catch(e){}delete conns[p]},close:()=>{try{peer.destroy()}catch(e){}}})});
@@ -1210,6 +1226,9 @@ const NET={
       ch.postMessage({to:'h',k:'hello',from:id});
       setTimeout(()=>{if(!got)cb.err({type:'peer-unavailable'})},2500);
       return{send:d=>ch.postMessage({to:'h',k:'d',from:id,d}),close:()=>{ch.postMessage({to:'h',k:'bye',from:id});ch.close()}}}
+    if(mode!=='lan'){let hid=0;const r=await relayOpen(code,m=>{if(m.t==='g')cb.msg(m.d);else if(m.t==='left'&&m.id===hid)cb.close();else if(m.t==='host'&&m.id!==hid)cb.close()},()=>cb.close());
+      if(r.hello.host===r.hello.id){r.ws.close();throw{type:'peer-unavailable'}}
+      hid=r.hello.host;return{send:d=>{try{r.ws.send(JSON.stringify({t:'g',to:'host',d}))}catch(e){}},close:()=>{try{r.ws.close()}catch(e){}}}}
     await NET.loadPeer();
     return new Promise((res,rej)=>{const peer=new Peer({config:{iceServers:NET.ice(mode)}});let conn=null,opened=false;
       const fail=e=>{if(!opened)rej(e);else cb.err&&cb.err(e)};
@@ -1221,7 +1240,7 @@ const NET={
     });
   }
 };
-const NETERR=e=>e&&e.type==='peer-unavailable'?'No game found with that code. Check it and try again (the host must have their lobby open).':e&&e.type==='unavailable-id'?'That code is already in use. Try again.':e&&e.type==='timeout'?'Timed out. The two devices could not reach each other. Try the other connection mode.':e&&e.message?e.message:'Could not connect. '+((e&&e.type)||'');
+const NETERR=e=>e&&e.type==='relay'?'Could not reach the game server. Check your internet.':e&&e.type==='peer-unavailable'?'No game found with that code. Check it and try again (the host must have their lobby open).':e&&e.type==='unavailable-id'?'That code is already in use. Try again.':e&&e.type==='timeout'?'Timed out. The two devices could not reach each other. Try the other connection mode.':e&&e.message?e.message:'Could not connect. '+((e&&e.type)||'');
 function heroSum(h){if(!h)return null;let w='';try{w=wpn(h).n}catch(e){}
   return{name:h.name,cls:h.cls,cn:CLASSES[h.cls]?CLASSES[h.cls].n:'',icon:h.icon,toon:h.toon,armor:h.armor,lvl:lvlOf(h),hp:h.hp,mhp:maxHp(h),mp:h.mp,mmp:maxMp(h),hm:hasMp(h),sta:h.sta||0,msta:maxSta(h),hs:hasSta(h),s:{...h.s},w}}
 const mpGuest=name=>{state.guests=state.guests||{};const k=mpKey(name);return state.guests[k]=state.guests[k]||{name,chars:[],last:0}};
@@ -1321,7 +1340,7 @@ function mpCreateHtml(){
 }
 function mpMenuHtml(){
   const nm=(()=>{try{return localStorage.getItem('toc_mpname')||''}catch(e){return ''}})();
-  const mode=`<div class="mpcl">${Object.entries(MPMODES).map(([k,v])=>`<button class="mpch${MP.mode===k?' sel':''}" data-a="mpMode" data-v="${k}"><div><b>${v}</b><div class="sm">${k==='lan'?'Phones on the same network':k==='web'?'Friends anywhere':'Works either way (recommended)'}</div></div></button>`).join('')}</div>`;
+  const mode=`<div class="mpcl">${Object.entries(MPMODES).map(([k,v])=>`<button class="mpch${MP.mode===k?' sel':''}" data-a="mpMode" data-v="${k}"><div><b>${v}</b><div class="sm">${k==='lan'?'Direct link, same network (needs internet to start)':k==='web'?'Friends anywhere, any network':'Friends anywhere (recommended)'}</div></div></button>`).join('')}</div>`;
   if(MP.ui==='menu')return `<div class="mpw"><div class="mpm"><div class="pix big">Co-op</div><div class="mut sm">Up to 4 players. The host is the party leader and keeps everyone's heroes.</div>
     <div class="row2"><button class="primary" data-a="mpHostForm">Host a game</button><button class="primary" data-a="mpJoinForm">Join a game</button></div><div class="row2"><button class="ghost" data-a="mpClose">Close</button></div></div></div>`;
   if(MP.ui==='host')return `<div class="mpw"><div class="mpm"><div class="pix big">Host a game</div>${mode}<input id="mp_name" class="nameinp" maxlength="14" placeholder="Your name" value="${esc(nm)}">
@@ -2211,7 +2230,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.62';
+const VERSION='1.63';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
