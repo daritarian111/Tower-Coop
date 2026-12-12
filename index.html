@@ -454,15 +454,15 @@ const SKILLS={
   backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4},d:'Only while hidden: strike one foe from the shadows. Always lands: 150% damage, or 200% on a critical hit'}
 };
 const STAT_HELP=`<p><b>Every stat is at least 2 and at most 10.</b> Your class sets the starting values. Every 5 levels a hero earns 3 points to raise any stat except Luck. Luck is random and cannot be raised.</p>
-<p><b>Agility (AGI)</b><br>Dodge: (AGI + SPD) × 3%.<br>Light weapons (daggers, dirks and the like) use AGI for hit chance and bonus damage instead of Brawn.<br>Stamina: +1 max Stamina per point.<br>Skills: raises the chance of <i>Trip</i> and <i>Hide</i>, and Hide needs AGI 3. Twin Strike uses your weapon stat for its hit chance.</p>
-<p><b>Speed (SPD)</b><br>Turn order: the faster hero acts first.<br>Dodge: counts in the dodge formula above. Heavy armor lowers it.<br>Stamina: +15 max Stamina per point (it powers Power Attack, Twin Strike, Trip and Hide), +1 per level, base 20, capped at 150. Stamina only recovers 10% after each fight, and fully after a boss.</p>
+<p><b>Agility (AGI)</b><br>Dodge: (AGI + SPD) × 3%.<br>Light weapons (daggers, dirks and the like) use AGI for hit chance and bonus damage instead of Brawn.<br>Stamina: +1 max Stamina per point.<br>Skills: raises the chance of <i>Trip</i> and <i>Hide</i>, and Hide needs AGI 3. Multistrike uses your weapon stat for its hit chance.</p>
+<p><b>Speed (SPD)</b><br>Turn order: the faster hero acts first.<br>Dodge: counts in the dodge formula above. Heavy armor lowers it.<br>Stamina: +15 max Stamina per point (it powers Power Attack, Multistrike, Trip and Hide), +1 per level, base 20, capped at 150. Stamina only recovers 10% after each fight, and fully after a boss.</p>
 <p><b>Brawn (BRW)</b><br>HP: +5 max HP per point, plus extra HP each level.<br>Heavy weapons (swords, axes, hammers, bows and the like) use BRW for hit chance and bonus damage.<br>Gear: many weapons and armors need a minimum BRW.<br>Defense: +1 for every 4 BRW. HP regen: +1 HP per turn for every 4 BRW.<br>Skills: Trip needs BRW 4, Cover needs BRW 3.</p>
 <p><b>Willpower (WIL)</b><br>HP: +5 max HP per point.<br>Regen: from WIL 3, restores MP and Stamina each turn.<br>Resistance: your defense against Fear and other mind effects (WIL × 9% to resist Fear).</p>
 <p><b>Intelligence (INT)</b><br>Aptitude: adds to Aptitude (below).<br>Spell power: damage and healing = the spell's base + INT × the spell's tier multiplier. Cantrips such as Ember scale with INT as well.<br>Identify chance: 50% + INT × 8. Fear: 50% + 5% per INT or BRW, whichever is higher. Some armor adds dodge from INT.</p>
 <p><b>Wisdom (WIS)</b><br>Aptitude: adds to Aptitude (below).<br>Spell accuracy: spells hit 90% + WIS (spells ignore dodge).<br>Effects: Slow and Blind chance rise 6% per point of WIS.<br>Skills: every skill needs a little WIS (Trip, Cover and Hide need WIS 2).</p>
 <p><b>Aptitude (INT + WIS)</b><br>Max MP: 10, plus 3 per Aptitude point up to 5, plus 8 for every point above 5. Each level adds your full Aptitude in MP.<br>Spells: stronger spells need a minimum Aptitude.</p>
 <p><b>Luck (LCK)</b><br>Random at the start. Helps with critical hits, loot and gold, skill success, and rolling near the top of a weapon's damage range.</p>
-<p><b>Special actions</b><br><i>Power Attack</i>: a heavy blow, more damage but less accuracy (Brute; needs a heavy weapon).<br><i>Twin Strike</i>: hit the same foe several times (Lithe; needs a light weapon or bow).<br><i>Steal</i>: try to snatch an item from a foe (Thief).<br><i>Burst</i>: cast a spell on everyone at once (Spell Caster).</p>
+<p><b>Special actions</b><br><i>Power Attack</i>: a heavy blow, more damage but less accuracy (Brute; needs a heavy weapon).<br><i>Multistrike</i>: hit the same foe several times (Lithe; needs a light weapon or bow).<br><i>Steal</i>: try to snatch an item from a foe (Thief).<br><i>Burst</i>: cast a spell on everyone at once (Spell Caster).</p>
 <p><b>Attacks</b><br>Weapon hit chance = 88% + AGI or BRW − the target's dodge. Weapon damage = the weapon's roll + AGI or BRW + any training bonus.</p>`;
 const SN={agi:'AGI',spd:'SPD',str:'BRW',wil:'WIL',int:'INT',wis:'WIS'};
 const reqOk=(h,r)=>!r||Object.keys(r).every(k=>h.s[k]>=r[k]);
@@ -475,7 +475,7 @@ const TECHLINES={
 };
 const SPECIALS={
   power:{n:'Power Attack',cls:'brute',sta:7,d:'A heavy blow: more damage, less accuracy'},
-  twin:{n:'Twin Strike',cls:'lithe',sta:7,d:'Strike the same foe several times'},
+  twin:{n:'Multistrike',cls:'lithe',sta:7,d:'Strike the same foe several times'},
   burst:{n:'Burst',cls:'caster',d:'Cast a spell on every ally or foe at once'},
   steal:{n:'Steal',cls:'slate',sta:3,d:'Try to snatch an item from a foe'}
 };
@@ -483,18 +483,18 @@ const SPEC_COST=[120,360,720,1800];   // learn, then tiers 2-4
 const STEAL_COST=[120,180,720,2880];   // Steal tiers 2-4 cost the Training ladder's 1st, 3rd and 5th steps
 const specCost=(k,i)=>k==='steal'?STEAL_COST[i]:SPEC_COST[i];
 const STEAL_ONCE=true;                // a foe can only be robbed once
-const specName=(k,t)=>k==='twin'?(t>=4?'Flurry':t>=3?'Triple Strike':'Twin Strike'):SPECIALS[k].n;
+const specName=(k,t)=>SPECIALS[k].n;
 const burstSpells=h=>h.spells.filter(x=>!SPELLS[x].cantrip&&SPELLS[x].type!=='bless'&&SPELLS[x].type!=='identify'&&SPELLS[x].type!=='haste');
 const burstMul=t=>t>=4?1.5:t>=3?2:2.5;
 const STA_TIER={power:[7,9,12,15],twin:[7,10,13,17]};   // Stamina cost climbs with the tier
 const staCost=(h,k)=>STA_TIER[k]?STA_TIER[k][Math.min(3,(h.specials[k]||1)-1)]:SPECIALS[k].sta;
 const specMin=(h,k)=>{const t=h.specials[k]||1;if(k==='burst'){const l=burstSpells(h);return l.length?Math.min(...l.map(x=>Math.floor(SPELLS[x].mp*burstMul(t)))):999}return staCost(h,k)};
-const TWIN_MUL=[.6,.7,.55,.6],POWER_MUL=[1.4,1.6,1.8,2],POWER_PEN=[20,15,10,10];   // Twin Strike damage per strike by tier; Power Attack hit penalty by tier
-const specGate=(h,k)=>{const w=wpn(h);return k==='power'&&(w.light||w.ranged)?'needs a heavy weapon':k==='twin'&&!w.light?'needs a light weapon':''};   // Power Attack = Brawn weapons, Flurry = Agility weapons
+const TWIN_MUL=[.6,.7,.55,.6],POWER_MUL=[1.4,1.6,1.8,2],POWER_PEN=[20,15,10,10];   // Multistrike damage per strike by tier; Power Attack hit penalty by tier
+const specGate=(h,k)=>{const w=wpn(h);return k==='power'&&(w.light||w.ranged)?'needs a heavy weapon':k==='twin'&&!w.light?'needs a light weapon':''};   // Power Attack = Brawn weapons, Multistrike = Agility weapons
 const specCan=(h,k)=>!specGate(h,k)&&(k==='burst'?h.mp>=specMin(h,k):h.sta>=staCost(h,k));
 const specMpTxt=(h,k)=>k==='burst'?'from '+(specMin(h,k)<999?specMin(h,k):'?')+' MP':staCost(h,k)+' STA';
 const tierText=(k,i)=>k==='power'?`×${POWER_MUL[i-1]} damage, −${POWER_PEN[i-1]||10}% hit chance, can't crit, ignores resistances`
-  :k==='twin'?(['2 strikes at ×0.6 damage each','2 strikes at ×0.7 damage each','Triple Strike: 3 strikes at ×0.55 each','Flurry: 4 strikes at ×0.6 each'][i-1])
+  :k==='twin'?(['2 strikes at ×0.6 damage each','2 strikes at ×0.7 damage each','3 strikes at ×0.55 each','4 strikes at ×0.6 each'][i-1])
   :k==='burst'?(['Spell cost ×2.5, hits everyone at 80%','Full 100% effect','Spell cost ×2','Spell cost ×1.5'][i-1])
   :(['30% chance of a Lo item','40% chance','Success may give a Mid item (20%)','Success may give a Hi item (10%)'][i-1]);
 const TIERS=[['lo','Lo-',1,1],['mid','Mid-',2,3],['hi','Hi-',3,5]]; // key, prefix, power x, price x
@@ -1035,7 +1035,7 @@ function infoHtml(h,t,k){
     if(k==='power')L2.push(`Attack at <b>${clamp(base-(POWER_PEN[tr-1]||10),20,98)}%</b> to hit against a foe with no dodge; damage is multiplied before Defense.`,`Costs ${mp} Stamina.`);
     if(k==='twin')L2.push('Every strike rolls its own hit and crit. A resistance only slows the first strike; weaknesses apply to every strike. If the target falls early the rest are lost.',`Costs ${mp} Stamina.`);
     if(k==='burst')L2.push(`Pick a spell (not cantrips or Bless). It costs <b>${burstMul(tr)}×</b> its usual MP, rounded down, and affects all ${'allies or foes'} at <b>${tr>=2?100:80}%</b>. Each foe rolls its own crit and chance.`);
-    if(k==='steal')L2.push(`<b>Chance</b> = ${tr>=2?40:30}% to take a random Lo-grade item.`+(tr>=3?` On success: ${tr>=4?'10% Hi, ':''}20% Mid.`:'')+(STEAL_ONCE?' Each foe can only be robbed once.':''),`Costs ${mp} Stamina.`);
+    if(k==='steal')L2.push(`<b>Chance</b> = ${tr>=2?40:30}% to steal. A success is gold 70% of the time (half of what the foe would drop on a kill, rounded up) and an item 30% of the time.`+(tr>=3?` Items: Lo grade${tr>=4?', 10% Hi':''}, 20% Mid.`:' Items are Lo grade.')+(STEAL_ONCE?' Each foe can only be robbed once.':''),`Costs ${mp} Stamina.`);
     return `<h3 class="pix" style="margin:0 0 6px">${nm}</h3>`+L(L2);
   }
   if(t==='skill'){
@@ -1925,7 +1925,7 @@ async function heroAttack(h,t,o={}){
     if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult&&!o.critTotal)raw=Math.ceil(raw*o.mult);if(sure&&!o.noHideBonus)raw=Math.ceil(raw*1.1);
     const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(o.critTotal)raw=Math.ceil(raw*(crit?o.critTotal:o.mult));else if(crit)raw=Math.ceil(raw*1.5);
     const flyW=t.fly&&(w.ranged||/dagger$/.test(h.weapon));   // flyers are weak to ranged weapons; a dagger can be thrown
-    let em0=elemMult(t,w.t);if(em0===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))em0=1;   // Power Attack ignores resistance; later Twin Strike blows only meet it once
+    let em0=elemMult(t,w.t);if(em0===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))em0=1;   // Power Attack ignores resistance; later Multistrike blows only meet it once
     const m=em0*(flyW?1.5:1);
     let dmg=dmgCalc(raw,t.def,m);
     const NK=neckOf(h);
@@ -2057,6 +2057,8 @@ async function useSpecial(h,k){
     const shade=!!h.hidden;h.hidden=false;h.sta-=SPECIALS.steal.sta;refresh();logLine(shade?`${h.name} creeps up on ${t.name} from the shadows.`:`${h.name} tries to steal from ${t.name}.`);
     await lunge(h.el,t.el,.7);
     if(Math.random()*100<(tier>=2?40:30)+(shade?15:0)){
+      const topL=Math.max(...B.heroes.map(lvlOf)),[ga,gb]=goldRange(t.lvl||1),gold=topL-(t.lvl||1)>=ZERO_GOLD_GAP?0:Math.ceil(rnd(ga,gb)/2);   // half of what a kill would pay (round up); the kill payout itself is unchanged
+      if(gold>0&&Math.random()<.7){h.gold=(h.gold||0)+gold;if(STEAL_ONCE)t.robbed=true;float(t.el,'Stolen!','crit');fx(t.el,'🤏');logLine(`${h.name} steals ${gold} gold from ${t.name}!`);save();refresh();await sleep(450);await back(h.el);return true}
       const r=Math.random();
       const grade=tier>=4&&r<.10?'hi':tier>=3&&r<(tier>=4?.30:.20)?'mid':'lo';
       const fam=Object.keys(FAMS)[rnd(0,Object.keys(FAMS).length-1)],ik=fam+'_'+grade;
@@ -2482,7 +2484,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.80';
+const VERSION='1.81';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
@@ -2515,6 +2517,7 @@ async function startBattle(boss){
   const keys=window.__keys||(boss?bossKeys(F):Array.from({length:cnt},()=>F.pool[rnd(0,F.pool.length-1)]));
   const fm=floorCtx(F);
   const foes=keys.map((k,i)=>mkFoe(k,i,fm));
+  if(state.floor===0)foes.forEach(f=>{f.maxHp=f.hp=Math.round(f.maxHp*1.5);f.min=Math.round(f.min*1.5);f.max=Math.max(f.min+1,Math.round(f.max*1.5))});   // floor 1: all foes +50% HP and damage
   if(heroes0.length===2&&state.floor===0)foes.forEach(f=>{f.maxHp=f.hp=Math.round(f.maxHp*1.2)});   // a party of two meets +20% foe HP on floor 1
   if(foes[0].head)await dragPreload();
   const heroes=state.heroes;
