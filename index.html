@@ -568,10 +568,14 @@ Object.assign(FOES,{
   voltwasp:{name:'Volt Wasp',icon:'🐝',lvl:18,hp:75,min:15,max:21,def:1,spd:8,dodge:30,rp:22,img:'voltwasp',imgH:58,fr:['shock','slash'],atks:[{f:['shock'],v:'zaps'},{f:['slash'],v:'slashes at'}],...VOLT,fly:1},
   stormlord:{name:'Thunder Roc',icon:'🦅',lvl:20,hp:900,min:20,max:28,def:4,spd:6,dodge:10,rp:360,img:'thunderhawk',imgH:82,bigS:1.3,fr:['talon','wing'],atks:[{f:['talon'],v:'rakes'},{f:['wing'],v:'buffets'}],...VOLT,boss:true},
   tempestking:{name:'Tempest Colossus',icon:'🗿',lvl:22,hp:1200,min:22,max:31,def:6,spd:3,dodge:0,rp:480,img:'crystalgolem',imgH:87,bigS:1.3,fr:['punch','shards'],atks:[{f:['punch'],v:'punches'},{f:['shards'],v:'unleashes a shard storm on'}],...VOLT,resist:['pierce','blade'],boss:true},
+  lion:{name:'Gilded Lion',icon:'🦁',lvl:24,hp:190,min:22,max:30,def:4,spd:5,dodge:5,rp:40,weak:['dark'],resist:['ice'],immune:[],img:'lion',imgH:56,fr:['atk'],atks:[{f:['atk'],v:'pounces on'}]},
+  unicorn:{name:'Winged Unicorn',icon:'🦄',lvl:25,hp:170,min:21,max:29,def:3,spd:8,dodge:20,rp:40,weak:['dark'],resist:['ice'],immune:[],fly:1,img:'unicorn',imgH:60,fr:['atk'],atks:[{f:['atk'],v:'charges'}]},
+  sphinx:{name:'Sphinx',icon:'🗿',lvl:26,hp:210,min:22,max:31,def:5,spd:3,dodge:5,rp:44,weak:['dark'],resist:['blunt'],immune:[],img:'sphinx',imgH:57,fr:['atk'],atks:[{f:['atk'],v:'roars at'}]},
+  harpy:{name:'Harpy',icon:'🪽',lvl:24,hp:125,min:21,max:28,def:1,spd:8,dodge:28,rp:34,weak:['dark'],resist:[],immune:[],fly:1,img:'harpy',imgH:58,fr:['atk'],atks:[{f:['atk'],v:'rakes'}]},
   cherub:{name:'Cherub',icon:'👼',lvl:24,hp:130,min:20,max:27,def:1,spd:7,dodge:25,rp:34,weak:['dark'],resist:['ice'],immune:[],fly:1},
-  sentinel:{name:'Sentinel',icon:'🛡️',lvl:25,hp:220,min:22,max:30,def:7,spd:2,dodge:0,rp:42,weak:['dark','lightning'],resist:['blade','pierce'],immune:[]},
-  seraph:{name:'Seraph Adept',icon:'🪽',lvl:25,hp:150,min:21,max:29,def:2,spd:5,dodge:15,rp:42,weak:['dark'],resist:['fire'],immune:[],magic:true,spellEl:'fire',fly:1},
-  archon:{name:'Archon of Dawn',icon:'☀️',lvl:27,hp:1500,min:26,max:36,def:6,spd:5,dodge:5,rp:600,weak:['dark'],resist:['fire','blunt'],immune:[],boss:true},
+  sentinel:{name:'Sentinel',icon:'🛡️',lvl:25,hp:220,min:22,max:30,def:7,spd:2,dodge:0,rp:42,weak:['dark','lightning'],resist:['blade','pierce'],immune:[],img:'sentinel',imgH:58,fr:['atk'],atks:[{f:['atk'],v:'thrusts a spear at'}]},
+  seraph:{name:'Seraph Adept',icon:'🪽',lvl:25,hp:150,min:21,max:29,def:2,spd:5,dodge:15,rp:42,weak:['dark'],resist:['fire'],immune:[],magic:true,spellEl:'fire',fly:1,img:'seraph',imgH:52,fr:['cast'],castV:'sends a burst of holy fire at'},
+  archon:{name:'Archon of Dawn',icon:'☀️',lvl:27,hp:1500,min:26,max:36,def:6,spd:5,dodge:5,rp:600,weak:['dark'],resist:['fire','blunt'],immune:[],boss:true,img:'seraph',imgH:78,bigS:1.3,fr:['cast'],atks:[{f:['cast'],v:'smites'}]},
   throne:{name:'Throne Angel',icon:'👑',lvl:29,hp:1900,min:28,max:39,def:7,spd:4,dodge:5,rp:760,weak:['dark'],resist:['fire','blade'],immune:[],boss:true},
   shade:{name:'Shade',icon:'👤',lvl:30,hp:180,min:26,max:35,def:1,spd:7,dodge:30,rp:48,weak:['fire'],resist:['blade','pierce'],immune:['dark','poison']},
   gargoyle:{name:'Night Gargoyle',icon:'🗿',lvl:31,hp:260,min:28,max:38,def:8,spd:3,dodge:0,rp:56,weak:['fire','blunt'],resist:['pierce','ice'],immune:['dark','poison']},
@@ -604,8 +608,8 @@ const FLOORS=[
   {name:'Floor 12 — The Tempest Spire',theme:'Lightning',lv:[31, 32],bl:34,pool:['sparkimp','thunderhawk','crystalgolem','stormcloud','voltserp','voltwasp'],n:[3,4],fights:12,boss:'tempestking'},
   {name:'Floor 13 — The Ossuary',theme:'Undead',lv:[33, 34],bl:35,pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear'},
   {name:'Floor 14 — The Charnel Vault',theme:'Undead',lv:[36, 37],bl:39,pool:['zombie','zombie','zbrute','zcaster','zdog','zcrow'],n:[3,4],fights:12,boss:'zbear2'},
-  {name:'Floor 15 — The Radiant Cloister',theme:'Angelic',lv:[38, 39],bl:40,pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'archon'},
-  {name:'Floor 16 — The Choir of Light',theme:'Angelic',lv:[41, 42],bl:44,pool:['cherub','sentinel','seraph'],n:[3,4],fights:14,boss:'throne'},
+  {name:'Floor 15 — The Radiant Cloister',theme:'Angelic',lv:[38, 39],bl:40,pool:['sentinel','seraph','lion','harpy'],n:[3,4],fights:14,boss:'archon'},
+  {name:'Floor 16 — The Choir of Light',theme:'Angelic',lv:[41, 42],bl:44,pool:['sentinel','seraph','unicorn','sphinx','harpy'],n:[3,4],fights:14,boss:'throne'},
   {name:'Floor 17 — The Gloaming',theme:'Dark',lv:[43, 44],bl:45,pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'voidknight'},
   {name:'Floor 18 — The Abyssal Gate',theme:'Dark',lv:[46, 47],bl:49,pool:['shade','gargoyle','voidcaster','duskwolf'],n:[3,4],fights:14,boss:'abyssal'},
   {name:'Floor 19 — The Gauntlet of Champions',theme:'Boss Rush',pool:[],n:[1,1],fights:0,rush:['forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal','kingslime'],rushM:1.3,boss:'forestqueen'},
@@ -2007,7 +2011,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.58';
+const VERSION='1.59';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
