@@ -1788,9 +1788,9 @@ async function foeRoar(f,t){
   refresh();await sleep(350);foeFr(f,null);
 }
 /* constrict: the target's sprite vanishes, the serpent's coiled pose takes its place and squeezes (shrink/full, twice), then both return */
-async function constrictAnim(f,t){
+async function constrictAnim(f,t,frame){
   const sp=t.el.querySelector('.spr'),im=f.el.querySelector('img.foeimg');
-  foeFr(f,'constrict');if(sp)sp.style.visibility='hidden';
+  foeFr(f,frame||'constrict');if(sp)sp.style.visibility='hidden';
   if(im){im.style.transition='transform .22s ease-in-out';for(let k=0;k<2;k++){im.style.transform='scale(.86)';await sleep(250);im.style.transform='scale(1)';await sleep(250)}im.style.transition='';im.style.transform=''}
   else await sleep(1000);
   if(sp)sp.style.visibility='';
@@ -1802,7 +1802,7 @@ async function foeAttack(f,t,ambush){
   const bl=f.blind>0?30:0,chance=clamp(90-dodgeOf(t)-bl,bl?5:25,95);
   if(t.hidden)float(t.el,'Unseen','miss');
   else if(Math.random()*100>=chance)float(t.el,'Dodge!','miss');
-  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t)-lvEdge(t,f));if(t.defending)d=Math.ceil(d/2);if(f.constrict)await constrictAnim(f,t);{const k=f.key||'';if(/frog/.test(k))sfx('sfx_frog');else if(/slime/.test(k))sfx('sfx_slime')}await hurt(t,d)}
+  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t)-lvEdge(t,f));if(t.defending)d=Math.ceil(d/2);{const cf=f.constrict?'constrict':(A&&A.f[0]==='engulf'?'engulf':null);if(cf)await constrictAnim(f,t,cf)}{const k=f.key||'';if(/frog/.test(k))sfx('sfx_frog');else if(/slime/.test(k))sfx('sfx_slime')}await hurt(t,d)}
   await back(f.el);if(A)foeFr(f,null);
 }
 async function breath(f){   // heads: every 4th round all heads breathe on the whole party; four breaths together ≈ 150% of one head's hit
@@ -2012,7 +2012,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.60';
+const VERSION='1.61';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
