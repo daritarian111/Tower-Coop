@@ -882,14 +882,15 @@ function renderSetup(){
     }
     const left=`<div class="l"><img class="big" src="img/toon${sl.toon}.webp" alt="${TOONNAME[sl.toon]}"><div class="pix" style="font-size:18px">${TOONNAME[sl.toon]}</div>
       ${sl.cls?`<div class="mut sm" style="margin-top:2px">${CLASSES[sl.cls].n}</div><div class="sm" style="margin-top:4px;line-height:1.6">${STATS.map(([k,n])=>`<span style="display:inline-block;min-width:44%">${n} <b>${slSt(sl)[k]}</b></span>`).join('')}</div>`:''}
-      <div style="margin-top:6px">${sl.cls?btn('Change class','suStats',{i},false,'ghost')+(sl.custom?'':btn(sl.st?'✏️ Edit custom stats':'✏️ Custom stats','suCust',{i},false,'ghost')):''}${btn('Change avatar','suAvatar',{i},false,'ghost')}</div></div>`;
+      <div style="margin-top:6px">${sl.cls?btn('Change class','suStats',{i},false,'ghost'):''}${btn('Change avatar','suAvatar',{i},false,'ghost')}</div></div>`;
     let right;
     if(!sl.cls){   // step 2: pick a stat package
-      right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Choose stats</div>${Object.keys(CLASSES).map(k=>{const c=CLASSES[k];
+      right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Choose stats</div><button class="cpick" data-a="suCust0" data-i="${i}"><b>✏️ Build your own stats</b><div class="mut sm">Spend 18 points however you like (each stat 2–${STAT_CAP1}). You'll then pick a starting kit.</div></button>${Object.keys(CLASSES).map(k=>{const c=CLASSES[k];
         return `<button class="cpick" data-a="suPick" data-i="${i}" data-k="${k}"><b>${c.icon} ${c.n}</b><div class="mut sm">${CLASS_DESC[k]}</div><div class="sm" style="margin-top:3px">${STATS.map(([a])=>a.toUpperCase()+' '+c.st[a]).join(' · ')}</div></button>`}).join('')}</div>`;
     }else if(sl.custom){   // step 2b: spend 18 points on your own stats
       const st=sl.st,used=STATS.reduce((a,[k])=>a+st[k],0),left=18-used;
       right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Custom stats · each stat 2–5 · 18 points in total</div>
+        <div class="mut sm" style="margin-bottom:3px">Starting kit (weapon, armor, skills)</div><div class="row" style="justify-content:flex-start;gap:4px;flex-wrap:wrap;margin:0 0 6px">${Object.keys(CLASSES).map(k=>btn(CLASSES[k].icon+' '+CLASSES[k].n,'suGear',{i,k},false,sl.cls===k?'primary':'ghost')).join('')}</div>
         <div class="sm" style="margin-bottom:6px"><b style="color:${left?'var(--gold)':'#7fd68a'}">Points left: ${left}</b></div>
         ${STATS.map(([k,n,d])=>`<div class="ri" style="padding:4px 0"><div><b>${n}</b><div class="mut sm">${d}</div></div><span style="display:flex;gap:8px;align-items:center">${btn('−','suInc',{i,k,d:-1},st[k]<=2)}<b style="min-width:20px;text-align:center">${st[k]}</b>${btn('+','suInc',{i,k,d:1},st[k]>=STAT_CAP1||left<=0)}</span></div>`).join('')}
         <div class="row" style="margin-top:8px">${btn('Use class stats','suCustReset',{i},false,'ghost')}${btn('Done','suDone',{i},left!==0,'primary')}</div></div>`;
@@ -1125,9 +1126,11 @@ const A={
   suWeapon:d=>{SU.slots[+d.i].weapon=d.k;renderSetup()},
   suLook:d=>{SU.slots[+d.i].toon=+d.t;renderSetup()},
   suAvatar:d=>{SU.slots[+d.i].toon=null;renderSetup()},
+  suCust0:d=>{const sl=SU.slots[+d.i];sl.cls='brute';sl.weapon=CLASSES.brute.weapon;sl.spell=null;sl.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};sl.custom=true;renderSetup()},
+  suGear:d=>{const sl=SU.slots[+d.i];sl.cls=d.k;sl.weapon=CLASSES[d.k].weapon;sl.spell=CLASSES[d.k].pick?'mend':null;renderSetup()},
   suCust:d=>{const sl=SU.slots[+d.i];if(!sl.st)sl.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};sl.custom=true;renderSetup()},
   suInc:d=>{const sl=SU.slots[+d.i],v=sl.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+sl.st[k],0);if(v<2||v>STAT_CAP1||(+d.d>0&&used>=18))return;sl.st[d.k]=v;renderSetup()},
-  suCustReset:d=>{const sl=SU.slots[+d.i];sl.st=null;sl.custom=false;renderSetup()},
+  suCustReset:d=>{const sl=SU.slots[+d.i];sl.st=null;sl.custom=false;sl.cls=null;renderSetup()},
   suDone:d=>{const sl=SU.slots[+d.i];if(STATS.reduce((a,[k])=>a+sl.st[k],0)!==18)return;sl.custom=false;
     const w=WEAPONS[sl.weapon];if(!w||sl.st.str<(w.str||0)){sl.weapon=STARTW.find(k=>sl.st.str>=(WEAPONS[k].str||0))||CLASSES[sl.cls].weapon}
     if(CLASSES[sl.cls].pick){const l=startSpells(sl.cls,sl.st);if(!l.includes(sl.spell))sl.spell=l[0]||'mend'}
@@ -1438,11 +1441,13 @@ function mpCreateHtml(){
   const F=MP.form,TN=TOONNAME;
   return `<div class="mpw"><div class="mpm"><div class="pix big">New hero</div>
    <div class="mpcl">${[1,2,3,4].map(t=>`<button class="mpch${F.toon===t?' sel':''}" data-a="mpForm" data-k="toon" data-v="${t}"><img src="img/toon${t}.webp" style="height:54px" alt=""><div><b>${TN[t]}</b></div></button>`).join('')}</div>
-   <div class="mpcl">${Object.keys(CLASSES).map(k=>`<button class="mpch${F.cls===k?' sel':''}" data-a="mpForm" data-k="cls" data-v="${k}"><span style="font-size:28px">${CLASSES[k].icon}</span><div><b>${CLASSES[k].n}</b><div class="sm">${CLASS_DESC[k].split('.')[0]}.</div></div></button>`).join('')}</div>
+   <div class="mpcl"><button class="mpch${F.cust?' sel':''}" data-a="mpCust"><span style="font-size:28px">✏️</span><div><b>Build your own stats</b><div class="sm">18 points, then pick a starting kit below</div></div></button></div>
+   ${F.cust?'<div class="sm mut">Starting kit (weapon, armor, skills):</div>':''}
+   <div class="mpcl">${Object.keys(CLASSES).map(k=>`<button class="mpch${F.cls===k&&!F.cust?' sel':F.cls===k?' sel':''}" data-a="mpForm" data-k="cls" data-v="${k}"><span style="font-size:28px">${CLASSES[k].icon}</span><div><b>${CLASSES[k].n}</b><div class="sm">${CLASS_DESC[k].split('.')[0]}.</div></div></button>`).join('')}</div>
    <input id="mp_hn" class="nameinp" maxlength="14" placeholder="Hero name (default ${esc(MP.name||TN[F.toon])})" value="${esc(F.name||'')}">
    ${F.cust?(()=>{const left=18-STATS.reduce((a,[k])=>a+F.st[k],0);return `<div class="sm" style="margin:4px 0"><b style="color:${left?'var(--gold)':'#7fd68a'}">Points left: ${left}</b> · each stat 2–${STAT_CAP1} at level 1</div>
    <div class="mpcl">${STATS.map(([k,n])=>`<div class="sm" style="display:flex;align-items:center;gap:6px;min-width:46%"><span style="flex:1">${n}</span><button class="ghost" data-a="mpSt" data-k="${k}" data-d="-1" ${F.st[k]<=2?'disabled':''}>−</button><b style="min-width:16px;text-align:center">${F.st[k]}</b><button class="ghost" data-a="mpSt" data-k="${k}" data-d="1" ${F.st[k]>=STAT_CAP1||left<=0?'disabled':''}>+</button></div>`).join('')}</div>`})():''}
-   <div class="row2"><button class="ghost" data-a="mpCust">${F.cust?'Use class stats':'✏️ Build your own stats'}</button></div>
+
    <div class="row2"><button class="ghost" data-a="mpToLobby" ${MP.roster&&MP.roster.length?'':'disabled'}>Cancel</button><button class="primary" data-a="mpCreate">Create hero</button></div></div></div>`;
 }
 function mpMenuHtml(){
@@ -1580,9 +1585,9 @@ Object.assign(A,{
   mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
   mpDel:async d=>{const h=MP.roster&&MP.roster[+d.i];if(!h)return;const i=await modal(`Delete <b>${esc(h.name)}</b> (${esc(h.cn)}, Lv ${h.lvl}) forever? This can't be undone.`,['Cancel','Delete']);if(i===1)MP.net.send({t:'del',idx:+d.i})},
   mpNew:()=>{MP.form={cls:'brute',toon:1,name:''};MP.ui='create';mpRender()},
-  mpForm:d=>{const n=document.getElementById('mp_hn');if(n)MP.form.name=n.value;MP.form[d.k]=d.k==='toon'?+d.v:d.v;if(d.k==='cls')MP.form.cust=false;mpRender()},
-  mpCreate:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(F.cust){const left=18-STATS.reduce((a,[k])=>a+F.st[k],0);if(left!==0){modal(`Spend all 18 points first (${left} left), or tap <b>Use class stats</b>.`,['OK']);return}}MP.net.send({t:'create',cls:F.cls,toon:F.toon,name:n?n.value:'',st:F.cust?F.st:null})},
-  mpCust:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(n)F.name=n.value;F.cust=!F.cust;if(F.cust)F.st={...CLASSES[F.cls].st};mpRender()},
+  mpForm:d=>{const n=document.getElementById('mp_hn');if(n)MP.form.name=n.value;MP.form[d.k]=d.k==='toon'?+d.v:d.v;mpRender()},
+  mpCreate:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(F.cust){const left=18-STATS.reduce((a,[k])=>a+F.st[k],0);if(left!==0){modal(`Spend all 18 points first (${left} left), or tap <b>Build your own stats</b> again to use a class's stats.`,['OK']);return}}MP.net.send({t:'create',cls:F.cls,toon:F.toon,name:n?n.value:'',st:F.cust?F.st:null})},
+  mpCust:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(n)F.name=n.value;F.cust=!F.cust;if(F.cust)F.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};mpRender()},
   mpSt:d=>{const F=MP.form,v=F.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+F.st[k],0);if(v<2||v>STAT_CAP1||(+d.d>0&&used>=18))return;F.st[d.k]=v;const n=document.getElementById('mp_hn');if(n)F.name=n.value;mpRender()},
   mpReady:async()=>{const me0=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);if(!(me0&&me0.ready)&&state.heroes[0]&&statPts(state.heroes[0])>0){const i=await modal(`<p>⭐ <b>${esc(state.heroes[0].name)}</b> has <b>${statPts(state.heroes[0])}</b> unspent stat points. Spend them in Town &amp; Shops, Training Center, Stat Points tab.</p>`,['Ready anyway','Go spend them']);if(i===1){A.mpBack();setTimeout(()=>A.spendPts({i:0}),50);return}}mpCommitNow();const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'ready',v:!(me&&me.ready)})},
   mpRestReq:()=>{const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'rest',v:!(me&&me.rest)})},
@@ -2463,7 +2468,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.76';
+const VERSION='1.77';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
