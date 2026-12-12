@@ -138,7 +138,7 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 .mt{font-size:12px;color:var(--gold);margin:2px 0 5px}
 .mg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
 #menu{min-height:140px}
-#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:50}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
 #modal.on{display:flex}
 .box{background:var(--panel);border:1px solid #9a78e8;border-radius:12px;padding:16px;max-width:380px;width:100%;max-height:90dvh;overflow:auto}
 .box .mb{display:flex;gap:8px;margin-top:12px}.box .mb button{flex:1}
@@ -854,7 +854,7 @@ function openStart(){
   try{lobbyOn();const a=MUS.lob;if(a&&!MUS.muted&&a.readyState<3){let d=0;const f=()=>{if(!d++)kick()};a.addEventListener('canplay',f,{once:true});setTimeout(f,6000)}else kick()}catch(e){kick()}
   const n=[1,2,3].filter(k=>slotInfo(k)).length;
   $('#start').innerHTML=`<div class="stitle"><div class="pix" style="font-size:30px">Tower of Champions</div><div class="sm" style="opacity:.85">v${VERSION}</div></div>
-   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span id="artpct"></span><div class="hint" id="hint"></div></div>`;
+   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}${btn('👥 Co-op','mp',{},false,'primary')}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span id="artpct"></span><div class="hint" id="hint"></div></div>`;
   show('start');bootBar();startHints();
   const rdy=()=>{LOADED=true;clearInterval(_hintT);const st=$('#start'),ab=$('#artbar');if(ab)ab.style.opacity=0;if(st)st.classList.add('rdy')};
   if(LOADED)rdy();else{loadAllP.then(rdy);setTimeout(rdy,600000)}   // the buttons wait for everything to download (safety net: 10 minutes)
@@ -1097,8 +1097,8 @@ const A={
     o.onclick=e=>{if(e.target===o||e.target.id==='usex'){o.remove();return}const b=e.target.closest('[data-hi]');if(!b||b.disabled)return;const h=state.heroes[+b.dataset.hi];if(!ok(h)||!(state.items[k]>0))return;
       state.items[k]--;if(it.kind==='heal')h.hp=Math.min(maxHp(h),h.hp+it.val);else if(it.kind==='mp')h.mp=Math.min(maxMp(h),h.mp+it.val);else h.poison=null;
       sfx('buy');save();o.remove();const bg=$('#bagov');if(bg)bg.remove();renderHub();if(state.items[k]>0||Object.keys(ITEMS).some(x=>state.items[x]>0))A.bag()}},
-  slots:()=>{renderSlots();show('slots')},
-  menu:()=>openStart(),
+  slots:async()=>{if(MP&&MP.gs){await modal('Leave the party first (Party Lobby, then Leave Party, then Quit multiplayer).');return}renderSlots();show('slots')},
+  menu:async()=>{if(MP&&MP.gs){await modal('Leave the party first (Party Lobby, then Leave Party, then Quit multiplayer).');return}openStart()},
   startNew:()=>{const n=[1,2,3].find(k=>!slotInfo(k));if(!n)return;useSlot(n);openSetup()},
   setup:()=>openSetup(),
   slotBack:()=>{if(slotInfo(SLOT)){show('hub');renderHub()}else openSetup()},
@@ -1309,7 +1309,7 @@ async function mpStartJoin(){
   catch(e){MP.ui='join';mpRender();modal(esc(NETERR(e)),['OK']);return}
   MP.role='guest';MP.code=code;MP.net.send({t:'join',name:nm});
 }
-function mpEnd(silent){const was=MP;if(was&&was.gs)try{mpCommitNow(was)}catch(e){}MP=null;if(was&&was.gs){clearTimeout(was._ct);state=was.gs.orig;B=null;$('#menu').innerHTML='';show('hub')}if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
+function mpEnd(silent){const was=MP;if(was&&was.gs)try{mpCommitNow(was)}catch(e){}MP=null;if(was&&was.gs){clearTimeout(was._ct);state=was.gs.orig;B=null;$('#menu').innerHTML='';show(was.fromTitle?'start':'hub')}if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
 const mpPortrait=(s,ht)=>s&&s.toon?`<img src="img/${toonImg(s)}.webp" style="height:${ht}px;width:auto" alt="${esc(s.icon||'')}" onerror="this.outerHTML='${s.icon||'🧙'}'">`:`<span style="font-size:${ht*.6}px">❔</span>`;
 const mpBar=(v,m,c)=>`<div class="mpb ${c}"><i style="width:${Math.round(100*v/Math.max(1,m))}%"></i><span>${v}/${m}</span></div>`;
 function mpCard(p,me){
@@ -1468,10 +1468,10 @@ function mpGSess(m){if(!MP||MP.role!=='guest')return;if(B){MP.pendSess=m;return}
 function mpGBack(){if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
   $('#menu').innerHTML='';B=null;MP.gb=null;if(MP.pendSess){const q=MP.pendSess;MP.pendSess=null;mpGSess(q)}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.ui='lobby';mpRender()}
 Object.assign(A,{
-  mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[]};mpRender()},
+  mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[],fromTitle:document.body.classList.contains('scr-start')};mpRender()},
   lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
   mpMenu:()=>{MP.ui='menu';mpRender()},mpClose:()=>mpEnd(true),
-  mpHostForm:()=>{MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
+  mpHostForm:async()=>{if(MP.fromTitle){await modal('To host, first tap <b>Continue Adventure</b> and open your saved game, then tap <b>Co-op</b> at the top of the hub. Your host game is the one friends play in.');return}MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
   mpMode:d=>{MP.mode=d.v;mpRender()},mpHostGo:()=>mpStartHost(),mpJoinGo:()=>mpStartJoin(),
   mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui=MP.role==='guest'&&MP.sel==null?(MP.roster&&MP.roster.length?'pick':'create'):'lobby';mpRender()},mpLeave:()=>{mpCommitNow();MP.net.send({t:'leave'});MP.sel=null;MP.ui='pick';mpRender()},mpQuit:()=>mpEnd(true),
   mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
@@ -2351,7 +2351,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.67';
+const VERSION='1.68';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
