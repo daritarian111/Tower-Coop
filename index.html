@@ -451,7 +451,7 @@ const SKILLS={
   cover:{n:'Cover',sta:2,cost:45,req:{str:3,wis:2},d:'Take hits aimed at an ally until your next turn'},
   find:{n:'Find',sta:10,cost:60,req:{wis:2},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
   hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish: foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance'},
-  backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4},d:'Only while hidden: strike one foe from the shadows. Always lands and deals double damage'}
+  backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4},d:'Only while hidden: strike one foe from the shadows. Always lands: 150% damage, or 200% on a critical hit'}
 };
 const STAT_HELP=`<p><b>Every stat is at least 2 and at most 10.</b> Your class sets the starting values. Every 5 levels a hero earns 3 points to raise any stat except Luck. Luck is random and cannot be raised.</p>
 <p><b>Agility (AGI)</b><br>Dodge: (AGI + SPD) × 3%.<br>Light weapons (daggers, dirks and the like) use AGI for hit chance and bonus damage instead of Brawn.<br>Stamina: +1 max Stamina per point.<br>Skills: raises the chance of <i>Trip</i> and <i>Hide</i>, and Hide needs AGI 3. Twin Strike uses your weapon stat for its hit chance.</p>
@@ -903,11 +903,11 @@ function renderSetup(){
     return `<div class="ri2" style="display:block">${title}<div class="su">${left}${right}</div></div>`;
   };
   const canAdd=SU.slots.length<3&&SU.slots.every(x=>x.cls&&x.toon);
-  $('#setup').innerHTML=`<div class="hdr"><div class="pix big"><img src="img/tower_icon.webp" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> Form Your Party</div><div class="mut sm">Pick and name your hero. Then add up to two companions, or climb alone.</div></div>
+  $('#setup').innerHTML=`<div class="hdr"><div class="pix big"><img src="img/tower_icon.webp" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> Form Your Party</div><div class="mut sm">${SU.mp?'Build your co-op hero: avatar, stats, weapon and spell. Then join the party.':'Pick and name your hero. Then add up to two companions, or climb alone.'}</div></div>
     ${SU.slots.map(slot).join('')}
-    ${canAdd?`<div class="row">${btn('＋ Add a companion','suAdd')}</div>`:''}
-    <div class="row">${btn(SU.slots.length>1?'⚔️ Start Climbing':'⚔️ Climb Solo','suStart',{},!(SU.slots[0].cls&&SU.slots[0].toon),'primary')}</div>
-    <div class="foot">${btn('Games','slots',{},false,'ghost')}</div>`;
+    ${canAdd&&!SU.mp?`<div class="row">${btn('＋ Add a companion','suAdd')}</div>`:''}
+    <div class="row">${SU.mp?btn('✅ Join the party','suMpDone',{},!(SU.slots[0].cls&&SU.slots[0].toon)||SU.slots[0].custom,'primary'):btn(SU.slots.length>1?'⚔️ Start Climbing':'⚔️ Climb Solo','suStart',{},!(SU.slots[0].cls&&SU.slots[0].toon),'primary')}</div>
+    <div class="foot">${SU.mp?btn('Cancel','suMpCancel',{},false,'ghost'):btn('Games','slots',{},false,'ghost')}</div>`;
 }
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('nameinp')&&SU&&e.target.dataset.i!==undefined)SU.slots[+e.target.dataset.i].name=e.target.value});
 
@@ -1268,7 +1268,10 @@ function mpSnap(){
 }
 function mpBcast(){if(MP.role!=='host')return;const s=mpSnap();MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,s)});mpRender()}
 function mpRoster(p){const g=mpGuest(p.name);return{t:'roster',chars:g.chars.map(heroSum),sel:p.ci}}
-function mpMakeChar(cls,toon,name,st){const h=mkHero(cls,0);if(st){h.s={...st};h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)}h.id='g'+Date.now().toString(36)+rnd(0,99);h.name=cleanName(name)||TOONNAME[toon]||CLASSES[cls].n;h.toon=toon;if(CLASSES[cls].pick&&!h.spells.includes('mend'))h.spells.push('mend');return h}
+function mpMakeChar(cls,toon,name,st,weapon,spell){const h=mkHero(cls,0);if(st){h.s={...st}}
+  if(weapon&&STARTW.includes(weapon)&&(WEAPONS[weapon].str||0)<=h.s.str){h.free=[...(h.free||[]),weapon];h.weapon=weapon;h.ownW=[weapon]}
+  let sp=false;if(spell&&CLASSES[cls].pick&&startSpells(cls,h.s).includes(spell)){if(!h.spells.includes(spell))h.spells.push(spell);sp=true}
+  h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);h.id='g'+Date.now().toString(36)+rnd(0,99);h.name=cleanName(name)||TOONNAME[toon]||CLASSES[cls].n;h.toon=toon;if(CLASSES[cls].pick&&!sp&&!h.spells.includes('mend'))h.spells.push('mend');return h}
 function mpHostMsg(pid,m){
   if(!MP||MP.role!=='host'||!m)return;let p=MP.players.find(x=>x.id===pid);
   if(m.t==='join'){
@@ -1290,7 +1293,7 @@ function mpHostMsg(pid,m){
   if(m.t==='pick'){const g=mpGuest(p.name);if(Number.isInteger(m.idx)&&g.chars[m.idx]){p.ci=m.idx;g.last=m.idx;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}}
   else if(m.t==='create'){const g=mpGuest(p.name);if(g.chars.length>=3||!CLASSES[m.cls]||![1,2,3,4].includes(m.toon))return;
     let st=null;if(m.st&&typeof m.st==='object'){const v=STATS.map(([k])=>+m.st[k]);if(v.every(x=>Number.isInteger(x)&&x>=2&&x<=STAT_CAP1)&&v.reduce((a,b)=>a+b,0)===18)st=Object.fromEntries(STATS.map(([k],i)=>[k,v[i]]))}
-    g.chars.push(mpMakeChar(m.cls,m.toon,cleanName(m.name)||p.name,st));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}
+    g.chars.push(mpMakeChar(m.cls,m.toon,cleanName(m.name)||p.name,st,m.weapon,m.spell));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}
   else if(m.t==='del'){const g=mpGuest(p.name),i=m.idx;if(!MP.inB&&Number.isInteger(i)&&g.chars[i]){g.chars.splice(i,1);if(p.ci===i){p.ci=null;p.ready=false}else if(p.ci!=null&&p.ci>i)p.ci--;g.last=Math.min(g.last||0,Math.max(0,g.chars.length-1));save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}}
   else if(m.t==='leave'){p.ci=null;p.ready=false;p.rest=false;MP.net.send(pid,mpRoster(p));mpBcast()}
   else if(m.t==='commit'){const g=mpGuest(p.name),c=g.chars[p.ci];if(!MP.inB&&c&&m.c&&m.c.id===c.id&&m.rev===g.rev&&m.items){g.chars[p.ci]=m.c;Object.keys(g.items).forEach(k=>{if(m.items[k]!=null)g.items[k]=m.items[k]});save();mpBcast()}}
@@ -1367,7 +1370,7 @@ async function mpGLost(){
 function mpGWatch(){const M=MP;clearInterval(M._hb);
   M._hb=setInterval(()=>{if(MP!==M||M.role!=='guest'){clearInterval(M._hb);return}if(M.rc)return;try{M.net.send({t:'hb'})}catch(e){}if(Date.now()-M.lastRx>25000)mpGLost()},8000);
   if(!window._mpVis){window._mpVis=1;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MP&&MP.role==='guest'&&!MP.rc){try{MP.net.send({t:'hb'})}catch(e){}setTimeout(()=>{if(MP&&MP.role==='guest'&&!MP.rc&&Date.now()-MP.lastRx>6000)mpGLost()},4000)}})}}
-function mpEnd(silent){const was=MP;if(was)clearInterval(was._hb);mpGBanner('');if(was&&was.gs)try{mpCommitNow(was)}catch(e){}MP=null;if(was&&was.gs){clearTimeout(was._ct);state=was.gs.orig;B=null;$('#menu').innerHTML='';show(was.fromTitle?'start':'hub')}if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
+function mpEnd(silent){const was=MP;if(SU&&SU.mp){SU=null;show(was&&was.fromTitle?'start':'hub')}if(was)clearInterval(was._hb);mpGBanner('');if(was&&was.gs)try{mpCommitNow(was)}catch(e){}MP=null;if(was&&was.gs){clearTimeout(was._ct);state=was.gs.orig;B=null;$('#menu').innerHTML='';show(was.fromTitle?'start':'hub')}if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
 const mpPortrait=(s,ht)=>s&&s.toon?`<img src="img/${toonImg(s)}.webp" style="height:${ht}px;width:auto" alt="${esc(s.icon||'')}" onerror="this.outerHTML='${s.icon||'🧙'}'">`:`<span style="font-size:${ht*.6}px">❔</span>`;
 const mpBar=(v,m,c)=>`<div class="mpb ${c}"><i style="width:${Math.round(100*v/Math.max(1,m))}%"></i><span>${v}/${m}</span></div>`;
 function mpCard(p,me){
@@ -1461,9 +1464,11 @@ function mpMenuHtml(){
     <div class="row2"><button class="ghost" data-a="mpMenu">Back</button><button class="primary" data-a="mpJoinGo">Join</button></div></div></div>`;
   return `<div class="mpw"><div class="mpm"><div class="pix big">Connecting…</div><div class="mut sm">Looking for the host</div></div></div>`;
 }
+function mpSetup(){if(!MP||MP.role!=='guest')return;SU={mp:true,slots:[{cls:null,name:'',toon:null,weapon:null}]};MP.hidden=true;MP.ui='create';mpRender();show('setup');renderSetup()}
 function mpRender(){
   if(!MP)return;if(MP.loading&&!MP.hidden&&MP.role==='guest'){let e0=document.getElementById('mp');if(!e0){e0=document.createElement('div');e0.id='mp';document.body.appendChild(e0)}e0.innerHTML='<div class="mpw"><div class="mpm"><img src="img/party_emblem.webp" style="height:80px;width:80px;margin:0 auto" alt=""><div class="pix big">Getting the battle ready…</div><div class="mut sm">Loading art. This only takes a moment.</div></div></div>';return}let e=document.getElementById('mp');if(!e){e=document.createElement('div');e.id='mp';document.body.appendChild(e)}
   if(MP.hidden){e.remove();return}
+  if(MP.ui==='create'&&MP.role==='guest'){mpSetup();return}
   const keep=['mp_name','mp_code','mp_hn'].map(id=>{const x=document.getElementById(id);return x?[id,x.value]:null}).filter(Boolean);
   e.innerHTML=!MP.role||MP.ui==='menu'||MP.ui==='host'||MP.ui==='join'||MP.ui==='connecting'?mpMenuHtml():MP.ui==='pick'?mpPickHtml():MP.ui==='create'?mpCreateHtml():mpLobbyHtml();
   keep.forEach(([id,v])=>{const x=document.getElementById(id);if(x)x.value=v});
@@ -1584,7 +1589,11 @@ Object.assign(A,{
   mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui=MP.role==='guest'&&MP.sel==null?(MP.roster&&MP.roster.length?'pick':'create'):'lobby';mpRender()},mpLeave:()=>{mpCommitNow();MP.net.send({t:'leave'});MP.sel=null;MP.ui='pick';mpRender()},mpQuit:()=>mpEnd(true),
   mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
   mpDel:async d=>{const h=MP.roster&&MP.roster[+d.i];if(!h)return;const i=await modal(`Delete <b>${esc(h.name)}</b> (${esc(h.cn)}, Lv ${h.lvl}) forever? This can't be undone.`,['Cancel','Delete']);if(i===1)MP.net.send({t:'del',idx:+d.i})},
-  mpNew:()=>{MP.form={cls:'brute',toon:1,name:''};MP.ui='create';mpRender()},
+  mpNew:()=>mpSetup(),
+  suMpDone:()=>{const sl=SU&&SU.slots[0];if(!sl||!sl.cls||!sl.toon||sl.custom||!MP)return;
+    MP.net.send({t:'create',cls:sl.cls,toon:sl.toon,name:sl.name||MP.name||'',st:sl.st||null,weapon:sl.weapon,spell:sl.spell||null});
+    SU=null;MP.hidden=false;MP.ui='pick';show(MP.fromTitle?'start':'hub');mpRender()},
+  suMpCancel:()=>{SU=null;MP.hidden=false;show(MP.fromTitle?'start':'hub');if(MP.roster&&MP.roster.length){MP.ui=MP.sel!=null?'lobby':'pick';mpRender()}else mpEnd(true)},
   mpForm:d=>{const n=document.getElementById('mp_hn');if(n)MP.form.name=n.value;MP.form[d.k]=d.k==='toon'?+d.v:d.v;mpRender()},
   mpCreate:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(F.cust){const left=18-STATS.reduce((a,[k])=>a+F.st[k],0);if(left!==0){modal(`Spend all 18 points first (${left} left), or tap <b>Build your own stats</b> again to use a class's stats.`,['OK']);return}}MP.net.send({t:'create',cls:F.cls,toon:F.toon,name:n?n.value:'',st:F.cust?F.st:null})},
   mpCust:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(n)F.name=n.value;F.cust=!F.cust;if(F.cust)F.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};mpRender()},
@@ -1908,8 +1917,8 @@ async function heroAttack(h,t,o={}){
     if(sure)logLine(`${h.name} strikes from the shadows!`);
     const stat=w.light?h.s.agi:h.s.str;
     let raw=rollDmg(w.min,w.max,luckOf(h))+stat+lvDmg(h)+(line?techSum(h,line,'dmg'):0);
-    if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult)raw=Math.ceil(raw*o.mult);if(sure)raw=Math.ceil(raw*1.1);
-    const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(crit)raw=Math.ceil(raw*1.5);
+    if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult&&!o.critTotal)raw=Math.ceil(raw*o.mult);if(sure&&!o.noHideBonus)raw=Math.ceil(raw*1.1);
+    const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(o.critTotal)raw=Math.ceil(raw*(crit?o.critTotal:o.mult));else if(crit)raw=Math.ceil(raw*1.5);
     const flyW=t.fly&&(w.ranged||/dagger$/.test(h.weapon));   // flyers are weak to ranged weapons; a dagger can be thrown
     let em0=elemMult(t,w.t);if(em0===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))em0=1;   // Power Attack ignores resistance; later Twin Strike blows only meet it once
     const m=em0*(flyW?1.5:1);
@@ -1997,7 +2006,7 @@ async function useSkill(h,k){
     if(!h.hidden){float(h.el,'Must be hidden','miss');logLine(`${h.name} must be hidden to backstab.`);await sleep(450);return false}
     const t=await pickTarget('foe');if(!t)return false;
     h.sta-=s.sta;refresh();
-    await heroAttack(h,t,{label:'Backstab',mult:2});return true;
+    await heroAttack(h,t,{label:'Backstab',mult:1.5,critTotal:2,noHideBonus:true});return true;
   }
   if(k==='find'){
     if(!B.foes.some(f=>f.hp>0&&f.burrowed)){float(h.el,'Nothing hidden','miss');logLine('No creature is hiding.');await sleep(500);return false}
@@ -2468,7 +2477,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.77';
+const VERSION='1.78';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
