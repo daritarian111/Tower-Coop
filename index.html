@@ -794,7 +794,7 @@ function renderHub(){try{preloadRig()}catch(e){}
   const enter=ready?'Challenge the Boss':state.fights>0?'Push Further':'Enter Tower';
   const ptsAny=state.heroes.some(h=>statPts(h)>0);
   $('#hub').innerHTML=`
-   <div class="htitle"><div class="pix">Tower of Champions</div><span class="mut" style="font-size:11px">v${VERSION}</span></div>
+   <div class="htitle"><div class="pix">Tower of Champions</div><span class="mut" style="font-size:11px">v${VERSION}</span>${MP&&MP.gs?'':`<button class="primary" data-a="mp" style="margin-left:10px;padding:0 10px;font-size:12px;height:24px;min-height:0;line-height:24px">👥 Co-op</button>`}</div>
    <div class="hleft">
     <div class="flr"><div class="ft"><b>Floor ${state.floor+1}</b> · ${stage}<div class="mut sm">${F.theme}${(state.streak||0)>0?` · 🔥 ${state.streak}`:''}</div></div><div class="ar">${MP&&MP.gs?'':btn('▲','floor',{d:1},state.floor>=state.maxFloor)+btn('▼','floor',{d:-1},state.floor<=0)}</div></div>
     ${state.heroes.map((h,i)=>hubCard(h,i)).join('')}
@@ -2351,7 +2351,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.65';
+const VERSION='1.66';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
