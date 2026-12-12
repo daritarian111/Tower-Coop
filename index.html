@@ -560,12 +560,12 @@ Object.assign(FOES,{
   forestqueen:{name:'Queen of the Grove',icon:'👑',lvl:9,hp:420,min:12,max:18,def:3,spd:4,dodge:5,rp:120,bigS:1.3,img:'dryad',imgH:84,fr:['atk'],atks:[{f:['atk'],v:'lashes with leaf magic at'}],...FOREST,boss:true},
   sparkimp:{name:'Spark Imp',icon:'😈',lvl:17,hp:70,min:14,max:19,def:1,spd:7,dodge:25,rp:20,img:'sparkimp',imgH:51,fr:['claw','zap'],atks:[{f:['claw'],v:'slashes at'},{f:['zap'],v:'hurls a lightning ball at'}],...VOLT},
   thunderhawk:{name:'Thunder Hawk',icon:'🦅',lvl:18,hp:90,min:15,max:21,def:2,spd:8,dodge:25,rp:23,img:'thunderhawk',imgH:55,fr:['talon','wing'],atks:[{f:['talon'],v:'rakes'},{f:['wing'],v:'buffets'}],...VOLT,fly:1},
-  crystalgolem:{name:'Crystal Golem',icon:'🗿',lvl:19,hp:160,min:17,max:24,def:6,spd:1,dodge:0,rp:30,img:'crystalgolem',imgH:57,...VOLT,resist:['pierce','blade'],weak:['blunt','ice']},
+  crystalgolem:{name:'Crystal Golem',icon:'🗿',lvl:19,hp:160,min:17,max:24,def:6,spd:1,dodge:0,rp:30,img:'crystalgolem',imgH:58,fr:['punch','shards'],atks:[{f:['punch'],v:'punches'},{f:['shards'],v:'unleashes a shard storm on'}],...VOLT,resist:['pierce','blade'],weak:['blunt','ice']},
   stormcloud:{name:'Storm Cloud',icon:'⛈️',lvl:18,hp:80,min:15,max:21,def:0,spd:6,dodge:30,rp:23,img:'stormcloud',imgH:54,...VOLT,magic:true,spellEl:'lightning',immune:['lightning','blunt']},
   voltserp:{name:'Lightning Serpent',icon:'⚡',lvl:19,hp:110,min:16,max:23,def:2,spd:6,dodge:10,rp:26,img:'voltserp',imgH:54,...VOLT},
   voltwasp:{name:'Volt Wasp',icon:'🐝',lvl:18,hp:75,min:15,max:21,def:1,spd:8,dodge:30,rp:22,img:'voltwasp',imgH:57,...VOLT,fly:1},
   stormlord:{name:'Thunder Roc',icon:'🦅',lvl:20,hp:900,min:20,max:28,def:4,spd:6,dodge:10,rp:360,img:'thunderhawk',imgH:82,bigS:1.3,fr:['talon','wing'],atks:[{f:['talon'],v:'rakes'},{f:['wing'],v:'buffets'}],...VOLT,boss:true},
-  tempestking:{name:'Tempest Colossus',icon:'🗿',lvl:22,hp:1200,min:22,max:31,def:6,spd:3,dodge:0,rp:480,img:'crystalgolem',imgH:86,bigS:1.3,...VOLT,resist:['pierce','blade'],boss:true},
+  tempestking:{name:'Tempest Colossus',icon:'🗿',lvl:22,hp:1200,min:22,max:31,def:6,spd:3,dodge:0,rp:480,img:'crystalgolem',imgH:87,bigS:1.3,fr:['punch','shards'],atks:[{f:['punch'],v:'punches'},{f:['shards'],v:'unleashes a shard storm on'}],...VOLT,resist:['pierce','blade'],boss:true},
   cherub:{name:'Cherub',icon:'👼',lvl:24,hp:130,min:20,max:27,def:1,spd:7,dodge:25,rp:34,weak:['dark'],resist:['ice'],immune:[],fly:1},
   sentinel:{name:'Sentinel',icon:'🛡️',lvl:25,hp:220,min:22,max:30,def:7,spd:2,dodge:0,rp:42,weak:['dark','lightning'],resist:['blade','pierce'],immune:[]},
   seraph:{name:'Seraph Adept',icon:'🪽',lvl:25,hp:150,min:21,max:29,def:2,spd:5,dodge:15,rp:42,weak:['dark'],resist:['fire'],immune:[],magic:true,spellEl:'fire',fly:1},
@@ -1997,7 +1997,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.54';
+const VERSION='1.55';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
