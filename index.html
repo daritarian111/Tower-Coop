@@ -774,7 +774,7 @@ function levelBanner(){   // announce any levels gained since the player last lo
   if(!got.length)return;save();
   modal(`<h3 class="pix" style="margin:0 0 8px">🎉 Level up!</h3>`+got.map(([h,n])=>`<p>Congratulations! <b>${esc(h.name)}</b> has gained ${n>1?n+' levels':'a level'}. Max HP is up by ${lvHp(h)*n} and max MP by ${lvMp(h)*n}, and ${esc(h.name)} is fully restored.${statPts(h)>0?` <b style="color:var(--gold)">${statPts(h)} stat point${statPts(h)>1?'s':''} to spend at the Training Center!</b>`:''}</p>`).join(''),['OK']);
 }
-const TILE_IC=new Set(['tower_icon']),TILE_HAVE=new Set(['tower_icon','icon_inn','tile_weapons','tile_armor','tile_training','tile_magic','tile_items']);   // add a name here when its picture exists
+const TILE_IC=new Set(['tower_icon','party_icon']),TILE_HAVE=new Set(['tower_icon','party_icon','icon_inn','tile_weapons','tile_armor','tile_training','tile_magic','tile_items']);   // add a name here when its picture exists
 function hubCard(h,i){
   const L0=lvlOf(h),pts=statPts(h),bars=[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('');
   return `<div class="hcc tapc" data-a="sheet" data-i="${i}"><div class="hcp">${portrait(h,38)}</div><div class="hcb"><b>${esc(h.name)}</b> <span class="lv">Lv ${L0}${pts>0?' ⭐':''}</span><div class="gpl">${state.dev?'∞':h.gold} GP</div><div class="pc">${bars}</div></div>${i===0?`<button class="bagbtn" data-a="bag" title="Party bag" aria-label="Bag">🎒${nItems()>0?`<i>${nItems()}</i>`:''}</button>`:''}</div>`;
@@ -794,14 +794,14 @@ function renderHub(){try{preloadRig()}catch(e){}
   const enter=ready?'Challenge the Boss':state.fights>0?'Push Further':'Enter Tower';
   const ptsAny=state.heroes.some(h=>statPts(h)>0);
   $('#hub').innerHTML=`
-   <div class="htitle"><div class="pix">Tower of Champions</div><span class="mut" style="font-size:11px">v${VERSION}</span>${MP&&MP.gs?'':`<button class="primary" data-a="mp" style="margin-left:10px;padding:0 10px;font-size:12px;height:24px;min-height:0;line-height:24px">👥 Co-op</button>`}</div>
+   <div class="htitle"><div class="pix">Tower of Champions</div><span class="mut" style="font-size:11px">v${VERSION}</span>${MP&&MP.gs?'':`<button class="primary" data-a="mp" style="margin-left:10px;padding:0 10px 0 4px;font-size:12px;height:26px;min-height:0;line-height:24px;display:inline-flex;align-items:center;gap:5px"><img src="img/party_icon.webp" style="height:22px;width:22px" alt="">Co-op</button>`}</div>
    <div class="hleft">
     <div class="flr"><div class="ft"><b>Floor ${state.floor+1}</b> · ${stage}<div class="mut sm">${F.theme}${(state.streak||0)>0?` · 🔥 ${state.streak}`:''}</div></div><div class="ar">${MP&&MP.gs?'':btn('▲','floor',{d:1},state.floor>=state.maxFloor)+btn('▼','floor',{d:-1},state.floor<=0)}</div></div>
     ${state.heroes.map((h,i)=>hubCard(h,i)).join('')}
     ${state.dev?`<div class="row" style="margin:4px 0">${btn('⏭ Advance to Next Floor (dev)','devFloor',{},state.floor>=FLOORS.length-1)}</div>`:''}
    </div>
    <div class="hright"><div class="tiles">
-    ${MP&&(MP.role==='host'||MP.gs)?tileHtml('lobby',{},'Party Lobby','tower_icon','👥',true):tileHtml('fight',{},enter,'tower_icon','🗼',true)}
+    ${MP&&(MP.role==='host'||MP.gs)?tileHtml('lobby',{},'Party Lobby','party_icon','👥',true):tileHtml('fight',{},enter,'tower_icon','🗼',true)}
     ${tileHtml('shopMode',{m:'weapons'},'Weapon Shop','tile_weapons','⚔️')}
     ${tileHtml('shopMode',{m:'armor'},'Armor Shop','tile_armor','🛡️')}
     ${tileHtml('shopMode',{m:'training'},'Training Center'+(ptsAny?' ⭐':''),'tile_training','🥋')}
@@ -1334,7 +1334,7 @@ function mpLobbyHtml(){
     <button class="${me&&me.rest?'on':''}" data-a="mpRestReq">${me&&me.rest?'🛏 Resting requested':"Let's Rest"}</button>
     <button class="ghost" data-a="mpBack">Back</button>
     <button class="ghost" data-a="mpLeave">Leave Party</button>`;
-  return `<div class="mpw"><div class="mpl"><div class="mph"><b class="pix">Party Lobby</b><span>Code <b class="mpcode">${esc(S.code)}</b></span><span class="mut sm">${MPMODES[S.mode]||''}</span></div>
+  return `<div class="mpw"><div class="mpl"><div class="mph"><img src="img/party_icon.webp" style="height:30px;width:30px" alt=""><b class="pix">Party Lobby</b><span>Code <b class="mpcode">${esc(S.code)}</b></span><span class="mut sm">${MPMODES[S.mode]||''}</span></div>
    <div class="mpg">${slots}</div></div>
    <div class="mpr"><div class="mpfl"><b>Floor ${S.floor+1}</b> · ${S.stage}<div class="sm mut">${esc(S.fname.replace(/^Floor \d+ — /,''))}</div></div>${right}</div></div>`;
 }
@@ -1356,7 +1356,7 @@ function mpCreateHtml(){
 function mpMenuHtml(){
   const nm=(()=>{try{return localStorage.getItem('toc_mpname')||''}catch(e){return ''}})();
   const mode=`<div class="mpcl">${Object.entries(MPMODES).map(([k,v])=>`<button class="mpch${MP.mode===k?' sel':''}" data-a="mpMode" data-v="${k}"><div><b>${v}</b><div class="sm">${k==='lan'?'Direct link, same network (needs internet to start)':k==='web'?'Friends anywhere, any network':'Friends anywhere (recommended)'}</div></div></button>`).join('')}</div>`;
-  if(MP.ui==='menu')return `<div class="mpw"><div class="mpm"><div class="pix big">Co-op</div><div class="mut sm">Up to 4 players. The host is the party leader and keeps everyone's heroes.</div>
+  if(MP.ui==='menu')return `<div class="mpw"><div class="mpm"><img src="img/party_emblem.webp" style="height:96px;width:96px;margin:0 auto" alt=""><div class="pix big">Co-op</div><div class="mut sm">Up to 4 players. The host is the party leader and keeps everyone's heroes.</div>
     <div class="row2"><button class="primary" data-a="mpHostForm">Host a game</button><button class="primary" data-a="mpJoinForm">Join a game</button></div><div class="row2"><button class="ghost" data-a="mpClose">Close</button></div></div></div>`;
   if(MP.ui==='host')return `<div class="mpw"><div class="mpm"><div class="pix big">Host a game</div>${mode}<input id="mp_name" class="nameinp" maxlength="14" placeholder="Your name" value="${esc(nm)}">
     <div class="mut sm">You'll bring one of your heroes. Friends bring heroes saved under their name on your game.</div><div class="row2"><button class="ghost" data-a="mpMenu">Back</button><button class="primary" data-a="mpHostGo">Create lobby</button></div></div></div>`;
@@ -1592,7 +1592,7 @@ function preloadAll(everyone,critical){
     ps.push(_pre[u])};
   const goB=go;
   try{
-    ['tower_icon','icon_inn'].forEach(n=>go(`img/${n}.webp`));
+    ['tower_icon','icon_inn','party_icon','party_emblem'].forEach(n=>go(`img/${n}.webp`));
     const poses=['ready1','ready2','readyS','readyB','drawB','wind1','hit1','wind2','hit2','windS','hitS','releaseB','cast','hurt','down'];
     const hl=(state&&state.heroes||[]).slice();
     const cr=u=>{go(u);C.push(_pre[u])};   // needed before a fight can start
@@ -2351,7 +2351,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.66';
+const VERSION='1.67';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
