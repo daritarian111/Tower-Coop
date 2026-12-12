@@ -720,7 +720,7 @@ function newState(heroes){
   return{heroes:heroes||['brute','lithe','caster','slate'].map(mkHero),items,known:{},fv:3,floor:0,maxFloor:0,bossDown:{},fights:0,streak:0,cleared:false,shopHero:0,tab:'stats'};
 }
 function load(){try{const s=localStorage.getItem(slotKey(SLOT));return s?JSON.parse(s):null}catch(e){return null}}
-function save(){const sv=state.heroes;if(typeof MP!=='undefined'&&MP&&MP.real)state.heroes=MP.real;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn','remote','auto','_dead'].includes(k)?undefined:v))}catch(e){}state.heroes=sv}
+function save(){if(MP&&MP.gs){mpCommitSoon();return}const sv=state.heroes,si=state.items;if(MP&&MP.real)state.heroes=MP.real;if(MP&&MP.hostItems)state.items=MP.hostItems;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn','remote','auto','_dead'].includes(k)?undefined:v))}catch(e){}state.heroes=sv;state.items=si}
 function bootState(){
   const _s=load();let st=_s||newState();
 if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
@@ -796,12 +796,12 @@ function renderHub(){try{preloadRig()}catch(e){}
   $('#hub').innerHTML=`
    <div class="htitle"><div class="pix">Tower of Champions</div><span class="mut" style="font-size:11px">v${VERSION}</span></div>
    <div class="hleft">
-    <div class="flr"><div class="ft"><b>Floor ${state.floor+1}</b> · ${stage}<div class="mut sm">${F.theme}${(state.streak||0)>0?` · 🔥 ${state.streak}`:''}</div></div><div class="ar">${btn('▲','floor',{d:1},state.floor>=state.maxFloor)}${btn('▼','floor',{d:-1},state.floor<=0)}</div></div>
+    <div class="flr"><div class="ft"><b>Floor ${state.floor+1}</b> · ${stage}<div class="mut sm">${F.theme}${(state.streak||0)>0?` · 🔥 ${state.streak}`:''}</div></div><div class="ar">${MP&&MP.gs?'':btn('▲','floor',{d:1},state.floor>=state.maxFloor)+btn('▼','floor',{d:-1},state.floor<=0)}</div></div>
     ${state.heroes.map((h,i)=>hubCard(h,i)).join('')}
     ${state.dev?`<div class="row" style="margin:4px 0">${btn('⏭ Advance to Next Floor (dev)','devFloor',{},state.floor>=FLOORS.length-1)}</div>`:''}
    </div>
    <div class="hright"><div class="tiles">
-    ${MP&&MP.role==='host'?tileHtml('lobby',{},'Party Lobby','tower_icon','👥',true):tileHtml('fight',{},enter,'tower_icon','🗼',true)}
+    ${MP&&(MP.role==='host'||MP.gs)?tileHtml('lobby',{},'Party Lobby','tower_icon','👥',true):tileHtml('fight',{},enter,'tower_icon','🗼',true)}
     ${tileHtml('shopMode',{m:'weapons'},'Weapon Shop','tile_weapons','⚔️')}
     ${tileHtml('shopMode',{m:'armor'},'Armor Shop','tile_armor','🛡️')}
     ${tileHtml('shopMode',{m:'training'},'Training Center'+(ptsAny?' ⭐':''),'tile_training','🥋')}
@@ -809,7 +809,7 @@ function renderHub(){try{preloadRig()}catch(e){}
     ${tileHtml('rest',{},'Inn','icon_inn','🛏️')}
     ${tileHtml('shopMode',{m:'items'},'Item Shop','tile_items','🧪')}
    </div>
-   <div class="hfoot">${btn('Menu','menu',{},false,'ghost')} ${btn('Co-op','mp',{},false,'ghost')} ${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}<div class="mut sm" style="margin-top:6px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div></div>`;
+   <div class="hfoot">${MP&&MP.gs?btn('Party Lobby','lobby',{},false,'ghost'):`${btn('Menu','menu',{},false,'ghost')} ${btn('Co-op','mp',{},false,'ghost')} ${btn('Games','slots',{},false,'ghost')} ${btn('New Game','reset',{},false,'ghost')}`}<div class="mut sm" style="margin-top:6px;font-size:11px">Music: “Battle Scene Music Score” by FunWithSound (Freesound 369251) · “Victory Fanfare 8-bit Thunder 4” by SilverIllusionist (Freesound 843046)</div></div></div>`;
   setTimeout(levelBanner,60);
 }
 
@@ -1244,7 +1244,12 @@ const NET={
 const NETERR=e=>e&&e.type==='relay'?'Could not reach the game server. Check your internet.':e&&e.type==='peer-unavailable'?'No game found with that code. Check it and try again (the host must have their lobby open).':e&&e.type==='unavailable-id'?'That code is already in use. Try again.':e&&e.type==='timeout'?'Timed out. The two devices could not reach each other. Try the other connection mode.':e&&e.message?e.message:'Could not connect. '+((e&&e.type)||'');
 function heroSum(h){if(!h)return null;let w='';try{w=wpn(h).n}catch(e){}
   return{name:h.name,cls:h.cls,cn:CLASSES[h.cls]?CLASSES[h.cls].n:'',icon:h.icon,toon:h.toon,armor:h.armor,lvl:lvlOf(h),hp:h.hp,mhp:maxHp(h),mp:h.mp,mmp:maxMp(h),hm:hasMp(h),sta:h.sta||0,msta:maxSta(h),hs:hasSta(h),s:{...h.s},w}}
-const mpGuest=name=>{state.guests=state.guests||{};const k=mpKey(name);return state.guests[k]=state.guests[k]||{name,chars:[],last:0}};
+const mpGuest=name=>{state.guests=state.guests||{};const k=mpKey(name);const g=state.guests[k]=state.guests[k]||{name,chars:[],last:0};if(!g.items){g.items={};Object.keys(ITEMS).forEach(i=>g.items[i]=0);g.items.potion_lo=3;g.items.bomb_lo=1}if(g.rev==null)g.rev=0;return g};
+const mpRp=(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn','remote','auto','_dead','_lv0'].includes(k)?undefined:v;
+const mpClean=o=>JSON.parse(JSON.stringify(o,mpRp));
+function mpSess(p){if(!MP||MP.role!=='host'||p.host)return;const g=mpGuest(p.name),h=g.chars[p.ci];if(!h)return;MP.net.send(p.id,{t:'sess',rev:g.rev,char:mpClean(h),items:g.items,floor:state.floor,maxFloor:state.maxFloor,bossDown:state.bossDown})}
+const mpSessAll=()=>{if(MP&&MP.role==='host')MP.players.forEach(p=>{if(!p.host&&p.ci!=null)mpSess(p)})};
+const mpBumpAll=()=>MP.players.forEach(p=>{if(!p.host)mpGuest(p.name).rev++});
 const mpHero=p=>p.host?state.heroes[p.ci]:p.ci==null?null:(mpGuest(p.name).chars[p.ci]||null);
 function mpSnap(){
   const F=FLOORS[state.floor],down=!!state.bossDown[state.floor],rd=!down&&state.fights>=F.fights;
@@ -1261,11 +1266,13 @@ function mpHostMsg(pid,m){
     if(!name)return rej('Enter a name.');if(MP.inB)return rej('A battle is in progress. Try again when it ends.');if(MP.players.length>=MPMAX)return rej('The party is full (4 players).');
     if(MP.players.some(x=>mpKey(x.name)===mpKey(name)))return rej('Someone in the party already has that name.');
     const g=mpGuest(name);p={id:pid,name:g.name,host:false,ci:g.chars.length?Math.min(g.last||0,g.chars.length-1):null,ready:false,rest:false};MP.players.push(p);
-    MP.net.send(pid,{t:'hello',id:pid,roster:mpRoster(p).chars,sel:p.ci,code:MP.code});save();mpBcast();return}
+    MP.net.send(pid,{t:'hello',id:pid,roster:mpRoster(p).chars,sel:p.ci,code:MP.code});save();mpSess(p);mpBcast();return}
   if(!p)return;
-  if(m.t==='pick'){const g=mpGuest(p.name);if(Number.isInteger(m.idx)&&g.chars[m.idx]){p.ci=m.idx;g.last=m.idx;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpBcast()}}
+  if(m.t==='pick'){const g=mpGuest(p.name);if(Number.isInteger(m.idx)&&g.chars[m.idx]){p.ci=m.idx;g.last=m.idx;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}}
   else if(m.t==='create'){const g=mpGuest(p.name);if(g.chars.length>=3||!CLASSES[m.cls]||![1,2,3,4].includes(m.toon))return;
-    g.chars.push(mpMakeChar(m.cls,m.toon,m.name));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpBcast()}
+    g.chars.push(mpMakeChar(m.cls,m.toon,m.name));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}
+  else if(m.t==='leave'){p.ci=null;p.ready=false;p.rest=false;MP.net.send(pid,mpRoster(p));mpBcast()}
+  else if(m.t==='commit'){const g=mpGuest(p.name),c=g.chars[p.ci];if(!MP.inB&&c&&m.c&&m.c.id===c.id&&m.rev===g.rev&&m.items){g.chars[p.ci]=m.c;Object.keys(g.items).forEach(k=>{if(m.items[k]!=null)g.items[k]=m.items[k]});save();mpBcast()}}
   else if(m.t==='ready'){if(p.ci!=null){p.ready=!!m.v;mpBcast()}}
   else if(m.t==='rest'){p.rest=!!m.v;mpBcast()}
   else if(m.t==='ans')mpAns(pid,m);
@@ -1274,8 +1281,9 @@ function mpHostMsg(pid,m){
 function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findIndex(x=>x.id===pid);if(i<1)return;MP.players.splice(i,1);if(MP.inB){state.heroes.forEach(h=>{if(h.remote===pid)h.auto=true});if(MP.pend&&MP.pend.pid===pid)mpAutoResolve()}try{MP.net.drop(pid)}catch(e){}mpBcast()}
 function mpGuestMsg(m){
   if(!MP||MP.role!=='guest'||!m)return;
-  if(m.t==='hello'){MP.myId=m.id;MP.roster=m.roster;MP.sel=m.sel;MP.code=m.code;MP.ui=m.roster.length?'lobby':'create';MP.form={cls:'brute',toon:1,name:''};mpRender()}
-  else if(m.t==='roster'){MP.roster=m.chars;MP.sel=m.sel;if(MP.ui==='pick'||MP.ui==='create')MP.ui='lobby';mpRender()}
+  if(m.t==='hello'){MP.myId=m.id;MP.roster=m.roster;MP.sel=m.sel;MP.code=m.code;MP.ui=m.roster.length?(m.sel!=null?'lobby':'pick'):'create';MP.form={cls:'brute',toon:1,name:''};mpRender()}
+  else if(m.t==='roster'){MP.roster=m.chars;MP.sel=m.sel;if(m.sel!=null&&(MP.ui==='pick'||MP.ui==='create'))MP.ui='lobby';mpRender()}
+  else if(m.t==='sess')mpGSess(m)
   else if(m.t==='lobby'){MP.lobby=m;MP.mode=m.mode;mpRender()}
   else if(m.t==='field')mpGField(m);
   else if(m.t==='ev')mpGEv(m);
@@ -1301,7 +1309,7 @@ async function mpStartJoin(){
   catch(e){MP.ui='join';mpRender();modal(esc(NETERR(e)),['OK']);return}
   MP.role='guest';MP.code=code;MP.net.send({t:'join',name:nm});
 }
-function mpEnd(silent){const was=MP;MP=null;if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
+function mpEnd(silent){const was=MP;if(was&&was.gs)try{mpCommitNow(was)}catch(e){}MP=null;if(was&&was.gs){clearTimeout(was._ct);state=was.gs.orig;B=null;$('#menu').innerHTML='';show('hub')}if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
 const mpPortrait=(s,ht)=>s&&s.toon?`<img src="img/${toonImg(s)}.webp" style="height:${ht}px;width:auto" alt="${esc(s.icon||'')}" onerror="this.outerHTML='${s.icon||'🧙'}'">`:`<span style="font-size:${ht*.6}px">❔</span>`;
 const mpBar=(v,m,c)=>`<div class="mpb ${c}"><i style="width:${Math.round(100*v/Math.max(1,m))}%"></i><span>${v}/${m}</span></div>`;
 function mpCard(p,me){
@@ -1324,8 +1332,8 @@ function mpLobbyHtml(){
     <div class="row2"><button class="ghost" data-a="mpBack">Back</button><button class="ghost" data-a="mpEndAsk">End co-op</button></div>`:`
     <button class="primary${me&&me.ready?' on':''}" data-a="mpReady" ${me&&me.h?'':'disabled'}>${me&&me.ready?'✔ Ready':'Ready!'}</button>
     <button class="${me&&me.rest?'on':''}" data-a="mpRestReq">${me&&me.rest?'🛏 Resting requested':"Let's Rest"}</button>
-    <button class="ghost" data-a="mpChange">🔄 Change hero</button>
-    <button class="ghost" data-a="mpBack">Back</button>`;
+    <button class="ghost" data-a="mpBack">Back</button>
+    <button class="ghost" data-a="mpLeave">Leave Party</button>`;
   return `<div class="mpw"><div class="mpl"><div class="mph"><b class="pix">Party Lobby</b><span>Code <b class="mpcode">${esc(S.code)}</b></span><span class="mut sm">${MPMODES[S.mode]||''}</span></div>
    <div class="mpg">${slots}</div></div>
    <div class="mpr"><div class="mpfl"><b>Floor ${S.floor+1}</b> · ${S.stage}<div class="sm mut">${esc(S.fname.replace(/^Floor \d+ — /,''))}</div></div>${right}</div></div>`;
@@ -1335,7 +1343,7 @@ function mpPickHtml(){
   return `<div class="mpw"><div class="mpm"><div class="pix big">Choose your hero</div>${host?'':'<div class="mut sm">Your heroes are saved on the host\'s game, under your name.</div>'}
    <div class="mpcl">${list.map((h,i)=>`<button class="mpch${i===sel?' sel':''}" data-a="mpPick" data-i="${i}">${mpPortrait(h,54)}<div><b>${esc(h.name)}</b><div class="sm">${esc(h.cn)} · Lv ${h.lvl}</div></div></button>`).join('')}
    ${!host&&list.length<3?`<button class="mpch" data-a="mpNew"><span style="font-size:34px">＋</span><div><b>New hero</b><div class="sm">Starts at level 1</div></div></button>`:''}</div>
-   <div class="row2"><button class="ghost" data-a="mpToLobby">Back</button></div></div></div>`;
+   <div class="row2">${host||MP.sel!=null?'<button class="ghost" data-a="mpToLobby">Back</button>':''}${host?'':'<button class="ghost" data-a="mpQuit">Quit multiplayer</button>'}</div></div></div>`;
 }
 function mpCreateHtml(){
   const F=MP.form,TN=TOONNAME;
@@ -1366,6 +1374,8 @@ function mpRender(){
 /* ---- co-op battle sync: host runs everything, guests mirror the field and send their choices ---- */
 const mpLive=()=>!!(MP&&MP.role==='host'&&MP.inB&&B&&!B.mpg);
 const mpAll=m=>{if(MP&&MP.role==='host')MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,m)})};
+function mpCls(u,c,on){if(u&&u.el)u.el.classList.toggle(c,!!on);mpEv({k:'cl',u:u&&u.id,c,on:!!on})}
+function mpTf(u,v){if(u&&u.el)u.el.style.transform=v;mpEv({k:'tf',u:u&&u.id,v})}
 function mpEv(m){if(!mpLive())return;m.t='ev';mpAll(m)}
 function mpId(el){if(!el||!mpLive())return null;const u=B.heroes.concat(B.foes).find(x=>x.el===el);return u?u.id:null}
 const mpU=id=>B&&B.heroes.concat(B.foes).find(u=>u.id===id);
@@ -1394,10 +1404,10 @@ function mpAns(pid,m){const p=MP.pend;if(!p||p.n!==m.n||p.pid!==pid)return;clear
   if(p.tap&&m.tap){const u=B.foes.find(x=>x.id===m.tap);if(u&&u.hp>0&&!u.burrowed){p.res({t:u});return}}
   const o=p.opts[m.i];if(o&&!o.disabled)p.res(o.v);else p.res(mpAutoAsk(p.opts,{}))}
 async function mpModal(html,btns){if(mpLive())mpEv({k:'md',h:html});return modal(html,btns)}
-function mpAfterBattle(){if(!(MP&&MP.role==='host'&&MP.inB))return;
+function mpAfterBattle(){if(!(MP&&MP.role==='host'&&MP.inB))return;if(MP.hostItems){state.items=MP.hostItems;MP.hostItems=null}
   clearTimeout(MP._sn);MP._sn=0;MP.pend=null;
   state.heroes.forEach(h=>{delete h.remote;delete h.auto});state.heroes=MP.real;MP.real=null;MP.inB=false;MP.hidden=false;
-  MP.players.forEach(p=>{if(!p.host)p.ready=false});mpAll({t:'back'});setTimeout(()=>{if(MP&&MP.role==='host'){mpBcast();mpRender()}},60)}
+  MP.players.forEach(p=>{if(!p.host)p.ready=false});mpAll({t:'back'});mpBumpAll();mpSessAll();setTimeout(()=>{if(MP&&MP.role==='host'){mpBcast();mpRender()}},60)}
 async function mpEnterGo(){
   if(!MP||MP.inB||MP.role!=='host')return;
   const others=MP.players.filter(p=>!p.host);if(!others.every(p=>p.ready&&mpHero(p)))return;
@@ -1416,7 +1426,7 @@ async function mpGField(m){
   m.heroes.forEach(h=>h.isHero=true);m.foes.forEach(f=>f.isHero=false);
   buildField(m.heroes,m.foes,m.boss,FLOORS[m.floor]);B.mpg=true;B.then=null;
 }
-function mpDie(u){if(u._dead)return;u._dead=true;sfx(u.isHero?'':'foedie');if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone');if(u.head)dragSync()}
+function mpDie(u){if(u._dead)return;u._dead=true;if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone');if(u.head)dragSync()}
 function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
   case 'lg':logLine(m.x);break;
   case 'ac':{const u=m.id?mpU(m.id):null;$('#menu').innerHTML='';B.pick=null;B.tap=null;document.querySelectorAll('.unit.targetable').forEach(e=>e.classList.remove('targetable'));setActive(u);break}
@@ -1428,6 +1438,13 @@ function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
   case 'ff':{const u=mpU(m.u);if(u&&u.el)foeFr(u,m.n);break}
   case 'dr':if(B.dragon){B.dragon.atk=m.a;dragSync()}break;
   case 'md':modal(m.h,['OK']);break;
+  case 'sp':{const u=mpU(m.u);if(u&&u.el&&hasRig(u))setPose(u,m.p);break}
+  case 'sx':sfx(m.n);break;
+  case 'fx':{const u=mpU(m.u);if(u&&u.el)fx(u.el,m.g);break}
+  case 'cl':{const u=mpU(m.u);if(u&&u.el)u.el.classList.toggle(m.c,!!m.on);break}
+  case 'tf':{const u=mpU(m.u);if(u&&u.el)u.el.style.transform=m.v;break}
+  case 'rf':{const h=mpU(m.a),t=mpU(m.b);if(h&&t&&h.el&&t.el)rigFire(h,t);break}
+  case 'cs':{const f=mpU(m.f),t=mpU(m.t);if(f&&t&&f.el&&t.el)constrictAnim(f,t,m.fr);break}
   case 'sn':{m.u.forEach(s=>{const u=mpU(s.id);if(!u)return;
     u.hp=s.hp;if(u.isHero){u.mp=s.mp;u.sta=s.sta;u.weapon=s.w}else{u.maxHp=s.mh;u.known=s.kn;u.burrowed=s.bu;if(s.col&&u.color!==s.col&&typeof KING!=='undefined'&&KING[s.col]){u.color=s.col;Object.assign(u,KING[s.col])}}
     u.shield=s.sh;u.hidden=s.hd;u.blessBy=s.bl||null;u.poison=s.po?{}:null;u.fear=s.fe?{by:{hp:1}}:null;u.haste=s.ha;u.stun=s.st;u.slow=s.sl;u.defending=s.df;
@@ -1442,28 +1459,34 @@ function mpGPick(m){if(!B||!B.mpg)return;const mm=$('#menu'),units=B.heroes.conc
   valid.forEach(u=>u.el.classList.add('targetable'));B.tap=null;
   B.pick=u=>{if(!valid.includes(u))return;clean();MP.net.send({t:'ans',n:m.n,id:u.id})};
   mm.innerHTML='<div class="mt">Tap a target</div><div class="mg"><button id="bk">← Back</button></div>';$('#bk').onclick=()=>{clean();MP.net.send({t:'ans',n:m.n,id:null})}}
+function mpCommitNow(s=MP){if(!s||!s.gs||!s.net)return;clearTimeout(s._ct);s.net.send({t:'commit',rev:s.rev,c:mpClean(state.heroes[0]),items:mpClean(state.items)})}
+function mpCommitSoon(){if(!MP)return;clearTimeout(MP._ct);MP._ct=setTimeout(()=>mpCommitNow(),300)}
+function mpGSess(m){if(!MP||MP.role!=='guest')return;if(B){MP.pendSess=m;return}
+  if(!MP.gs)MP.gs={orig:state};clearTimeout(MP._ct);MP.rev=m.rev;
+  const ns=newState([m.char]);ns.items=m.items;ns.floor=m.floor;ns.maxFloor=m.maxFloor;ns.bossDown=m.bossDown||{};ns.known=(MP.gs.orig&&MP.gs.orig.known)||{};state=ns;
+  if(document.body.classList.contains('scr-hub'))try{renderHub()}catch(e){}}
 function mpGBack(){if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
-  $('#menu').innerHTML='';B=null;if(MP.gb){state.floor=MP.gb.floor;MP.gb=null}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.ui='lobby';mpRender()}
+  $('#menu').innerHTML='';B=null;MP.gb=null;if(MP.pendSess){const q=MP.pendSess;MP.pendSess=null;mpGSess(q)}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.ui='lobby';mpRender()}
 Object.assign(A,{
   mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[]};mpRender()},
   lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
   mpMenu:()=>{MP.ui='menu';mpRender()},mpClose:()=>mpEnd(true),
   mpHostForm:()=>{MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
   mpMode:d=>{MP.mode=d.v;mpRender()},mpHostGo:()=>mpStartHost(),mpJoinGo:()=>mpStartJoin(),
-  mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui='lobby';mpRender()},
+  mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui=MP.role==='guest'&&MP.sel==null?(MP.roster&&MP.roster.length?'pick':'create'):'lobby';mpRender()},mpLeave:()=>{mpCommitNow();MP.net.send({t:'leave'});MP.sel=null;MP.ui='pick';mpRender()},mpQuit:()=>mpEnd(true),
   mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
   mpNew:()=>{MP.form={cls:'brute',toon:1,name:''};MP.ui='create';mpRender()},
   mpForm:d=>{const n=document.getElementById('mp_hn');if(n)MP.form.name=n.value;MP.form[d.k]=d.k==='toon'?+d.v:d.v;mpRender()},
   mpCreate:()=>{const n=document.getElementById('mp_hn');MP.net.send({t:'create',cls:MP.form.cls,toon:MP.form.toon,name:n?n.value:''})},
-  mpReady:()=>{const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'ready',v:!(me&&me.ready)})},
+  mpReady:()=>{mpCommitNow();const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'ready',v:!(me&&me.ready)})},
   mpRestReq:()=>{const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'rest',v:!(me&&me.rest)})},
-  mpBack:()=>{if(MP.role==='host'){MP.hidden=true;mpRender();renderHub()}else mpEnd(true)},
+  mpBack:()=>{if(MP.role==='host'){MP.hidden=true;mpRender();renderHub()}else{MP.hidden=true;mpRender();show('hub');renderHub()}},
   mpEndAsk:async()=>{if(await modal('End the co-op session? Everyone will be disconnected.',['Cancel','End'])===1)mpEnd(true)},
   mpStage:()=>{MP.stageOpen=!MP.stageOpen;mpRender()},
   mpFloor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;state.rush=0;save();mpBcast()},
   mpRest:async()=>{
     if(!state.bossDown[state.floor]&&state.fights>0&&await modal('Resting heals everyone, but sends the party back to the <b>start of this floor</b>. Rest anyway?',['Cancel','Rest'])!==1)return;
-    MP.players.forEach(p=>{const h=mpHero(p);if(h){h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)}p.rest=false});state.fights=0;state.streak=0;save();mpBcast();
+    MP.players.forEach(p=>{const h=mpHero(p);if(h){h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)}p.rest=false});state.fights=0;state.streak=0;mpBumpAll();save();mpSessAll();mpBcast();
   },
   mpEnter:()=>mpEnterGo()
 });
@@ -1605,8 +1628,10 @@ function preloadAll(everyone,critical){
   return Promise.all(ps);
 }
 function preloadRig(){preloadAll()}
-function setPose(h,name){h._pose=name;const e=h.el&&h.el.querySelector('.spr');if(e)e.innerHTML=rigHtml(h)}
+function setPose(h,name){if(!(MP&&MP.noRel))mpEv({k:'sp',u:h.id,p:name});h._pose=name;const e=h.el&&h.el.querySelector('.spr');if(e)e.innerHTML=rigHtml(h)}
 async function rigFire(h,t){
+  mpEv({k:'rf',a:h.id,b:t.id});if(MP)MP.noRel=true;try{await rigFire0(h,t)}finally{if(MP)MP.noRel=false}}
+async function rigFire0(h,t){
   setPose(h,'raise');await sleep(300);setPose(h,'nock');await sleep(380);setPose(h,'fire');sfx('bow');
   const S=RIG_S,bs=rigSet(h),g=RIGGS[bs][(((RIGOV[bs]||{}).bow||{}).fire||['releaseB'])[0]+'|bow'],off=(RIGOFF[bs]||0),rig=h.el.querySelector('.rig'),m=RIGW.bow_arrow,ws=m.s*S;
   const hr=h.el.getBoundingClientRect(),SC=(hr.width/(h.el.offsetWidth||hr.width))||1;   // the party row is scaled, so convert screen px to local px
@@ -1712,7 +1737,7 @@ function float(el,text,cls){
   const c=center(el),sp=el.querySelector&&el.querySelector('.spr'),f=$('#field').getBoundingClientRect();s.style.left=c.x+'px';s.style.top=(sp?sp.getBoundingClientRect().top-f.top-6:c.y-26)+'px';
   $('#field').appendChild(s);setTimeout(()=>s.remove(),1000);
 }
-function fx(el,g){const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
+function fx(el,g){mpEv({k:'fx',u:mpId(el),g});const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
 function die(u){if(!u.isHero)sfx('foedie');logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
   if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone');if(u.head)dragSync()}
 async function hurt(u,dmg,o={}){
@@ -1794,7 +1819,7 @@ async function heroAttack(h,t,o={}){
 async function castSpell(h,k,t){
   const sp=SPELLS[k];h.mp-=sp.mp;
   logLine(`${h.name} casts ${sp.n}.`);
-  if(hasRig(h))setPose(h,'cast');h.el.classList.add('cast');await sleep(260);h.el.classList.remove('cast');if(hasRig(h))setPose(h,'idle');
+  if(hasRig(h))setPose(h,'cast');mpCls(h,'cast',1);await sleep(260);mpCls(h,'cast',0);if(hasRig(h))setPose(h,'idle');
   const power=techSum(h,'magic','dmg')+(wpn(h).magic||0);
   if(!['heal','bless','shield','identify','haste'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
   if(sp.type==='bless'){
@@ -1921,7 +1946,7 @@ async function burstCast(h,k){
   const sp=SPELLS[k],tier=h.specials.burst||1,eff=tier>=2?1:.8,cost=Math.floor(sp.mp*burstMul(tier));
   h.mp-=cost;refresh();
   logLine(`${h.name} unleashes a Burst of ${sp.n}!`);
-  if(hasRig(h))setPose(h,'cast');h.el.classList.add('cast');await sleep(300);h.el.classList.remove('cast');if(hasRig(h))setPose(h,'idle');
+  if(hasRig(h))setPose(h,'cast');mpCls(h,'cast',1);await sleep(300);mpCls(h,'cast',0);if(hasRig(h))setPose(h,'idle');
   const power=techSum(h,'magic','dmg')+(wpn(h).magic||0);
   const foes=B.foes.filter(f=>f.hp>0&&!f.burrowed),allies=B.heroes.filter(x=>x.hp>0);
   if(!['heal','shield'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
@@ -2028,6 +2053,10 @@ function fleeChance(){
 const neckSwaps=h=>(h.ownN||[]).filter(k=>k!==h.neck&&NECKS[k]);
 const swapList=h=>(h.ownW||[]).filter(k=>k!==h.weapon&&WEAPONS[k]&&h.s.str>=(WEAPONS[k].str||0));
 async function heroTurn(h){
+  const pl=h.remote&&MP&&MP.role==='host'?MP.players.find(x=>x.id===h.remote):null;
+  if(pl){MP.hostItems=state.items;state.items=mpGuest(pl.name).items}
+  try{await heroTurn0(h)}finally{if(pl&&MP.hostItems){state.items=MP.hostItems;MP.hostItems=null}}}
+async function heroTurn0(h){
   h.defending=false;h.covering=null;regenTurn(h);refresh();
   while(true){
     const r=await ask(`${esc(h.name)}'s turn <span class="mut">· tap an enemy to attack it</span>`,[
@@ -2035,7 +2064,7 @@ async function heroTurn(h){
       {v:'skill',label:'Skills',disabled:!h.skills.length},
       {v:'special',label:'Special',disabled:!Object.keys(h.specials||{}).length},
       {v:'magic',label:'Magic',disabled:!h.spells.length},
-      {v:'item',label:'Items',disabled:!anyItems()||!!h.remote},
+      {v:'item',label:'Items',disabled:!anyItems()},
       {v:'swap',label:'🔄 Swap',disabled:!swapList(h).length&&!neckSwaps(h).length},
       {v:'defend',label:'🛡️ Defend'},
       {v:'flee',label:'🏃 Flee',disabled:B.boss}],{tap:true});
@@ -2079,7 +2108,7 @@ async function heroTurn(h){
 async function foeMagic(f,t){
   const el=f.spellEl||['fire','ice','lightning'][rnd(0,2)];
   logLine(f.castV?`${f.name} ${f.castV} ${t.name}!`:`${f.name} casts a ${el} spell at ${t.name}!`);
-  if(f.fr)foeFr(f,'cast');f.el.classList.add('cast');if(f.pulse){f.el.classList.add('pulse');await sleep(800);f.el.classList.remove('pulse')}else await sleep(f.fr?520:260);f.el.classList.remove('cast');
+  if(f.fr)foeFr(f,'cast');mpCls(f,'cast',1);if(f.pulse){mpCls(f,'pulse',1);await sleep(800);mpCls(f,'pulse',0)}else await sleep(f.fr?520:260);mpCls(f,'cast',0);
   fx(t.el,ICON[el]);await sleep(320);
   const bl=f.blind>0?30:0;
   if(t.hidden)float(t.el,'Unseen','miss');
@@ -2098,7 +2127,7 @@ async function foeRoar(f,t){
   refresh();await sleep(350);foeFr(f,null);
 }
 /* constrict: the target's sprite vanishes, the serpent's coiled pose takes its place and squeezes (shrink/full, twice), then both return */
-async function constrictAnim(f,t,frame){
+async function constrictAnim(f,t,frame){mpEv({k:'cs',f:f.id,t:t.id,fr:frame});
   const sp=t.el.querySelector('.spr'),im=f.el.querySelector('img.foeimg');
   foeFr(f,frame||'constrict');if(sp)sp.style.visibility='hidden';
   if(im){im.style.transition='transform .22s ease-in-out';for(let k=0;k<2;k++){im.style.transform='scale(.86)';await sleep(250);im.style.transform='scale(1)';await sleep(250)}im.style.transition='';im.style.transform=''}
@@ -2117,7 +2146,7 @@ async function foeAttack(f,t,ambush){
 }
 async function breath(f){   // heads: every 4th round all heads breathe on the whole party; four breaths together ≈ 150% of one head's hit
   logLine(`${f.name} unleashes a breath!`);
-  if(f.head)await sleep(560);else{f.el.style.transform='translateY(40px) scale(1.4)';await sleep(380);f.el.style.transform='';await sleep(160)}
+  if(f.head)await sleep(560);else{mpTf(f,'translateY(40px) scale(1.4)');await sleep(380);mpTf(f,'');await sleep(160)}
   const el=f.spellEl;
   for(const h of B.heroes.filter(h=>h.hp>0)){
     let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*.375)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);
@@ -2127,7 +2156,7 @@ async function breath(f){   // heads: every 4th round all heads breathe on the w
 async function slam(f){
   logLine(`${f.name} slams the floor!`);
   if(f.fr&&f.fr.includes('roar'))foeFr(f,'roar');
-  f.el.style.transform='translateY(70px) scale(1.7)';await sleep(450);f.el.style.transform='';await sleep(200);foeFr(f,null);
+  mpTf(f,'translateY(70px) scale(1.7)');await sleep(450);mpTf(f,'');await sleep(200);foeFr(f,null);
   for(const h of B.heroes.filter(h=>h.hp>0)){
     let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*.6)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);
     fx(h.el,'💢');await hurt(h,d);
@@ -2136,7 +2165,7 @@ async function slam(f){
 /* ---- Void Dragon: a claw on one target each turn; a roar + sweeping slash (80% claw, all) every 4th round; a random lightning storm (60% claw, all) between claws ---- */
 async function voidSweep(f,mult,icon,fr){
   if(f.fr&&f.fr.includes(fr))foeFr(f,fr);
-  f.el.style.transform='translateY(40px) scale(1.25)';await sleep(450);f.el.style.transform='';await sleep(150);foeFr(f,null);
+  mpTf(f,'translateY(40px) scale(1.25)');await sleep(450);mpTf(f,'');await sleep(150);foeFr(f,null);
   for(const h of B.heroes.filter(h=>h.hp>0)){
     let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*mult)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);
     fx(h.el,icon);await hurt(h,d);
@@ -2293,7 +2322,7 @@ function sfxLoad(){
       fetch('audio/'+n+'.mp3?v='+VERSION).then(r=>r.arrayBuffer()).then(ab=>new Promise((ok,no)=>{const q=c.decodeAudioData(ab,ok,no);if(q&&q.then)q.then(ok,no)})).then(b=>{SFX.b[n]=b;res()}).catch(res)}catch(e){res()}})));
   return SFX.p;
 }
-function sfx(n){
+function sfx(n){if(!(MP&&MP.noRel))mpEv({k:'sx',n});
   try{if(MUS.sfxOff)return;if(n==='swing')n='swing'+rnd(1,3);else if(n==='hammer')n='hammer'+rnd(1,5);const c=MUS.ctx,b=SFX.b[n];if(!c||!b)return;
     if(c.state==='suspended')c.resume();
     const s=c.createBufferSource(),g=c.createGain();g.gain.value=SFX.vol[n]||.7;s.buffer=b;s.connect(g);g.connect(c.destination);s.start(0)}catch(e){}
@@ -2322,7 +2351,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.64';
+const VERSION='1.65';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
