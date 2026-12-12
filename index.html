@@ -480,7 +480,7 @@ const SPECIALS={
   steal:{n:'Steal',cls:'slate',sta:3,d:'Try to snatch an item from a foe'}
 };
 const SPEC_COST=[120,360,720,1800];   // learn, then tiers 2-4
-const STEAL_COST=[0,180,720,2880];   // Steal tiers 2-4 cost the Training ladder's 1st, 3rd and 5th steps
+const STEAL_COST=[120,180,720,2880];   // Steal tiers 2-4 cost the Training ladder's 1st, 3rd and 5th steps
 const specCost=(k,i)=>k==='steal'?STEAL_COST[i]:SPEC_COST[i];
 const STEAL_ONCE=true;                // a foe can only be robbed once
 const specName=(k,t)=>k==='twin'?(t>=4?'Flurry':t>=3?'Triple Strike':'Twin Strike'):SPECIALS[k].n;
@@ -489,12 +489,12 @@ const burstMul=t=>t>=4?1.5:t>=3?2:2.5;
 const STA_TIER={power:[7,9,12,15],twin:[7,10,13,17]};   // Stamina cost climbs with the tier
 const staCost=(h,k)=>STA_TIER[k]?STA_TIER[k][Math.min(3,(h.specials[k]||1)-1)]:SPECIALS[k].sta;
 const specMin=(h,k)=>{const t=h.specials[k]||1;if(k==='burst'){const l=burstSpells(h);return l.length?Math.min(...l.map(x=>Math.floor(SPELLS[x].mp*burstMul(t)))):999}return staCost(h,k)};
-const TWIN_MUL=[.5,.6,.55,.6],POWER_MUL=[1.4,1.6,1.8,2],POWER_PEN=[20,15,10,10];   // Twin Strike damage per strike by tier; Power Attack hit penalty by tier
+const TWIN_MUL=[.6,.7,.55,.6],POWER_MUL=[1.4,1.6,1.8,2],POWER_PEN=[20,15,10,10];   // Twin Strike damage per strike by tier; Power Attack hit penalty by tier
 const specGate=(h,k)=>{const w=wpn(h);return k==='power'&&(w.light||w.ranged)?'needs a heavy weapon':k==='twin'&&!w.light?'needs a light weapon':''};   // Power Attack = Brawn weapons, Flurry = Agility weapons
 const specCan=(h,k)=>!specGate(h,k)&&(k==='burst'?h.mp>=specMin(h,k):h.sta>=staCost(h,k));
 const specMpTxt=(h,k)=>k==='burst'?'from '+(specMin(h,k)<999?specMin(h,k):'?')+' MP':staCost(h,k)+' STA';
 const tierText=(k,i)=>k==='power'?`×${POWER_MUL[i-1]} damage, −${POWER_PEN[i-1]||10}% hit chance, can't crit, ignores resistances`
-  :k==='twin'?(['2 strikes at ×0.5 damage each','2 strikes at ×0.6 damage each','Triple Strike: 3 strikes at ×0.55 each','Flurry: 4 strikes at ×0.6 each'][i-1])
+  :k==='twin'?(['2 strikes at ×0.6 damage each','2 strikes at ×0.7 damage each','Triple Strike: 3 strikes at ×0.55 each','Flurry: 4 strikes at ×0.6 each'][i-1])
   :k==='burst'?(['Spell cost ×2.5, hits everyone at 80%','Full 100% effect','Spell cost ×2','Spell cost ×1.5'][i-1])
   :(['30% chance of a Lo item','40% chance','Success may give a Mid item (20%)','Success may give a Hi item (10%)'][i-1]);
 const TIERS=[['lo','Lo-',1,1],['mid','Mid-',2,3],['hi','Hi-',3,5]]; // key, prefix, power x, price x
@@ -518,7 +518,10 @@ const gcur=(h,t)=>t==='weapon'?h.weapon:t==='armor'?h.armor:t==='neck'?h.neck:h.
 const gdrop=(h,t,k)=>{const f=GOWN[t];h[f]=(h[f]||[]).filter(x=>x!==k)};
 const SPCATS=['Damage','Buff','Debuff','Other'];
 const spellCat=k=>{const sp=SPELLS[k],ty=sp.type;if(sp.base&&ty!=='heal')return 0;if(ty==='bless'||ty==='shield'||ty==='haste')return 1;if(ty==='slow'||ty==='blind'||ty==='fear')return 2;return 3};
-const spGroups=(list,row)=>SPCATS.map((n,ci)=>{const g=list.filter(k=>spellCat(k)===ci);return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.map(row).join(''):''}).join('');
+const SPEL=['fire','ice','lightning','dark'],SPFAM=['mend','bless','shield','haste','slow','blind','fear','identify'];
+const spRank=k=>{const sp=SPELLS[k],fam=k.replace(/\d$/,''),e=SPEL.indexOf(sp.el);const c=spellCat(k),t=sp.cantrip?0:sp.tier||1;return c===0?(e<0?9:e)*1e3+t*100+(SPFAM.indexOf(fam)+1):c*1e4+(SPFAM.indexOf(fam)+1)*10+t};   // damage: fire, ice, lightning, dark; cantrip first, then tier I, II, III
+const spCmp=(a,b)=>spRank(a)-spRank(b);
+const spGroups=(list,row)=>SPCATS.map((n,ci)=>{const g=list.filter(k=>spellCat(k)===ci).sort(spCmp);return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.map(row).join(''):''}).join('');
 const IMGFAM={javelin:1,bomb:1,poison:1,chillbomb:1,shockvile:1,potion:1};
 const iimg=(fam,ht=30)=>IMGFAM[fam]?`<img src="img/item_${fam}.webp" style="height:${ht}px;width:auto;vertical-align:middle" alt="" onerror="this.remove()">`:'';
 const ITEMS={};
@@ -2220,7 +2223,7 @@ async function heroTurn0(h){
       if(k==='back')continue;if(await useSpecial(h,k))return;continue;
     }
     if(c==='magic'){
-      const k=await ask('Magic',[...h.spells.slice().sort((a,b)=>spellCat(a)-spellCat(b)).map(k=>({v:k,label:`${SPELLS[k].n}<small>${SPCATS[spellCat(k)]} · ${SPELLS[k].cantrip?'Cantrip':SPELLS[k].mp+' MP'}</small>`,disabled:h.mp<SPELLS[k].mp})),{v:'back',label:'← Back'}]);
+      const k=await ask('Magic',[...h.spells.slice().sort(spCmp).map(k=>({v:k,label:`${SPELLS[k].n}<small>${SPCATS[spellCat(k)]} · ${SPELLS[k].cantrip?'Cantrip':SPELLS[k].mp+' MP'}</small>`,disabled:h.mp<SPELLS[k].mp})),{v:'back',label:'← Back'}]);
       if(k==='back')continue;
       const ty=SPELLS[k].type,t=ty==='bless'?h:await pickTarget(ty==='heal'||ty==='shield'||ty==='haste'?'hero':'foe');if(!t)continue;
       await castSpell(h,k,t);return;
@@ -2479,7 +2482,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.79';
+const VERSION='1.80';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
