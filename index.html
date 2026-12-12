@@ -771,7 +771,8 @@ function heroCard(h,tap){
   <div class="sm">AGI ${s.agi} · SPD ${s.spd} · BRW ${s.str} · WIL ${s.wil} · INT ${s.int} · WIS ${s.wis} · LCK ${luckOf(h)}</div>
   <div class="mut sm">${wpn(h).n} · ${arm(h).n}</div></div></div>`;
 }
-function levelBanner(){   // announce any levels gained since the player last looked at the hub
+function levelBanner(){
+  if(MP&&MP.role==='host'&&MP.pc)return;   // co-op: the Continue / Return to Town choice comes first (two pop-ups can't share the screen)   // announce any levels gained since the player last looked at the hub
   const got=[];
   (state.heroes||[]).forEach(h=>{const L=lvlOf(h);if(h.lvSeen===undefined){h.lvSeen=L;return}
     if(L>h.lvSeen){const n=L-h.lvSeen;h.lvSeen=L;h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);got.push([h,n])}});
@@ -1510,13 +1511,14 @@ async function mpModal(html,btns){if(mpLive())mpEv({k:'md',h:html});return modal
 function mpAfterBattle(result){if(!(MP&&MP.role==='host'&&MP.inB))return;MP.lastEv=null;MP.lastLog=null;MP.players=MP.players.filter(p=>{if(p.gone){clearTimeout(p.gt);return false}return true});if(MP.hostItems){state.items=MP.hostItems;MP.hostItems=null}
   clearTimeout(MP._sn);MP._sn=0;MP.pend=null;
   state.heroes.forEach(h=>{delete h.remote;delete h.auto});state.heroes=MP.real;MP.real=null;MP.inB=false;MP.hidden=false;
-  MP.players.forEach(p=>{if(!p.host)p.ready=false});if(result==='win')mpAll({t:'ev',k:'lg',x:'Waiting for the host to choose what happens next…'});else mpAll({t:'back'});mpBumpAll();mpSessAll();const win=result==='win';setTimeout(()=>{if(!(MP&&MP.role==='host'))return;if(win)mpPostChoice();else{mpBcast();mpRender()}},60)}
+  MP.players.forEach(p=>{if(!p.host)p.ready=false});if(result==='win')mpAll({t:'ev',k:'lg',x:'Waiting for the host to choose what happens next…'});else mpAll({t:'back'});mpBumpAll();mpSessAll();const win=result==='win';if(win)MP.pc=true;setTimeout(()=>{if(!(MP&&MP.role==='host'))return;if(win)mpPostChoice();else{mpBcast();mpRender()}},60)}
 async function mpPostChoice(){
   MP.hidden=true;mpRender();mpBcast();
   const i=await modal('<h3 class="pix" style="margin:0 0 6px">Victory!</h3><p>Keep climbing with the party, or head back to town to shop and heal?</p>',['Continue','Return to Town']);
+  if(MP)MP.pc=false;
   if(!MP||MP.role!=='host'||MP.inB)return;
   if(i===0){MP.players.forEach(p=>{if(!p.host&&mpHero(p))p.ready=true});const started=await mpEnterGo(true);if(!started&&MP&&!MP.inB){mpAll({t:'back'});mpBcast()}}
-  else{mpAll({t:'back'});mpBcast()}
+  else{mpAll({t:'back'});mpBcast();setTimeout(levelBanner,150)}
 }
 async function mpEnterGo(skipReady){
   if(!MP||MP.inB||MP.role!=='host')return false;
@@ -2477,7 +2479,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.78';
+const VERSION='1.79';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
