@@ -170,6 +170,8 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 .unit.hbox.up .hl{bottom:100%}.unit.hbox.dn .hl{top:100%}
 .unit.hbox .nm{font-size:9px;color:#fff}.unit.hbox .bar{width:64px;margin:1px auto 0}
 .unit.hbox.hit .spr{animation:hflash .3s}
+.unit.pulse .foeimg{animation:cpulse .26s ease-in-out 3}
+@keyframes cpulse{50%{transform:scale(1.22);filter:brightness(1.9) drop-shadow(0 0 14px #ffe45a)}}
 .unit.hbox.cast .spr{filter:none;box-shadow:0 0 14px 4px #8cf8}
 @keyframes hflash{0%,100%{background:transparent}30%{background:radial-gradient(ellipse,#ff5a4acc,#ff5a4a00 70%)}}
 #dragintro{position:fixed;inset:0;z-index:95;background:radial-gradient(ellipse at 50% 45%,#2a1033f2,#050308fa 75%);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .8s;cursor:pointer}
@@ -561,7 +563,7 @@ Object.assign(FOES,{
   sparkimp:{name:'Spark Imp',icon:'😈',lvl:17,hp:70,min:14,max:19,def:1,spd:7,dodge:25,rp:20,img:'sparkimp',imgH:51,fr:['claw','zap'],atks:[{f:['claw'],v:'slashes at'},{f:['zap'],v:'hurls a lightning ball at'}],...VOLT},
   thunderhawk:{name:'Thunder Hawk',icon:'🦅',lvl:18,hp:90,min:15,max:21,def:2,spd:8,dodge:25,rp:23,img:'thunderhawk',imgH:55,fr:['talon','wing'],atks:[{f:['talon'],v:'rakes'},{f:['wing'],v:'buffets'}],...VOLT,fly:1},
   crystalgolem:{name:'Crystal Golem',icon:'🗿',lvl:19,hp:160,min:17,max:24,def:6,spd:1,dodge:0,rp:30,img:'crystalgolem',imgH:58,fr:['punch','shards'],atks:[{f:['punch'],v:'punches'},{f:['shards'],v:'unleashes a shard storm on'}],...VOLT,resist:['pierce','blade'],weak:['blunt','ice']},
-  stormcloud:{name:'Storm Cloud',icon:'⛈️',lvl:18,hp:80,min:15,max:21,def:0,spd:6,dodge:30,rp:23,img:'stormcloud',imgH:54,...VOLT,magic:true,spellEl:'lightning',immune:['lightning','blunt']},
+  stormcloud:{pulse:1,name:'Storm Cloud',icon:'⛈️',lvl:18,hp:80,min:15,max:21,def:0,spd:6,dodge:30,rp:23,img:'stormcloud',imgH:54,...VOLT,magic:true,spellEl:'lightning',immune:['lightning','blunt']},
   voltserp:{name:'Lightning Serpent',icon:'⚡',lvl:19,hp:110,min:16,max:23,def:2,spd:6,dodge:10,rp:26,img:'voltserp',imgH:54,...VOLT},
   voltwasp:{name:'Volt Wasp',icon:'🐝',lvl:18,hp:75,min:15,max:21,def:1,spd:8,dodge:30,rp:22,img:'voltwasp',imgH:57,...VOLT,fly:1},
   stormlord:{name:'Thunder Roc',icon:'🦅',lvl:20,hp:900,min:20,max:28,def:4,spd:6,dodge:10,rp:360,img:'thunderhawk',imgH:82,bigS:1.3,fr:['talon','wing'],atks:[{f:['talon'],v:'rakes'},{f:['wing'],v:'buffets'}],...VOLT,boss:true},
@@ -1762,7 +1764,7 @@ async function heroTurn(h){
 async function foeMagic(f,t){
   const el=f.spellEl||['fire','ice','lightning'][rnd(0,2)];
   logLine(f.castV?`${f.name} ${f.castV} ${t.name}!`:`${f.name} casts a ${el} spell at ${t.name}!`);
-  if(f.fr)foeFr(f,'cast');f.el.classList.add('cast');await sleep(f.fr?520:260);f.el.classList.remove('cast');
+  if(f.fr)foeFr(f,'cast');f.el.classList.add('cast');if(f.pulse){f.el.classList.add('pulse');await sleep(800);f.el.classList.remove('pulse')}else await sleep(f.fr?520:260);f.el.classList.remove('cast');
   fx(t.el,ICON[el]);await sleep(320);
   const bl=f.blind>0?30:0;
   if(t.hidden)float(t.el,'Unseen','miss');
@@ -1780,6 +1782,14 @@ async function foeRoar(f,t){
   else{t.fear={by:f,left:1,dod:20,fresh:true};float(t.el,'Terrified!','crit');logLine(`${t.name} is terrified! (less dodge, takes +25% damage)`)}
   refresh();await sleep(350);foeFr(f,null);
 }
+/* constrict: the target's sprite vanishes, the serpent's coiled pose takes its place and squeezes (shrink/full, twice), then both return */
+async function constrictAnim(f,t){
+  const sp=t.el.querySelector('.spr'),im=f.el.querySelector('img.foeimg');
+  foeFr(f,'constrict');if(sp)sp.style.visibility='hidden';
+  if(im){im.style.transition='transform .22s ease-in-out';for(let k=0;k<2;k++){im.style.transform='scale(.86)';await sleep(250);im.style.transform='scale(1)';await sleep(250)}im.style.transition='';im.style.transform=''}
+  else await sleep(1000);
+  if(sp)sp.style.visibility='';
+}
 async function foeAttack(f,t,ambush){
   if(isMagic(f)&&!(f.swing&&Math.random()<f.swing)){await foeMagic(f,t);return}
   let A=null;if(f.atks){A=f.atks[rnd(0,f.atks.length-1)];logLine(`${f.name} ${A.v} ${t.name}.`);foeFr(f,A.f[0]);await sleep(300)}
@@ -1787,7 +1797,7 @@ async function foeAttack(f,t,ambush){
   const bl=f.blind>0?30:0,chance=clamp(90-dodgeOf(t)-bl,bl?5:25,95);
   if(t.hidden)float(t.el,'Unseen','miss');
   else if(Math.random()*100>=chance)float(t.el,'Dodge!','miss');
-  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t)-lvEdge(t,f));if(t.defending)d=Math.ceil(d/2);{const k=f.key||'';if(/frog/.test(k))sfx('sfx_frog');else if(/slime/.test(k))sfx('sfx_slime')}await hurt(t,d)}
+  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t)-lvEdge(t,f));if(t.defending)d=Math.ceil(d/2);if(f.constrict)await constrictAnim(f,t);{const k=f.key||'';if(/frog/.test(k))sfx('sfx_frog');else if(/slime/.test(k))sfx('sfx_slime')}await hurt(t,d)}
   await back(f.el);if(A)foeFr(f,null);
 }
 async function breath(f){   // heads: every 4th round all heads breathe on the whole party; four breaths together ≈ 150% of one head's hit
@@ -1997,7 +2007,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.55';
+const VERSION='1.56';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 async function startBattle(boss){
