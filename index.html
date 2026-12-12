@@ -704,9 +704,9 @@ function applyFear(t,by,sp){const T=(sp.tier||1)>=2;t.fear={by,left:T?2:1,dod:T?
 const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0))*(u.hasteOn?2:1);
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
 const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // (old gold price, no longer used)
-const STAT_MAX=10,STAT_CAP1=5,statCap=h=>lvlOf(h)<2?STAT_CAP1:STAT_MAX,STAT_START=3,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>ptsEarned(lvlOf(h))-(h.spent||0);   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
-const critOf=(h,type)=>h.luck*2+(type==='blade'?techSum(h,'sword','crit'):0);
-const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+h.luck*3,0,90);
+const luckOf=h=>h.luck+Math.floor(lvlOf(h)/8),STAT_MAX=10,STAT_CAP1=5,statCap=h=>lvlOf(h)<2?STAT_CAP1:STAT_MAX,STAT_START=1,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>Math.max(0,ptsEarned(lvlOf(h))-(h.spent||0));   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
+const critOf=(h,type)=>luckOf(h)*2+(type==='blade'?techSum(h,'sword','crit'):0);
+const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+luckOf(h)*3,0,90);
 const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.crit}% crit`,t.splash&&`+${t.splash}% splash`,t.dr&&`+${t.dr} damage reduction`,t.dodge&&`+${t.dodge}% dodge`].filter(Boolean).join(' · ');
 
 /* ---------------- STATE ---------------- */
@@ -767,7 +767,7 @@ function heroCard(h,tap){
   const s=h.s,L0=lvlOf(h),into=(h.xp||0)-lvlStart(L0),need=lvlStart(L0+1)-lvlStart(L0);
   return `<div class="hc${tap?' tapc':''}"${tap?` data-a="sheet" data-i="${state.heroes.indexOf(h)}"`:''}><div class="hi">${portrait(h,64)}</div><div class="hb"><b>${h.name}</b><span class="lv">Lv ${L0} <span class="mut">(${into}/${need} to next)</span></span><span class="rp">${state.dev?'∞':h.gold} GP</span>
   <div class="mut sm">HP ${h.hp}/${maxHp(h)}${hasMp(h)?` · MP ${h.mp}/${maxMp(h)}`:''}${hasSta(h)?` · STA ${h.sta}/${maxSta(h)}`:''} · Dodge ${dodgeOf(h)}% · Apt ${apt(h)} · Def ${defOf(h)}</div>
-  <div class="sm">AGI ${s.agi} · SPD ${s.spd} · BRW ${s.str} · WIL ${s.wil} · INT ${s.int} · WIS ${s.wis} · LCK ${h.luck}</div>
+  <div class="sm">AGI ${s.agi} · SPD ${s.spd} · BRW ${s.str} · WIL ${s.wil} · INT ${s.int} · WIS ${s.wis} · LCK ${luckOf(h)}</div>
   <div class="mut sm">${wpn(h).n} · ${arm(h).n}</div></div></div>`;
 }
 function levelBanner(){   // announce any levels gained since the player last looked at the hub
@@ -919,8 +919,8 @@ function renderShop(){
     .filter(([k])=>!SM||SM.t.includes(k)).map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
   let body='';
   if(tab==='stats'){
-    body=`<div class="mut sm" style="margin-bottom:6px">A hero starts with <b>${STAT_START} stat points</b>, earns 1 at every even level, and 1 extra at every 5th level (5, 10, 15…). Spend them on any stat except Luck (max ${statCap(h)} at your level${lvlOf(h)<2?'; higher levels will unlock more':''}). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${h.s[k]}`,d,h.s[k]>=statCap(h)?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('')
-      +rowI(`Luck ${h.luck}`,'Random at start. Crits, loot & gold, skill success, and a better shot at the top of a weapon’s damage range.','');
+    body=`<div class="mut sm" style="margin-bottom:6px">A hero starts with <b>${STAT_START} stat point</b>, earns 1 at every even level, and 1 extra at every 5th level (5, 10, 15…). Spend them on any stat except Luck (max ${statCap(h)} at your level${lvlOf(h)<2?'; higher levels will unlock more':''}). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${h.s[k]}`,d,h.s[k]>=statCap(h)?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('')
+      +rowI(`Luck ${luckOf(h)}`,'Random 1–5 at start, +1 every 8 levels. Crits, loot & gold, skill success, and a better shot at the top of a weapon’s damage range.','');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
       return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
@@ -1035,7 +1035,7 @@ function infoHtml(h,t,k){
   if(t==='skill'){
     const sk=SKILLS[k];
     return `<h3 class="pix" style="margin:0 0 6px">${sk.n}</h3>`+L([sk.d+'.',`Costs ${sk.sta} Stamina.`,
-      k==='trip'?`<b>Chance</b> = 44% + Agility × 6 + Wisdom × 2 + Luck × 2 = <b>${clamp(44+h.s.agi*6+h.s.wis*2+h.luck*2,10,95)}%</b> (−30% against bosses).`:k==='find'?`<b>Chance</b> = 50% + Wisdom × 2 (max 65%) = <b>${clamp(50+h.s.wis*2,50,65)}%</b>. Takes your turn; you pick a hidden creature.`:k==='hide'?`<b>Chance</b> = 30% + Agility + Luck = <b>${clamp(30+h.s.agi+h.luck,5,95)}%</b>. While hidden, foes can’t hit you (area slams still do). Your next attack always hits for +10% damage, or your next Steal gets +15% chance, then you’re revealed. Casting a spell, tripping or throwing something also reveals you.`:'']);
+      k==='trip'?`<b>Chance</b> = 44% + Agility × 6 + Wisdom × 2 + Luck × 2 = <b>${clamp(44+h.s.agi*6+h.s.wis*2+luckOf(h)*2,10,95)}%</b> (−30% against bosses).`:k==='find'?`<b>Chance</b> = 50% + Wisdom × 2 (max 65%) = <b>${clamp(50+h.s.wis*2,50,65)}%</b>. Takes your turn; you pick a hidden creature.`:k==='hide'?`<b>Chance</b> = 30% + Agility + Luck = <b>${clamp(30+h.s.agi+luckOf(h),5,95)}%</b>. While hidden, foes can’t hit you (area slams still do). Your next attack always hits for +10% damage, or your next Steal gets +15% chance, then you’re revealed. Casting a spell, tripping or throwing something also reveals you.`:'']);
   }
   return '';
 }
@@ -1048,7 +1048,7 @@ function renderSheet(){
   const heroTabs=state.heroes.map((x,i)=>`<button class="${x===h?'sel':''}" data-a="sheet" data-i="${i}">${x.icon}</button>`).join('');
   const tabs=[['equip','Equipment'],['skills','Skills'],['specials','Special Attacks'],['spells','Spell Books'],['techs','Advanced Training']]
     .map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="sheetTab" data-t="${k}">${n}</button>`).join('');
-  const stats=[['AGI',s.agi],['SPD',s.spd],['BRW',s.str],['WIL',s.wil],['INT',s.int],['WIS',s.wis],['LCK',h.luck],['APT',apt(h)]].map(([n,v])=>`<div>${n}<b>${v}</b></div>`).join('');
+  const stats=[['AGI',s.agi],['SPD',s.spd],['BRW',s.str],['WIL',s.wil],['INT',s.int],['WIS',s.wis],['LCK',luckOf(h)],['APT',apt(h)]].map(([n,v])=>`<div>${n}<b>${v}</b></div>`).join('');
   let body='';
   if(tab==='equip'){
     const w=wpn(h),a=arm(h);
@@ -1865,7 +1865,7 @@ async function heroAttack(h,t,o={}){
   else{
     if(sure)logLine(`${h.name} strikes from the shadows!`);
     const stat=w.light?h.s.agi:h.s.str;
-    let raw=rollDmg(w.min,w.max,h.luck)+stat+lvDmg(h)+(line?techSum(h,line,'dmg'):0);
+    let raw=rollDmg(w.min,w.max,luckOf(h))+stat+lvDmg(h)+(line?techSum(h,line,'dmg'):0);
     if(o.dmgMul)raw=Math.floor(raw*o.dmgMul);if(o.mult)raw=Math.ceil(raw*o.mult);if(sure)raw=Math.ceil(raw*1.1);
     const crit=!o.noCrit&&Math.random()*100<critOf(h,w.t);if(crit)raw=Math.ceil(raw*1.5);
     const flyW=t.fly&&(w.ranged||/dagger$/.test(h.weapon));   // flyers are weak to ranged weapons; a dagger can be thrown
@@ -1946,7 +1946,7 @@ async function useSkill(h,k){
   if(k==='hide'){
     if(h.hidden){float(h.el,'Already hidden','miss');return false}
     h.sta-=s.sta;refresh();logLine(`${h.name} tries to slip out of sight.`);
-    const ch=clamp(30+h.s.agi+h.luck,5,95);
+    const ch=clamp(30+h.s.agi+luckOf(h),5,95);
     if(Math.random()*100<ch){h.hidden=true;fx(h.el,'🫥');float(h.el,'Hidden!','heal');logLine(`${h.name} vanishes from view.`)}
     else{float(h.el,'Spotted','miss');logLine(`${h.name} is spotted.`)}
     refresh();await sleep(650);return true;
@@ -1964,7 +1964,7 @@ async function useSkill(h,k){
     const t=await pickTarget('foe');if(!t)return false;
     h.hidden=false;h.sta-=s.sta;refresh();logLine(`${h.name} tries to trip ${t.name}.`);
     await lunge(h.el,t.el,.85);
-    const ch=clamp(44+h.s.agi*6+h.s.wis*2+h.luck*2-(t.boss?30:0),10,95);
+    const ch=clamp(44+h.s.agi*6+h.s.wis*2+luckOf(h)*2-(t.boss?30:0),10,95);
     if(Math.random()*100<ch){t.stun=Math.max(t.stun,1);float(t.el,'Tripped!','crit');fx(t.el,'💫')}else float(t.el,'Missed','miss');
     refresh();await sleep(350);await back(h.el);return true;
   }
@@ -2420,7 +2420,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.73';
+const VERSION='1.74';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F){
@@ -2470,10 +2470,10 @@ async function startBattle(boss){
     if(boss&&!foes[0].noSlam&&(B.round+1)%3===0)logLine(`${foes[0].name} rumbles… a slam is coming!`);
     if(B.foes[0]&&B.foes[0].voidd&&(B.round+1)%4===0)logLine(`${B.foes[0].name} draws a deep breath… a roar is coming!`);
     const order=[...heroes.filter(h=>h.hp>0),...foes.filter(f=>f.hp>0)]
-      .map(u=>({u,k:effSpd(u)+(u.isHero?u.luck*.01:0)+Math.random()*.5})).sort((a,b)=>b.k-a.k).map(x=>x.u);
+      .map(u=>({u,k:effSpd(u)+(u.isHero?luckOf(u)*.01:0)+Math.random()*.5})).sort((a,b)=>b.k-a.k).map(x=>x.u);
     [...heroes,...foes].forEach(x=>{if(x.fear&&x.fear.by.hp<=0)x.fear=null});
     [...heroes,...foes].forEach(x=>{x.hasteOn=!!x.haste&&x.hp>0;x.haste=false});   // Haste cast earlier takes hold now: doubled Speed this round
-    const order2=[...heroes.filter(h=>h.hp>0),...foes.filter(f=>f.hp>0)].map(u=>({u,k:effSpd(u)+(u.isHero?u.luck*.01:0)+Math.random()*.5})).sort((a,b)=>b.k-a.k).map(x=>x.u);
+    const order2=[...heroes.filter(h=>h.hp>0),...foes.filter(f=>f.hp>0)].map(u=>({u,k:effSpd(u)+(u.isHero?luckOf(u)*.01:0)+Math.random()*.5})).sort((a,b)=>b.k-a.k).map(x=>x.u);
     order.splice(0,order.length,...order2);
     const doTurn=async u=>{
       if(u.hp<=0)return false;
@@ -2514,7 +2514,7 @@ async function endBattle(result){if(B)B.over=true;
       if(state.heroes.length===1){g=g*2+state.floor+1;note+=' ⚔️ solo bonus'}
       if(streakPct>0){h.frac=(h.frac||0)+g*streakPct/100;const b=Math.floor(h.frac);h.frac-=b;if(b>0){g+=b;note+=` 🔥 +${b} streak`}}
       g+=streakFlat;note+=` 🔥 +${streakFlat} streak`;
-      if(Math.random()<h.luck*.04){const b=Math.ceil(g*.5);g+=b;note+=` 🍀 +${b} lucky`}
+      if(Math.random()<luckOf(h)*.04){const b=Math.ceil(g*.5);g+=b;note+=` 🍀 +${b} lucky`}
       if(state.heroes.length>1&&h.hp<=0){g=Math.floor(g/2);note+=' 💤 knocked out: half XP'}
       h.xp=(h.xp||0)+g;return `${h.icon} ${h.name} (Lv ${L}): +${g} XP${note}`;
     });
