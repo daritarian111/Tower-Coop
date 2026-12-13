@@ -342,6 +342,7 @@ const ICON={dark:'🌑',fire:'🔥',lightning:'⚡',ice:'❄️',blade:'🗡️'
 const LEVEL_AT=[0,30,150,510,1000],LEVEL_STEP=500;   // total XP needed for levels 1-5; each level after 5 needs LEVEL_STEP more
 const FOE_HP_MULT=1.25;   // foe HP boost (weapon damage now uses full Agility/Brawn)
 const STREAK_CAP=20;       // the win-streak bonus stops growing at this many wins (the streak itself keeps counting)
+const XP_L2=.7;            // XP multiplier for heroes level 2+
 const ZERO_RP_GAP=5;       // heroes this many levels above a foe earn no XP from it
 const ZERO_GOLD_GAP=7;     // a creature this many levels below the party's top hero drops no gold
 const POISON_TURNS=4;
@@ -492,7 +493,7 @@ const specCost=(k,i)=>k==='steal'?STEAL_COST[i]:SPEC_COST[i];
 const STEAL_ONCE=true;                // a foe can only be robbed once
 const specName=(k,t)=>SPECIALS[k].n;
 const burstSpells=h=>h.spells.filter(x=>!SPELLS[x].cantrip&&SPELLS[x].type!=='bless'&&SPELLS[x].type!=='identify'&&SPELLS[x].type!=='haste');
-const burstMul=t=>t>=4?1.5:t>=3?2:2.5;
+const burstMul=t=>t>=4?1.95:t>=3?2.6:3.25;   // +30% over the old 1.5 / 2 / 2.5
 const STA_TIER={power:[7,9,12,15],twin:[7,10,13,17]};   // Stamina cost climbs with the tier
 const staCost=(h,k)=>STA_TIER[k]?STA_TIER[k][Math.min(3,(h.specials[k]||1)-1)]:SPECIALS[k].sta;
 const specMin=(h,k)=>{const t=h.specials[k]||1;if(k==='burst'){const l=burstSpells(h);return l.length?Math.min(...l.map(x=>Math.floor(SPELLS[x].mp*burstMul(t)))):999}return staCost(h,k)};
@@ -502,7 +503,7 @@ const specCan=(h,k)=>!specGate(h,k)&&(k==='burst'?h.mp>=specMin(h,k):h.sta>=staC
 const specMpTxt=(h,k)=>k==='burst'?'from '+(specMin(h,k)<999?specMin(h,k):'?')+' MP':staCost(h,k)+' STA';
 const tierText=(k,i)=>k==='power'?`×${POWER_MUL[i-1]} damage, −${POWER_PEN[i-1]||10}% hit chance, can't crit, ignores resistances`
   :k==='twin'?(['2 strikes at ×0.6 damage each','2 strikes at ×0.7 damage each','3 strikes at ×0.55 each','4 strikes at ×0.6 each'][i-1])
-  :k==='burst'?(['Spell cost ×2.5, hits everyone at 80%','Full 100% effect','Spell cost ×2','Spell cost ×1.5'][i-1])
+  :k==='burst'?(['Spell cost ×3.25, hits everyone at 80%','Full 100% effect','Spell cost ×2.6','Spell cost ×1.95'][i-1])
   :(['30% chance of a Lo item','40% chance','Success may give a Mid item (20%)','Success may give a Hi item (10%)'][i-1]);
 const TIERS=[['lo','Lo-',1,1],['mid','Mid-',2,3],['hi','Hi-',3,5]]; // key, prefix, power x, price x
 const FAMS={
@@ -654,6 +655,8 @@ const FLOORS=[
   {name:'Floor 19 — The Gauntlet of Champions',theme:'Boss Rush',pool:[],n:[1,1],fights:0,rush:['forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal','kingslime'],rushM:1.3,boss:'forestqueen'},
   {name:'Floor 20 — The Dragon\'s Summit',theme:'The Tower Boss',pool:[],n:[1,1],fights:0,boss:['flamehead','lightninghead','frosthead','toxichead'],bl:53,then:'darkdragon'}
 ];
+const LV_BOOST=n=>n<2?0:n===2?2:n===3?4:n<=6?6:n;   // monster levels: floor 2 +2, 3 +4, 4-6 +6, then +floor number
+FLOORS.forEach((F,i)=>{const b=LV_BOOST(i+1);if(!b)return;if(F.lv)F.lv=F.lv.map(x=>x+b);if(F.bl)F.bl+=b;if(F.bl2)F.bl2+=b});
 FLOORS[18].bl=50;FLOORS[18].rushM=1;FLOORS[19].bl=53;FLOORS[19].bl2=56;
 FLOORS[18].rush=['kingslime','forestqueen','drake2','roc2','wyrm2','tempestking','zbear2','throne','abyssal'];
 
@@ -2501,7 +2504,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.87';
+const VERSION='1.88';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
@@ -2596,6 +2599,7 @@ async function endBattle(result){if(B)B.over=true;
       let note='';
       if(g===0){anyZero=true;return `${h.icon} ${h.name} (Lv ${L}): <span class="mut">too strong to learn from these foes</span>`}
       if(g<B.foes.reduce((a,f)=>a+f.rp,0))note=' <span class="mut">(some foes too weak)</span>';
+      if(L>=2)g=Math.max(1,Math.round(g*XP_L2));   // slower levelling from level 2 on
       if(state.heroes.length===1){g=g*2+state.floor+1;note+=' ⚔️ solo bonus'}
       if(streakPct>0){h.frac=(h.frac||0)+g*streakPct/100;const b=Math.floor(h.frac);h.frac-=b;if(b>0){g+=b;note+=` 🔥 +${b} streak`}}
       g+=streakFlat;note+=` 🔥 +${streakFlat} streak`;
