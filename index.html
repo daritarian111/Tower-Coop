@@ -1319,6 +1319,7 @@ function mpHostMsg(pid,m){
   else if(m.t==='chat')mpChatAdd(p.name,m.i,m.to);
   else if(m.t==='use')mpUseItem(p,m.k,m.to);
   else if(m.t==='bye')mpDrop(pid);
+  else if(m.t==='rs'){const now=Date.now();if(MP.inB&&B&&now-(p.rsAt||0)>3000){p.rsAt=now;mpRejoinSend(pid);if(MP.pend&&MP.pend.pid===pid&&MP.pend.msg)MP.net.send(pid,MP.pend.msg)}}   // a guest's screen looks stuck: send the whole battle again
 }
 function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findIndex(x=>x.id===pid);if(i<1)return;const pl=MP.players[i];
   if(MP.inB){   // mid-battle: keep the seat and hero for 3 minutes so they can rejoin; the hero defends meanwhile
@@ -1331,6 +1332,8 @@ function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findInde
 function mpRejoinSend(pid){if(!mpLive())return;mpField(pid);mpSnapSend(pid);const L=MP.lastEv||{};['or','ac'].forEach(k=>{if(L[k])MP.net.send(pid,L[k])});(MP.lastLog||[]).forEach(x=>MP.net.send(pid,{t:'ev',k:'lg',x}));MP.net.send(pid,{t:'ev',k:'lg',x:'— reconnected —'})}
 function mpGuestMsg(m){
   if(!MP||MP.role!=='guest'||!m)return;
+  if(m.t==='ev'||m.t==='ask'||m.t==='pick'||m.t==='field')MP.evAt=Date.now();
+  if(MP.gq&&m.t!=='field'&&m.t!=='hb'){MP.gq.push(m);return}   // the field is being rebuilt: hold everything else until it is ready
   if(m.t==='hello'){MP.rejoin=0;MP.myId=m.id;MP.roster=m.roster;MP.sel=m.sel;MP.code=m.code;MP.ui=m.roster.length?(m.sel!=null?'lobby':'pick'):'create';MP.form={cls:'brute',toon:1,name:''};mpRender()}
   else if(m.t==='roster'){MP.roster=m.chars;MP.sel=m.sel;if(m.sel!=null&&(MP.ui==='pick'||MP.ui==='create'))MP.ui='lobby';if(!m.chars.length){MP.ui='create';MP.form={cls:'brute',toon:1,name:''}}mpRender()}
   else if(m.t==='sess')mpGSess(m)
@@ -1341,6 +1344,7 @@ function mpGuestMsg(m){
   else if(m.t==='ask')mpGAsk(m);
   else if(m.t==='pick')mpGPick(m);
   else if(m.t==='back')mpGBack();
+  else if(m.t==='kicked'){mpEnd(true);modal('The host removed you from the party.',['OK'])}
   else if(m.t==='hb'){}
   else if(m.t==='reject'){if(MP.rejoin&&Date.now()-MP.rejoin<60000&&!MP.rc){MP.rc=0;const M=MP;M.net.close&&0;setTimeout(()=>{if(MP===M)mpGLost()},2500);return}const w=m.why;mpEnd(true);modal(esc(w),['OK'])}
 }
@@ -1385,13 +1389,13 @@ async function mpGLost(){
 }
 function mpGWatch(){const M=MP;clearInterval(M._hb);
   M._hb=setInterval(()=>{if(MP!==M||M.role!=='guest'){clearInterval(M._hb);return}if(M.rc)return;try{M.net.send({t:'hb'})}catch(e){}if(Date.now()-M.lastRx>25000)mpGLost()},8000);
-  if(!window._mpVis){window._mpVis=1;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MP&&MP.role==='guest'&&!MP.rc){try{MP.net.send({t:'hb'})}catch(e){}setTimeout(()=>{if(MP&&MP.role==='guest'&&!MP.rc&&Date.now()-MP.lastRx>6000)mpGLost()},4000)}})}}
-function mpEnd(silent){const was=MP;if(SU&&SU.mp){SU=null;show(was&&was.fromTitle?'start':'hub')}if(was)clearInterval(was._hb);mpGBanner('');if(was&&was.gs)try{mpCommitNow(was)}catch(e){}MP=null;if(was&&was.gs){clearTimeout(was._ct);state=was.gs.orig;B=null;$('#menu').innerHTML='';show(was.fromTitle?'start':'hub')}if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
+  if(!window._mpVis){window._mpVis=1;document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&MP&&MP.role==='guest'&&!MP.rc){try{MP.net.send({t:'hb'})}catch(e){}if(B&&B.mpg)setTimeout(()=>mpResync(false),1500);setTimeout(()=>{if(MP&&MP.role==='guest'&&!MP.rc&&Date.now()-MP.lastRx>6000)mpGLost()},4000)}})}}
+function mpEnd(silent){const was=MP;mpRsBtn(false);if(SU&&SU.mp){SU=null;show(was&&was.fromTitle?'start':'hub')}if(was)clearInterval(was._hb);mpGBanner('');if(was&&was.gs)try{mpCommitNow(was)}catch(e){}MP=null;if(was&&was.gs){clearTimeout(was._ct);state=was.gs.orig;B=null;$('#menu').innerHTML='';show(was.fromTitle?'start':'hub')}if(was&&was.net){try{if(was.role==='guest')was.net.send({t:'bye'});was.net.close()}catch(e){}}const e=document.getElementById('mp');if(e)e.remove();try{if(document.body.classList.contains('scr-hub'))renderHub()}catch(x){}}
 const mpPortrait=(s,ht)=>s&&s.toon?`<img src="img/${toonImg(s)}.webp" style="height:${ht}px;width:auto" alt="${esc(s.icon||'')}" onerror="this.outerHTML='${s.icon||'🧙'}'">`:`<span style="font-size:${ht*.6}px">❔</span>`;
 const mpBar=(v,m,c)=>`<div class="mpb ${c}"><i style="width:${Math.round(100*v/Math.max(1,m))}%"></i><span>${v}/${m}</span></div>`;
 function mpCard(p,me){
-  const h=p.h;
-  return `<div class="mpc${me?' me':''}"><div class="mpp">${mpPortrait(h,62)}</div><div class="mpt"><b>${esc(p.name)}</b>${p.host?' 👑':''}<span class="mps">${p.gone?'📶 reconnecting…':p.host?'Leader':p.ready?'✅ Ready':p.h?'⏳ Not ready':'…'}${p.rest?' · 🛏 wants rest':''}</span>
+  const h=p.h,kick=MP&&MP.role==='host'&&!p.host&&!MP.inB?`<button class="ghost" data-a="mpKick" data-p="${p.id}" style="position:absolute;top:4px;right:4px;padding:2px 8px;min-height:0;font-size:11px;color:#ff9a9a">Kick</button>`:'';
+  return `<div class="mpc${me?' me':''}" style="position:relative">${kick}<div class="mpp">${mpPortrait(h,62)}</div><div class="mpt"><b>${esc(p.name)}</b>${p.host?' 👑':''}<span class="mps">${p.gone?'📶 reconnecting…':p.host?'Leader':p.ready?'✅ Ready':p.h?'⏳ Not ready':'…'}${p.rest?' · 🛏 wants rest':''}</span>
    ${h?`<div class="sm">${esc(h.cn)} · <b>${esc(h.name)}</b> Lv ${h.lvl} · <span class="mpgp">💰 ${h.g} GP</span>${h.pts>0?` · <span style="color:#ffd36b">⭐ ${h.pts} pts</span>`:''}</div>${mpBar(h.hp,h.mhp,'')}${h.hm?mpBar(h.mp,h.mmp,'m')+'':''}${h.hs?mpBar(h.sta,h.msta,'s'):''}<div class="sm mut">${STATS.map(([k,n])=>n.slice(0,3).toUpperCase()+' '+(h.s[k]!=null?h.s[k]:'-')).join(' · ')}</div>`:`<div class="sm mut">Choosing a hero…</div>`}</div></div>`;
 }
 
@@ -1511,12 +1515,12 @@ function mpAutoResolve(){const p=MP&&MP.pend;if(!p)return;clearTimeout(p.to);MP.
 function mpAskRemote(title,opts,o2){const h=B.cur;
   if(h.auto)return Promise.resolve(mpAutoAsk(opts,o2));
   return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'ask',opts,tap:!!o2.tap,h};
-    MP.net.send(h.remote,{t:'ask',n,title,tap:!!o2.tap,opts:opts.map(o=>({l:o.label,d:!!o.disabled}))});
+    MP.pend.msg={t:'ask',n,title,tap:!!o2.tap,opts:opts.map(o=>({l:o.label,d:!!o.disabled}))};MP.net.send(h.remote,MP.pend.msg);
     MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
 function mpPickRemote(side,filter){const h=B.cur,units=side==='foe'?B.foes:B.heroes,valid=units.filter(filter);
   if(h.auto||!valid.length)return Promise.resolve(valid.length?valid[rnd(0,valid.length-1)]:null);
   return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'pick',valid,h};
-    MP.net.send(h.remote,{t:'pick',n,ids:valid.map(u=>u.id)});
+    MP.pend.msg={t:'pick',n,ids:valid.map(u=>u.id)};MP.net.send(h.remote,MP.pend.msg);
     MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
 function mpAns(pid,m){const p=MP.pend;if(!p||p.n!==m.n||p.pid!==pid)return;clearTimeout(p.to);p.h.auto=false;MP.pend=null;
   if(p.kind==='pick'){const u=p.valid.find(x=>x.id===m.id);p.res(u||null);return}
@@ -1548,6 +1552,9 @@ async function mpEnterGo(skipReady){
   return true}
 /* guest side */
 async function mpGField(m){
+  if(!MP||MP.role!=='guest')return;const M=MP;M.gq=[];try{await mpGField2(m)}finally{const q=M.gq||[];M.gq=null;if(MP===M)q.forEach(x=>{try{mpGuestMsg(x)}catch(e){console.error(e)}})}
+  mpRsBtn(true)}
+async function mpGField2(m){
   if(!MP||MP.role!=='guest')return;if(!MP.gb)MP.gb={floor:state.floor};state.floor=m.floor;MP.loading=false;MP.hidden=true;mpRender();
   try{await preloadAll(false,true)}catch(e){}
   if(m.foes[0]&&m.foes[0].head)try{await dragPreload()}catch(e){}
@@ -1579,14 +1586,14 @@ function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
     if(u.hp<=0)mpDie(u);else if(u._dead){u._dead=false;u.el.classList.remove('down','down2','gone');if(u.isHero&&hasRig(u))setPose(u,'idle')}});refresh();break}
 }}catch(e){console.error(e)}}
 function mpGAsk(m){if(!B||!B.mpg)return;const mm=$('#menu');mm.innerHTML=`<div class="mt">${m.title}</div><div class="mg"></div>`;const g=mm.querySelector('.mg');B.tap=null;B.pick=null;
-  const done=v=>{B.tap=null;mm.innerHTML='';MP.net.send({t:'ans',n:m.n,...v})};
+  const done=v=>{B.tap=null;mm.innerHTML='';mpAnsSent();MP.net.send({t:'ans',n:m.n,...v})};
   if(m.tap)B.tap=u=>{if(u.isHero||u.hp<=0||u.burrowed)return;done({tap:u.id})};
   m.opts.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML=o.l;b.disabled=!!o.d;b.onclick=()=>done({i});g.appendChild(b)})}
 function mpGPick(m){if(!B||!B.mpg)return;const mm=$('#menu'),units=B.heroes.concat(B.foes),valid=units.filter(u=>m.ids.includes(u.id));
   const clean=()=>{units.forEach(u=>u.el&&u.el.classList.remove('targetable'));B.pick=null;mm.innerHTML=''};
   valid.forEach(u=>u.el.classList.add('targetable'));B.tap=null;
-  B.pick=u=>{if(!valid.includes(u))return;clean();MP.net.send({t:'ans',n:m.n,id:u.id})};
-  mm.innerHTML='<div class="mt">Tap a target</div><div class="mg"><button id="bk">← Back</button></div>';$('#bk').onclick=()=>{clean();MP.net.send({t:'ans',n:m.n,id:null})}}
+  B.pick=u=>{if(!valid.includes(u))return;clean();mpAnsSent();MP.net.send({t:'ans',n:m.n,id:u.id})};
+  mm.innerHTML='<div class="mt">Tap a target</div><div class="mg"><button id="bk">← Back</button></div>';$('#bk').onclick=()=>{clean();mpAnsSent();MP.net.send({t:'ans',n:m.n,id:null})}}
 function mpCommitNow(s=MP){if(!s||!s.gs||!s.net)return;clearTimeout(s._ct);s.net.send({t:'commit',rev:s.rev,c:mpClean(state.heroes[0]),items:mpClean(state.items)})}
 function mpCommitSoon(){if(!MP)return;clearTimeout(MP._ct);MP._ct=setTimeout(()=>mpCommitNow(),300)}
 function mpGSess(m){if(!MP||MP.role!=='guest')return;if(B){MP.pendSess=m;return}
@@ -1594,7 +1601,10 @@ function mpGSess(m){if(!MP||MP.role!=='guest')return;if(B){MP.pendSess=m;return}
   const ns=newState([m.char]);ns.items=m.items;ns.floor=m.floor;ns.maxFloor=m.maxFloor;ns.bossDown=m.bossDown||{};ns.known=(MP.gs.orig&&MP.gs.orig.known)||{};state=ns;
   if(document.body.classList.contains('scr-hub'))try{renderHub()}catch(e){}
   if(!MP.hidden&&!MP.loading)mpRender()}
-function mpGBack(){if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
+function mpRsBtn(on){let b=document.getElementById('rsync');if(!on){if(b)b.remove();return}if(b)return;b=document.createElement('button');b.id='rsync';b.textContent='🔄 Resync';b.style.cssText='position:fixed;left:6px;top:46px;z-index:60;font-size:11px;padding:3px 8px;min-height:0;opacity:.85';b.onclick=()=>mpResync(true);document.body.appendChild(b)}
+function mpResync(manual){if(!MP||MP.role!=='guest'||!B||!B.mpg||!MP.net)return;const now=Date.now();if(now-(MP.rsAt||0)<(manual?1500:6000))return;MP.rsAt=now;try{MP.net.send({t:'rs'})}catch(e){}mpGBanner('🔄 Resyncing…');setTimeout(()=>{if(MP&&!MP.rc)mpGBanner('')},2000)}
+function mpAnsSent(){if(!MP||MP.role!=='guest')return;const t0=Date.now(),M=MP;setTimeout(()=>{if(MP===M&&B&&B.mpg&&(M.evAt||0)<t0)mpResync(false)},7000)}   // nothing came back after my answer: ask the host to resend the battle
+function mpGBack(){mpRsBtn(false);if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
   $('#menu').innerHTML='';B=null;MP.gb=null;if(MP.pendSess){const q=MP.pendSess;MP.pendSess=null;mpGSess(q)}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.loading=false;MP.ui='lobby';mpRender()}
 Object.assign(A,{
   mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[],fromTitle:document.body.classList.contains('scr-start')};mpRender()},
@@ -1618,6 +1628,8 @@ Object.assign(A,{
   mpReady:async()=>{const me0=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);if(!(me0&&me0.ready)&&state.heroes[0]&&statPts(state.heroes[0])>0){const i=await modal(`<p>⭐ <b>${esc(state.heroes[0].name)}</b> has <b>${statPts(state.heroes[0])}</b> unspent stat points. Spend them in Town &amp; Shops, Training Center, Stat Points tab.</p>`,['Ready anyway','Go spend them']);if(i===1){A.mpBack();setTimeout(()=>A.spendPts({i:0}),50);return}}mpCommitNow();const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'ready',v:!(me&&me.ready)})},
   mpRestReq:()=>{const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'rest',v:!(me&&me.rest)})},
   mpBack:()=>{if(MP.role==='host'){MP.hidden=true;mpRender();renderHub()}else{MP.hidden=true;mpRender();show('hub');renderHub()}},
+  mpKick:async d=>{if(!MP||MP.role!=='host'||MP.inB)return;const pl=MP.players.find(x=>x.id===d.p&&!x.host);if(!pl)return;if(await modal(`Remove ${esc(pl.name)} from the party?`,['Cancel','Kick'])!==1)return;
+    const i=MP.players.indexOf(pl);if(i<1)return;clearTimeout(pl.gt);try{MP.net.send(pl.id,{t:'kicked'})}catch(e){}MP.players.splice(i,1);setTimeout(()=>{try{MP.net.drop(pl.id)}catch(e){}},400);mpBcast()},
   mpEndAsk:async()=>{if(await modal('End the co-op session? Everyone will be disconnected.',['Cancel','End'])===1)mpEnd(true)},
   mpStage:()=>{MP.stageOpen=!MP.stageOpen;mpRender()},
   mpFloor:d=>{const n=state.floor+(+d.d);if(n<0||n>state.maxFloor)return;state.floor=n;state.fights=0;state.rush=0;save();mpBcast()},
@@ -2505,7 +2517,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.89';
+const VERSION='1.90';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
