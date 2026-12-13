@@ -216,7 +216,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
 @media (orientation:landscape) and (min-width:560px){
  #battle #field.hasbg{padding-top:34px;padding-bottom:150px;background-size:cover;background-position:center bottom}
  #battle #heroes{transform:scale(var(--hs,1.2));transform-origin:50% 100%;width:50%;margin-right:auto;justify-content:center!important;gap:6px!important}
- #battle #foes{transform:scale(var(--fs,1.4));transform-origin:50% 100%;width:56%;gap:10px!important}
+ #battle #foes{transform:scale(var(--fs,1.4));transform-origin:50% 100%;width:64%;gap:10px!important}
  #battle #foes{height:184px}
  #battle #heroes,#battle #foes{pointer-events:none}#battle #heroes .unit,#battle #foes .unit{pointer-events:auto}   /* the scaled rows are wider than their units; only the units take taps */
  #battle #foes .unit.foe{position:absolute;left:var(--x,0%);bottom:var(--y,0px);top:auto;margin:0}
@@ -399,6 +399,10 @@ const WEAPONS={
   W('livingwood_staff','Livingwood Staff','blunt',5,8,BC[4],{mi:1,art:'staff'});
   WEAPONS.greenwood_bow=WEAPONS.adamantine_bow;WEAPONS.greenwood_bow.n='Greenwood Bow';WEAPONS.livingwood_bow=WEAPONS.oricalcum_bow;WEAPONS.livingwood_bow.n='Livingwood Bow';delete WEAPONS.adamantine_bow;delete WEAPONS.oricalcum_bow;
   Object.assign(WEAPONS.ratty_bow,{n:'Weak Bow'});
+  // Staff ladders: Flicker (fire), Static (lightning), Chill (ice), Venom (poison) and the support Guardian line, each in five grades
+  const SG=[['',.25,10,[1,2]],['Strong ',.4,105,[2,3]],['Reinforced ',.5,270,[3,5]],['Greenwood ',.75,3000,[4,6]],['Living Wood ',1,12000,[5,8]]],SK=['','strong_','reinforced_','greenwood_','livingwood_'];
+  [['flicker','Flicker','fire'],['static','Static','lightning'],['chill','Chill','ice'],['venom','Venom','poison'],['guardian','Guardian','blunt']].forEach(([id,nm,el])=>SG.forEach((g,i)=>{const key=SK[i]+id+'_staff';if(WEAPONS[key])return;
+    WEAPONS[key]=Object.assign({n:g[0]+nm+' Staff',t:el,min:g[3][0],max:g[3][1],light:false,cost:g[2],art:id==='guardian'?'staff':id+'staff'},id==='guardian'?{sup:g[1]}:{mi:g[1]})}));
 }
 const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Brw)'}${w.str?' · needs BRW '+w.str:''}${w.ranged?' · ranged':''}${w.mi?' · spells +'+Math.round(w.mi*100)+'% INT':''}${w.mi&&['fire','ice','lightning'].includes(w.t)?' · +INT to '+w.t+' spells':''}`;
 let ARMORFAM;
@@ -433,19 +437,22 @@ const SPELLS={
   blind:{n:'Blind',mp:5,type:'blind',minApt:6,cost:72,d:'🌫️ 45% chance: target’s hit chance −30% for 1-3 rounds'},
   shield:{n:'Shield',mp:6,type:'shield',minApt:6,cost:90,d:'🔰 Ally takes 2 less magic damage for 2 rounds'},
   identify:{n:'Identify',mp:2,type:'identify',minApt:0,cost:35,d:'🔍 Reveal a foe’s health bar, weaknesses & resistances (Intelligence)'},
+  barrier:{n:'Barrier',mp:6,type:'barrier',minApt:6,cost:90,d:'🧱 Ally takes 2 less physical damage for 2 rounds'},
+  envenom:{n:'Envenom',mp:5,el:'poison',base:[8,12],minApt:6,cost:72},
   drain:{n:'Drain',mp:6,type:'drain',el:'dark',base:[7,10],minApt:8,cost:720},
   haste:{n:'Haste',mp:12,type:'haste',minApt:8,cost:300,d:'⚡ One ally: on their next turn Speed is doubled and they get an extra turn at the end of the round'},
   fear:{n:'Fear',mp:5,type:'fear',minApt:0,cost:120,d:'😱 One foe: 50% + 5% per Intelligence or Brawn (higher). Dodge −20 and +25% damage taken for 1 round'}
 };
 // Spell tiers: II-IV double the damage (base and Intelligence bonus), MP x1.7 per tier, +2 Aptitude per tier; each needs the tier below
 const TIERCOST=[0,0,160,480,960],TIERN=['','','II','III','IV'];
-const DM=(k,t)=>['shock','icicle','firelance'].includes(k)?[1,1.5,2,2.5][t-1]:2**(t-1);   // attack spells: tiers II-IV deal x1.5 / x2 / x2.5 (base and Intelligence bonus); Drain doubles
-['shock','icicle','firelance','drain','mend','shield','fear'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
-  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),dm:DM(k,t),base:s.base?[Math.round(s.base[0]*DM(k,t)),Math.round(s.base[1]*DM(k,t))]:undefined,d:s.type==='shield'?`🔰 Ally takes ${2*t} less magic damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
+const DM=(k,t)=>['shock','icicle','firelance','envenom'].includes(k)?[1,1.5,2,2.5][t-1]:2**(t-1);   // attack spells: tiers II-IV deal x1.5 / x2 / x2.5 (base and Intelligence bonus); Drain doubles
+const GUARD_DR=[2,4,8,12];   // Shield (magic) and Barrier (physical) damage reduction by tier
+['shock','icicle','firelance','envenom','drain','mend','shield','barrier','fear'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
+  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),dm:DM(k,t),base:s.base?[Math.round(s.base[0]*DM(k,t)),Math.round(s.base[1]*DM(k,t))]:undefined,d:s.type==='shield'?`🔰 Ally takes ${GUARD_DR[t-1]} less magic damage for 2 rounds`:s.type==='barrier'?`🧱 Ally takes ${GUARD_DR[t-1]} less physical damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
 SPELLS.mend.mp=7;SPELLS.mend2.mp=15;SPELLS.mend3.mp=30;SPELLS.mend4.mp=45;   // Heal I-IV
 delete SPELLS.fear3;delete SPELLS.fear4;delete SPELLS.drain4;   // Drain runs I-III at 720 / 1440 / 2880 (Training ladder steps 3-5)
 Object.assign(SPELLS.fear2,{cost:450,d:'😱 One foe: 50% + 5% per Intelligence or Brawn (higher). Dodge −25 and +25% damage taken for 2 rounds'});
-const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+staffPow(h,s):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heals '+Math.round((HEAL_PCT[(s.tier||1)-1]+(h?healInt(h):0))*100)+'% max HP':s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.type?s.d:ICON[s.el]+' '+r};
+const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+staffPow(h,s):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heals '+Math.round((HEAL_PCT[(s.tier||1)-1]+(h?healInt(h):0))*100)+'% max HP':s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.el==='poison'?ICON[s.el]+' '+r+' · poison 25%/round':s.type?s.d:ICON[s.el]+' '+r};
 const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
   cover:{n:'Cover',sta:2,cost:45,req:{str:3,wis:2},d:'Take hits aimed at an ally until your next turn'},
@@ -468,7 +475,7 @@ const SN={agi:'AGI',spd:'SPD',str:'BRW',wil:'WIL',int:'INT',wis:'WIS'};
 const reqOk=(h,r)=>!r||Object.keys(r).every(k=>h.s[k]>=r[k]);
 const reqTxt=r=>Object.keys(r).map(k=>SN[k]+' '+r[k]).join(' · ');
 const TECHLINES={
-  sword:{n:'Swordsmanship',d:'Swords & daggers',tiers:[{cost:120,dmg:4},{cost:360,dmg:6,hit:10},{cost:720,dmg:8,hit:5},{cost:1800,dmg:10,hit:5,crit:5}]},
+  sword:{n:'Melee',d:'Swords, axes, hammers, maces & daggers',tiers:[{cost:120,dmg:4},{cost:360,dmg:6,hit:10},{cost:720,dmg:8,hit:5},{cost:1800,dmg:10,hit:5,crit:5}]},
   bow:{n:'Archery',d:'Bows',tiers:[{cost:120,dmg:4,hit:5},{cost:360,dmg:6,hit:10},{cost:720,dmg:8,hit:5},{cost:1800,dmg:10,hit:5}]},
   magic:{n:'Arcane Mastery',d:'Spell damage & splash',tiers:[{cost:120,dmg:4,splash:10},{cost:360,dmg:6,splash:10},{cost:720,dmg:8,splash:10},{cost:1800,dmg:10,splash:10}]},
   defense:{n:'Defensive Training',d:'Damage reduction, then dodge',tiers:[{cost:120,dr:3},{cost:360,dr:1,dodge:5},{cost:720,dr:1,dodge:5},{cost:1800,dr:2,dodge:5}]}
@@ -517,8 +524,8 @@ const GTBL={weapon:WEAPONS,armor:ARMORS,charm:CHARMS,neck:NECKS},GOWN={weapon:'o
 const gcur=(h,t)=>t==='weapon'?h.weapon:t==='armor'?h.armor:t==='neck'?h.neck:h.charm;
 const gdrop=(h,t,k)=>{const f=GOWN[t];h[f]=(h[f]||[]).filter(x=>x!==k)};
 const SPCATS=['Damage','Buff','Debuff','Other'];
-const spellCat=k=>{const sp=SPELLS[k],ty=sp.type;if(sp.base&&ty!=='heal')return 0;if(ty==='bless'||ty==='shield'||ty==='haste')return 1;if(ty==='slow'||ty==='blind'||ty==='fear')return 2;return 3};
-const SPEL=['fire','ice','lightning','dark'],SPFAM=['mend','bless','shield','haste','slow','blind','fear','identify'];
+const spellCat=k=>{const sp=SPELLS[k],ty=sp.type;if(sp.base&&ty!=='heal')return 0;if(ty==='bless'||ty==='shield'||ty==='barrier'||ty==='haste')return 1;if(ty==='slow'||ty==='blind'||ty==='fear')return 2;return 3};
+const SPEL=['fire','ice','lightning','poison','dark'],SPFAM=['mend','bless','shield','barrier','haste','slow','blind','fear','identify'];
 const spRank=k=>{const sp=SPELLS[k],fam=k.replace(/\d$/,''),e=SPEL.indexOf(sp.el);const c=spellCat(k),t=sp.cantrip?0:sp.tier||1;return c===0?(e<0?9:e)*1e3+t*100+(SPFAM.indexOf(fam)+1):c*1e4+(SPFAM.indexOf(fam)+1)*10+t};   // damage: fire, ice, lightning, dark; cantrip first, then tier I, II, III
 const spCmp=(a,b)=>spRank(a)-spRank(b);
 const spGroups=(list,row)=>SPCATS.map((n,ci)=>{const g=list.filter(k=>spellCat(k)===ci).sort(spCmp);return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.map(row).join(''):''}).join('');
@@ -583,14 +590,14 @@ const FOES={
 /* ---- new foes (emoji stand-ins until Mike's art is cut in) ---- */
 const FOREST={immune:['ice'],weak:['blade'],resist:[]},VOLT={immune:['lightning'],weak:['ice'],resist:['pierce']};
 Object.assign(FOES,{
-  stag:{name:'Spirit Stag',icon:'🦌',lvl:5,hp:34,min:6,max:9,def:1,spd:6,dodge:15,rp:6,img:'stag',imgH:60,fr:['atk'],atks:[{f:['atk'],v:'tramples'}],...FOREST},
-  treant:{name:'Treant',icon:'🌳',lvl:6,hp:64,min:8,max:11,def:3,spd:2,dodge:0,rp:8,img:'treant',imgH:78,fr:['atk'],atks:[{f:['atk'],v:'hurls a boulder at'}],...FOREST,resist:['blunt']},
-  dryad:{name:'Dryad',icon:'🧝‍♀️',lvl:6,hp:36,min:7,max:10,def:0,spd:5,dodge:15,rp:8,img:'dryad',imgH:66,fr:['atk'],atks:[{f:['atk'],v:'lashes with leaf magic at'}],...FOREST},
-  naga:{name:'Naga Queen',icon:'🐍',lvl:7,hp:52,min:8,max:12,def:2,spd:4,dodge:10,rp:9,img:'naga',imgH:62,fr:['atk'],atks:[{f:['atk'],v:'slashes at'}],...FOREST},
-  shroom:{name:'Mushroom Ogre',icon:'🍄',lvl:7,hp:70,min:8,max:12,def:2,spd:2,dodge:0,rp:9,img:'shroom',imgH:70,fr:['atk'],atks:[{f:['atk'],v:'spews spores at'}],...FOREST,immune:['ice','poison']},
-  vineserp:{name:'Vine Serpent',icon:'🌿',lvl:6,hp:46,min:7,max:10,def:1,spd:5,dodge:10,rp:8,img:'vineserp',imgH:52,fr:['atk'],atks:[{f:['atk'],v:'spits venom at'}],...FOREST},
-  elderwood:{name:'Elderwood Treant',icon:'🌲',lvl:8,hp:300,min:11,max:16,def:3,spd:2,dodge:0,rp:90,bigS:1.3,img:'treant',imgH:96,fr:['atk'],atks:[{f:['atk'],v:'hurls a boulder at'}],...FOREST,boss:true},
-  forestqueen:{name:'Queen of the Grove',icon:'👑',lvl:9,hp:420,min:12,max:18,def:3,spd:4,dodge:5,rp:120,bigS:1.3,img:'dryad',imgH:84,fr:['atk'],atks:[{f:['atk'],v:'lashes with leaf magic at'}],...FOREST,boss:true},
+  stag:{name:'Spirit Stag',icon:'🦌',lvl:5,hp:34,min:6,max:9,def:1,spd:6,dodge:15,rp:6,img:'stag',imgH:60,fr:['atk'],atks:[{f:['atk'],v:'tramples'}],...FOREST,weak:['lightning','pierce'],resist:['ice'],immune:[]},
+  treant:{name:'Treant',icon:'🌳',lvl:6,hp:64,min:8,max:11,def:3,spd:2,dodge:0,rp:8,img:'treant',imgH:78,fr:['atk'],atks:[{f:['atk'],v:'hurls a boulder at'}],...FOREST,weak:['fire'],resist:['blunt','lightning'],immune:['poison']},
+  dryad:{name:'Dryad',icon:'🧝‍♀️',lvl:6,hp:36,min:7,max:10,def:0,spd:5,dodge:15,rp:8,img:'dryad',imgH:66,fr:['atk'],atks:[{f:['atk'],v:'lashes with leaf magic at'}],...FOREST,weak:['fire','blade'],resist:['poison'],immune:['dark']},
+  naga:{name:'Naga Queen',icon:'🐍',lvl:7,hp:52,min:8,max:12,def:2,spd:4,dodge:10,rp:9,img:'naga',imgH:62,fr:['atk'],atks:[{f:['atk'],v:'slashes at'}],...FOREST,weak:['lightning','ice'],resist:['blade'],immune:['dark']},
+  shroom:{name:'Mushroom Ogre',icon:'🍄',lvl:7,hp:70,min:8,max:12,def:2,spd:2,dodge:0,rp:9,img:'shroom',imgH:70,fr:['atk'],atks:[{f:['atk'],v:'spews spores at'}],...FOREST,weak:['fire','blunt'],resist:['poison','ice'],immune:['lightning']},
+  vineserp:{name:'Vine Serpent',icon:'🌿',lvl:6,hp:46,min:7,max:10,def:1,spd:5,dodge:10,rp:8,img:'vineserp',imgH:52,fr:['atk'],atks:[{f:['atk'],v:'spits venom at'}],...FOREST,weak:['fire','pierce'],resist:['blade','lightning'],immune:[]},
+  elderwood:{name:'Elderwood Treant',icon:'🌲',lvl:8,hp:300,min:11,max:16,def:3,spd:2,dodge:0,rp:90,bigS:1.3,img:'treant',imgH:96,fr:['atk'],atks:[{f:['atk'],v:'hurls a boulder at'}],...FOREST,weak:['fire','blade'],resist:['blunt'],immune:['poison'],boss:true},
+  forestqueen:{name:'Queen of the Grove',icon:'👑',lvl:9,hp:420,min:12,max:18,def:3,spd:4,dodge:5,rp:120,bigS:1.3,img:'dryad',imgH:84,fr:['atk'],atks:[{f:['atk'],v:'lashes with leaf magic at'}],...FOREST,weak:['fire','lightning'],resist:['poison'],immune:['dark'],boss:true},
   sparkimp:{name:'Spark Imp',icon:'😈',lvl:17,hp:70,min:14,max:19,def:1,spd:7,dodge:25,rp:20,img:'sparkimp',imgH:51,fr:['claw','zap'],atks:[{f:['claw'],v:'slashes at'},{f:['zap'],v:'hurls a lightning ball at'}],...VOLT},
   thunderhawk:{name:'Thunder Hawk',icon:'🦅',lvl:18,hp:90,min:15,max:21,def:2,spd:8,dodge:25,rp:23,img:'thunderhawk',imgH:55,fr:['talon','wing'],atks:[{f:['talon'],v:'rakes'},{f:['wing'],v:'buffets'}],...VOLT,fly:1},
   crystalgolem:{name:'Crystal Golem',icon:'🗿',lvl:19,hp:160,min:17,max:24,def:6,spd:1,dodge:0,rp:30,img:'crystalgolem',imgH:58,fr:['punch','shards'],atks:[{f:['punch'],v:'punches'},{f:['shards'],v:'unleashes a shard storm on'}],...VOLT,resist:['pierce','blade'],weak:['blunt','ice']},
@@ -686,12 +693,13 @@ const cantripInt=L=>1+(L>=40?2:L>=30?1.5:L>=20?1:L>=10?.5:0);   // Intelligence 
 const cantripFlat=h=>2*Math.floor(lvlOf(h)/2);
 // Heal is a fixed amount per tier (about 150% of an average regular creature hit on the floors where that tier is used): I F1-3 (hit ~8), II F4-7 (~17), III F8-12 (~29), IV F13-18 (~44)
 const HEAL_PCT=[.15,.20,.25,.30];   // Heal I-IV restore this share of the TARGET's max HP (at Intelligence 10)
-const healInt=h=>.02*h.s.int;   // Heal: tier share of max HP PLUS 2% of max HP per point of Intelligence   // Intelligence 10 = the listed amount, Intelligence 5 = 75%
+const healInt=h=>.02*h.s.int*(1+(wpn(h).sup||0));   // Heal: tier share of max HP PLUS 2% of max HP per point of Intelligence   // Intelligence 10 = the listed amount, Intelligence 5 = 75%
 const healAmt=(h,sp,t)=>Math.max(1,Math.round(maxHp(t||h)*(HEAL_PCT[(sp.tier||1)-1]+healInt(h))));
+const guardBonus=h=>Math.round((wpn(h).sup||0)*4);   // Guardian staves strengthen Shield and Barrier
 const staffPow=(h,sp)=>{const w=wpn(h),i=h.s.int;return sp&&sp.base&&sp.type!=='heal'?Math.floor(i*(w.mi||0))+(w.t&&sp.el&&w.t===sp.el?i:0):0};   // staves add a share of Intelligence to damage spells; an elemental staff adds all of it to spells of its own element
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
 const spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98);
-const effChance=(h,b)=>clamp(b+h.s.wis*6,10,90);
+const effChance=(h,b)=>clamp(b+h.s.wis*6+Math.round((wpn(h).sup||0)*25),10,90);
 const rollDmg=(lo,hi,lk)=>{let r=rnd(lo,hi);if(Math.random()<lk*.05)r=Math.max(r,rnd(lo,hi));return r};   // Luck: a chance to re-roll upward
 const regenTurn=h=>{const m=maxHp(h),hp=Math.floor(h.s.str/4);if(hp)h.hp=Math.min(m,h.hp+hp);if(hasMp(h)&&h.s.wil>=3)h.mp=Math.min(maxMp(h),h.mp+Math.floor(h.s.wil/3));if(hasSta(h))h.sta=Math.min(maxSta(h),(h.sta||0)+1+Math.floor(h.s.wil/3))};
 const wpn=h=>WEAPONS[h.weapon], arm=h=>ARMORS[h.armor];
@@ -710,8 +718,8 @@ const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0))*(u.hasteOn?
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
 const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // (old gold price, no longer used)
 const luckOf=h=>h.luck+Math.floor(lvlOf(h)/8),STAT_MAX=10,STAT_CAP1=5,statCap=h=>lvlOf(h)<2?STAT_CAP1:STAT_MAX,STAT_START=1,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>Math.max(0,ptsEarned(lvlOf(h))-(h.spent||0));   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
-const critOf=(h,type)=>luckOf(h)*2+(type==='blade'?techSum(h,'sword','crit'):0);
-const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+luckOf(h)*3,0,90);
+const critOf=(h,type)=>luckOf(h)*2+(type==='blade'||type==='blunt'?techSum(h,'sword','crit'):0);
+const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+luckOf(h)*3+Math.round((wpn(h).sup||0)*20),0,90);
 const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.crit}% crit`,t.splash&&`+${t.splash}% splash`,t.dr&&`+${t.dr} damage reduction`,t.dodge&&`+${t.dodge}% dodge`].filter(Boolean).join(' · ');
 
 /* ---------------- STATE ---------------- */
@@ -728,7 +736,7 @@ function newState(heroes){
   return{heroes:heroes||['brute','lithe','caster','slate'].map(mkHero),items,known:{},fv:3,floor:0,maxFloor:0,bossDown:{},fights:0,streak:0,cleared:false,shopHero:0,tab:'stats'};
 }
 function load(){try{const s=localStorage.getItem(slotKey(SLOT));return s?JSON.parse(s):null}catch(e){return null}}
-function save(){if(MP&&MP.gs){mpCommitSoon();return}const sv=state.heroes,si=state.items;if(MP&&MP.real)state.heroes=MP.real;if(MP&&MP.hostItems)state.items=MP.hostItems;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn','remote','auto','_dead'].includes(k)?undefined:v))}catch(e){}state.heroes=sv;state.items=si}
+function save(){if(MP&&MP.gs){mpCommitSoon();return}const sv=state.heroes,si=state.items;if(MP&&MP.real)state.heroes=MP.real;if(MP&&MP.hostItems)state.items=MP.hostItems;try{localStorage.setItem(slotKey(SLOT),JSON.stringify(state,(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','barrier','barrierDR','hidden','poison','haste','hasteOn','remote','auto','_dead'].includes(k)?undefined:v))}catch(e){}state.heroes=sv;state.items=si}
 function bootState(){
   const _s=load();let st=_s||newState();
 if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
@@ -986,13 +994,13 @@ function infoHtml(h,t,k){
   if(t==='charm'){const c=CHARMS[k];return `<h3 class="pix" style="margin:0 0 6px">${c.n}</h3><div class="sm">When the King Frog's barbed tongue would poison the wearer, there is a <b>${c.res}%</b> chance the venom is resisted. Venom deals ${HERO_POISON_DMG} per round, may end on its own (${Math.round(HERO_POISON_END*100)}% each round) and lasts at most ${HERO_POISON_MAX} rounds. An Antidote cures it at once.</div>`}
   const L=a=>a.filter(Boolean).map(x=>`<div class="sm" style="margin:5px 0">${x}</div>`).join('');
   if(t==='weapon'){
-    const w=WEAPONS[k],stat=w.light?h.s.agi:h.s.str,sn=w.light?'Agility':'Brawn',line=w.t==='blade'?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
+    const w=WEAPONS[k],stat=w.light?h.s.agi:h.s.str,sn=w.light?'Agility':'Brawn',line=w.t==='blade'||(w.t==='blunt'&&!w.mi&&!w.sup)?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
     const b=stat,td=line?techSum(h,line,'dmg'):0,th=line?techSum(h,line,'hit'):0;
     return `<h3 class="pix" style="margin:0 0 6px">${w.n}</h3>`+L([
       `<b>Damage</b> = ${w.min}-${w.max} + ${sn} (+${b})${td?` + technique (+${td})`:''}<br>= <b>${w.min+b+td}-${w.max+b+td}</b> with ${sn} ${stat}`,
       w.el?`<b>Elemental</b> = +${w.elb} ${ICON[w.el]} ${w.el} damage on every hit, on top of the strike (×1.5 against a weakness, ×0.5 against a resistance)`:'',
       `<b>Hit chance</b> = 88% − target's dodge + ${sn} (${stat})${th?` + technique (${th})`:''}<br>= about <b>${clamp(88+stat+th,20,98)}%</b> against a foe with no dodge`,
-      `<b>Crit</b> = Luck × 2${line==='sword'?' + Swordsmanship':''} = <b>${critOf(h,w.t)}%</b>, for ×1.5 damage`,
+      `<b>Crit</b> = Luck × 2${line==='sword'?' + Melee training':''} = <b>${critOf(h,w.t)}%</b>, for ×1.5 damage`,
       `The target's Defense is subtracted from the total. A weakness does ×1.5, a resistance ×0.5 and an immunity none. ${ICON[w.t]} is its damage type.`,
       w.ranged?'Ranged: it attacks from where it stands.':'',w.mi?`Adds ${Math.round(w.mi*100)}% of your Intelligence to spell damage${['fire','ice','lightning'].includes(w.t)?`, and all of it again to ${w.t} spells`:''}.`:''].filter(Boolean));
   }
@@ -1019,7 +1027,7 @@ function infoHtml(h,t,k){
     if(sp.type==='slow')return hd+L([`<b>Chance</b> = spell hit ${clamp(90+h.s.wis,50,98)}% × effect ${effChance(h,42)}% (42% + Wisdom × 6). On success the target loses its next turn.`,`Costs ${sp.mp} MP.`]);
     if(sp.type==='blind')return hd+L([`<b>Chance</b> = spell hit ${clamp(90+h.s.wis,50,98)}% × effect ${effChance(h,27)}% (27% + Wisdom × 6). On success the target’s hit chance drops by 30 points for 1-3 of its turns.`,`Costs ${sp.mp} MP.`]);
     if(sp.type==='fear'){const T=(sp.tier||1)>=2;return hd+L([`<b>Chance</b> = 50% + 5% × your higher of Intelligence or Brawn = <b>${clamp(50+5*Math.max(h.s.int,h.s.str),10,95)}%</b>.`,`<b>Effect</b>: the foe's dodge drops by ${T?25:20} and it takes ×1.25 damage from everything for ${T?2:1} round${T?'s':''} (until the end of your ${T?'second':'next'} turn).`,`Costs ${sp.mp} MP.`])}
-    if(sp.type==='shield')return hd+L(['<b>Effect</b>: the ally takes ${2*(sp.tier||1)} less damage from magic attacks for 2 rounds (never below 1). Each tier adds 2.',`Costs ${sp.mp} MP.`]);
+    if(sp.type==='shield'||sp.type==='barrier')return hd+L([`<b>Effect</b>: the ally takes ${GUARD_DR[(sp.tier||1)-1]+guardBonus(h)} less damage from ${sp.type==='shield'?'magic':'physical'} attacks for 2 rounds (never below 1). Tiers I to IV: 2, 4, 8, 12.${guardBonus(h)?` Your staff adds +${guardBonus(h)}.`:''}`,`Costs ${sp.mp} MP.`]);
     const ap=spBonus(h,sp),sx=techSum(h,'magic','splash');
     return `<h3 class="pix" style="margin:0 0 6px">${sp.n}</h3>`+L([
       `<b>Damage</b> = ${sp.base[0]}-${sp.base[1]} + ${sp.cantrip?`level bonus (+${cantripFlat(h)}) + Intelligence × ${cantripInt(lvlOf(h))}`:`Intelligence × ${spMul(sp)}`} (+${ap})${power?` + magic power (+${power})`:''}<br>= <b>${sp.base[0]+ap+power}-${sp.base[1]+ap+power}</b> with Intelligence ${h.s.int}`,
@@ -1260,7 +1268,7 @@ const NETERR=e=>e&&e.type==='relay'?'Could not reach the game server. Check your
 function heroSum(h){if(!h)return null;let w='';try{w=wpn(h).n}catch(e){}
   return{name:h.name,cls:h.cls,cn:CLASSES[h.cls]?CLASSES[h.cls].n:'',icon:h.icon,toon:h.toon,armor:h.armor,lvl:lvlOf(h),hp:h.hp,mhp:maxHp(h),mp:h.mp,mmp:maxMp(h),hm:hasMp(h),sta:h.sta||0,msta:maxSta(h),hs:hasSta(h),s:{...h.s},w,g:h.gold||0,pts:Math.max(0,statPts(h))}}
 const mpGuest=name=>{state.guests=state.guests||{};const k=mpKey(name);const g=state.guests[k]=state.guests[k]||{name,chars:[],last:0};if(!g.items){g.items={};Object.keys(ITEMS).forEach(i=>g.items[i]=0);g.items.potion_lo=3;g.items.bomb_lo=1}if(g.rev==null)g.rev=0;return g};
-const mpRp=(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','hidden','poison','haste','hasteOn','remote','auto','_dead','_lv0'].includes(k)?undefined:v;
+const mpRp=(k,v)=>['el','covering','defending','_pose','blessBy','blessCast','shield','shieldDR','barrier','barrierDR','hidden','poison','haste','hasteOn','remote','auto','_dead','_lv0'].includes(k)?undefined:v;
 const mpClean=o=>JSON.parse(JSON.stringify(o,mpRp));
 function mpSess(p){if(!MP||MP.role!=='host'||p.host)return;const g=mpGuest(p.name),h=g.chars[p.ci];if(!h)return;MP.net.send(p.id,{t:'sess',rev:g.rev,char:mpClean(h),items:g.items,floor:state.floor,maxFloor:state.maxFloor,bossDown:state.bossDown})}
 const mpSessAll=()=>{if(MP&&MP.role==='host')MP.players.forEach(p=>{if(!p.host&&p.ci!=null)mpSess(p)})};
@@ -1486,7 +1494,7 @@ function mpTf(u,v){if(u&&u.el)u.el.style.transform=v;mpEv({k:'tf',u:u&&u.id,v})}
 function mpEv(m){if(!mpLive())return;m.t='ev';if(m.k==='or'||m.k==='ac')(MP.lastEv=MP.lastEv||{})[m.k]=m;else if(m.k==='lg')MP.lastLog=(MP.lastLog||[]).concat(m.x).slice(-8);mpAll(m)}
 function mpId(el){if(!el||!mpLive())return null;const u=B.heroes.concat(B.foes).find(x=>x.el===el);return u?u.id:null}
 const mpU=id=>B&&B.heroes.concat(B.foes).find(u=>u.id===id);
-function mpSnapMsg(){return {t:'ev',k:'sn',u:B.heroes.concat(B.foes).map(u=>({id:u.id,hp:u.hp,mp:u.mp,sta:u.sta,sh:u.shield||0,hd:!!u.hidden,bl:u.blessBy||0,po:!!u.poison,fe:!!u.fear,ha:!!(u.haste||u.hasteOn),st:u.stun||0,sl:u.slow||0,bu:!!u.burrowed,kn:!!u.known,col:u.color,mh:u.maxHp,w:u.weapon,df:!!u.defending}))}}
+function mpSnapMsg(){return {t:'ev',k:'sn',u:B.heroes.concat(B.foes).map(u=>({id:u.id,hp:u.hp,mp:u.mp,sta:u.sta,sh:u.shield||0,ba:u.barrier||0,hd:!!u.hidden,bl:u.blessBy||0,po:!!u.poison,fe:!!u.fear,ha:!!(u.haste||u.hasteOn),st:u.stun||0,sl:u.slow||0,bu:!!u.burrowed,kn:!!u.known,col:u.color,mh:u.maxHp,w:u.weapon,df:!!u.defending}))}}
 function mpSnapSend(pid){MP.net.send(pid,mpSnapMsg())}
 function mpSnapSoon(){if(!mpLive()||MP._sn)return;MP._sn=setTimeout(()=>{MP._sn=0;if(!mpLive())return;mpAll(mpSnapMsg())},30)}
 function mpField(only){if(!mpLive())return;
@@ -1564,7 +1572,7 @@ function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
   case 'cs':{const f=mpU(m.f),t=mpU(m.t);if(f&&t&&f.el&&t.el)constrictAnim(f,t,m.fr);break}
   case 'sn':{m.u.forEach(s=>{const u=mpU(s.id);if(!u)return;
     u.hp=s.hp;if(u.isHero){u.mp=s.mp;u.sta=s.sta;u.weapon=s.w}else{u.maxHp=s.mh;u.known=s.kn;u.burrowed=s.bu;if(s.col&&u.color!==s.col&&typeof KING!=='undefined'&&KING[s.col]){u.color=s.col;Object.assign(u,KING[s.col])}}
-    u.shield=s.sh;u.hidden=s.hd;u.blessBy=s.bl||null;u.poison=s.po?{}:null;u.fear=s.fe?{by:{hp:1}}:null;u.haste=s.ha;u.stun=s.st;u.slow=s.sl;u.defending=s.df;
+    u.shield=s.sh;u.barrier=s.ba||0;u.hidden=s.hd;u.blessBy=s.bl||null;u.poison=s.po?{}:null;u.fear=s.fe?{by:{hp:1}}:null;u.haste=s.ha;u.stun=s.st;u.slow=s.sl;u.defending=s.df;
     if(u.hp<=0)mpDie(u);else if(u._dead){u._dead=false;u.el.classList.remove('down','down2','gone');if(u.isHero&&hasRig(u))setPose(u,'idle')}});refresh();break}
 }}catch(e){console.error(e)}}
 function mpGAsk(m){if(!B||!B.mpg)return;const mm=$('#menu');mm.innerHTML=`<div class="mt">${m.title}</div><div class="mg"></div>`;const g=mm.querySelector('.mg');B.tap=null;B.pick=null;
@@ -1620,7 +1628,8 @@ Object.assign(A,{
 /* ---------------- BATTLE: SETUP ---------------- */
 const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
 const heroImg=(h,ht)=>`<img src="img/${h.cls}.webp" style="height:${ht||HSPR[h.cls]}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`;
-const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.webp" style="height:${u.imgH}px;width:auto" alt="${u.icon}">`:`<img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.webp" style="height:${u.shift?80:(u.imgH||40)}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'">`;
+const FOE_SIZE=1.65,foeH=(u,h)=>Math.round(h*(u.boss||u.head?1:FOE_SIZE));   // ordinary creatures are drawn at 165% of their old size (bosses keep theirs)
+const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.webp" style="height:${foeH(u,u.imgH)}px;width:auto" alt="${u.icon}">`:`<img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.webp" style="height:${foeH(u,u.shift?80:(u.imgH||40))}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'">`;
 
 /* ---------------- HERO RIG: posed toon + layered armor/weapons (toon 1 so far) ---------------- */
 const RIG_S=.47;
@@ -1794,7 +1803,7 @@ function updateUnit(u){
   if(!u.el)return;
   u.el.querySelector('.bar i').style.width=(100*u.hp/mhp(u))+'%';
   if(!u.isHero)u.el.querySelector('.bar').style.visibility=u.known?'':'hidden';   // a creature's health bar stays hidden until Identify has studied its kind (kept for the party)
-  if(u.isHero){u.el.classList.toggle('stealth',!!u.hidden);u.el.querySelector('.tag').textContent=(u.hidden?'🫥':'')+(u.blessBy?'🙏':'')+(u.shield>0?'🔰':'')+(u.poison?'☠️':'')+(u.fear?'😱':'')+(u.haste||u.hasteOn?'⚡':'')}
+  if(u.isHero){u.el.classList.toggle('stealth',!!u.hidden);u.el.querySelector('.tag').textContent=(u.hidden?'🫥':'')+(u.blessBy?'🙏':'')+(u.shield>0?'🔰':'')+(u.barrier>0?'🧱':'')+(u.poison?'☠️':'')+(u.fear?'😱':'')+(u.haste||u.hasteOn?'⚡':'')}
   if(!u.isHero){
     {const k=u.shift?u.color:'x';if(u._k!==k){u._k=k;u.el.querySelector('.spr').innerHTML=spr(u)}}
     u.el.classList.toggle('burrowed',!!u.burrowed);
@@ -1915,7 +1924,7 @@ async function heroAttack(h,t,o={}){
   const rig=hasRig(h);
   if(w.ranged){if(rig)await rigFire(h,t);else{sfx('bow');await fly(h.el,t.el,'➶')}}
   else{if(rig&&!w.jab){setPose(h,'wind');await sleep(220)}else if(w.jab){if(rig){setPose(h,'wind');await sleep(260)}else await sleep(120)};if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit');if(w.t==='blade'||w.jab)sfx('swing')}
-  const line=w.t==='blade'?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
+  const line=w.t==='blade'||(w.t==='blunt'&&!w.mi&&!w.sup)?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
   const sure=!!h.hidden;h.hidden=false;   // a successful Hide: this attack always lands and deals +10%
   const chance=clamp(88-dodgeOf(t)+(w.light?h.s.agi:h.s.str)+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)+2*lvEdge(h,t)-(o.penalty||0),20,98);
   if(!sure&&Math.random()*100>=chance){float(t.el,'Miss','miss');logLine('…and misses.')}
@@ -1947,7 +1956,7 @@ async function castSpell(h,k,t){
   logLine(`${h.name} casts ${sp.n}.`);
   if(hasRig(h))setPose(h,'cast');mpCls(h,'cast',1);await sleep(260);mpCls(h,'cast',0);if(hasRig(h))setPose(h,'idle');
   const power=techSum(h,'magic','dmg')+staffPow(h,sp);
-  if(!['heal','bless','shield','identify','haste'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
+  if(!['heal','bless','shield','barrier','identify','haste'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
   if(sp.type==='bless'){
     h.blessCast=B.round;
     B.heroes.filter(x=>x.hp>0).forEach(x=>{x.blessBy=h.id;fx(x.el,'🙏');float(x.el,'+5% Hit','heal')});
@@ -1965,7 +1974,9 @@ async function castSpell(h,k,t){
   }else if(sp.type==='haste'){
     t.haste=true;fx(t.el,'⚡');float(t.el,'Haste!','heal');logLine(`${t.name} is hasted: doubled Speed and an extra turn next round.`);refresh();await sleep(600);
   }else if(sp.type==='shield'){
-    t.shield=2;t.shieldDR=2*(sp.tier||1);fx(t.el,'🔰');float(t.el,'Shielded','heal');logLine(`${t.name} is shielded from magic for 2 rounds.`);refresh();await sleep(600);
+    t.shield=2;t.shieldDR=GUARD_DR[(sp.tier||1)-1]+guardBonus(h);fx(t.el,'🔰');float(t.el,'Shielded','heal');logLine(`${t.name} is shielded from magic for 2 rounds.`);refresh();await sleep(600);
+  }else if(sp.type==='barrier'){
+    t.barrier=2;t.barrierDR=GUARD_DR[(sp.tier||1)-1]+guardBonus(h);fx(t.el,'🧱');float(t.el,'Barrier','heal');logLine(`${t.name} is guarded from physical blows for 2 rounds.`);refresh();await sleep(600);
   }else if(sp.type==='fear'){
     fx(t.el,'😱');await sleep(320);
     if(Math.random()*100<clamp(50+5*Math.max(h.s.int,h.s.str),10,95)){applyFear(t,h,sp);logLine(`${t.name} is terrified!`)}
@@ -1988,6 +1999,7 @@ async function castSpell(h,k,t){
     const d0=calc(t),before=t.hp;
     await hurt(t,d0,{crit:crit&&d0>0,el:sp.el});
     if(crit&&d0>0)critEffect(h,t,sp.el,'magic');
+    if(sp.el==='poison'&&d0>0&&t.hp>0){t.poison={dmg:Math.max(1,Math.round(d0*.25)),turns:POISON_TURNS};fx(t.el,'☠️');float(t.el,'Poisoned','poison');logLine(`${t.name} is poisoned (${t.poison.dmg} per round).`)}
     if(sp.type==='drain'){const dealt=Math.max(0,before-t.hp);if(dealt>0&&h.hp>0){const g=Math.max(1,Math.floor(dealt/2));h.hp=Math.min(maxHp(h),h.hp+g);fx(h.el,'💚');float(h.el,'+'+g,'heal');logLine(`${h.name} drains ${g} HP.`);refresh();await sleep(450)}}
     const splash=sp.type==='drain'?0:techSum(h,'magic','splash');
     if(splash>0){
@@ -2083,14 +2095,18 @@ async function burstCast(h,k){
   if(hasRig(h))setPose(h,'cast');mpCls(h,'cast',1);await sleep(300);mpCls(h,'cast',0);if(hasRig(h))setPose(h,'idle');
   const power=techSum(h,'magic','dmg')+staffPow(h,sp);
   const foes=B.foes.filter(f=>f.hp>0&&!f.burrowed),allies=B.heroes.filter(x=>x.hp>0);
-  if(!['heal','shield'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
+  if(!['heal','shield','barrier'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
   if(sp.type==='heal'){
     for(const x of allies){const amt=Math.max(1,Math.floor(Math.round(healAmt(h,sp,x)*rnd(90,110)/100)*eff));x.hp=Math.min(maxHp(x),x.hp+amt);fx(x.el,'💚');float(x.el,'+'+amt,'heal')}
     refresh();await sleep(650);
   }else if(sp.type==='shield'){
-    const dr=Math.max(1,Math.floor(2*(sp.tier||1)*eff));
+    const dr=Math.max(1,Math.floor((GUARD_DR[(sp.tier||1)-1]+guardBonus(h))*eff));
     allies.forEach(x=>{x.shield=2;x.shieldDR=dr;fx(x.el,'🔰');float(x.el,'Shielded','heal')});
     logLine(`The party is shielded from magic for 2 rounds.`);refresh();await sleep(600);
+  }else if(sp.type==='barrier'){
+    const dr=Math.max(1,Math.floor((GUARD_DR[(sp.tier||1)-1]+guardBonus(h))*eff));
+    allies.forEach(x=>{x.barrier=2;x.barrierDR=dr;fx(x.el,'🧱');float(x.el,'Barrier','heal')});
+    logLine(`The party is guarded from physical blows for 2 rounds.`);refresh();await sleep(600);
   }else if(sp.type==='fear'){
     const p=clamp(50+5*Math.max(h.s.int,h.s.str),10,95)/100*eff;
     for(const f of foes){fx(f.el,'😱');if(Math.random()<p)applyFear(f,h,sp);else float(f.el,'Resisted','miss')}
@@ -2228,7 +2244,7 @@ async function heroTurn0(h){
     if(c==='magic'){
       const k=await ask('Magic',[...h.spells.slice().sort(spCmp).map(k=>({v:k,label:`${SPELLS[k].n}<small>${SPCATS[spellCat(k)]} · ${SPELLS[k].cantrip?'Cantrip':SPELLS[k].mp+' MP'}</small>`,disabled:h.mp<SPELLS[k].mp})),{v:'back',label:'← Back'}]);
       if(k==='back')continue;
-      const ty=SPELLS[k].type,t=ty==='bless'?h:await pickTarget(ty==='heal'||ty==='shield'||ty==='haste'?'hero':'foe');if(!t)continue;
+      const ty=SPELLS[k].type,t=ty==='bless'?h:await pickTarget(ty==='heal'||ty==='shield'||ty==='barrier'||ty==='haste'?'hero':'foe');if(!t)continue;
       await castSpell(h,k,t);return;
     }
     if(c==='item'){
@@ -2275,7 +2291,7 @@ async function foeAttack(f,t,ambush){
   const bl=f.blind>0?30:0,chance=clamp(90-dodgeOf(t)-bl,bl?5:25,95);
   if(t.hidden)float(t.el,'Unseen','miss');
   else if(Math.random()*100>=chance)float(t.el,'Dodge!','miss');
-  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t)-lvEdge(t,f));if(t.defending)d=Math.ceil(d/2);{const cf=f.constrict?'constrict':(A&&A.f[0]==='engulf'?'engulf':null);if(cf)await constrictAnim(f,t,cf)}{const k=f.key||'';if(/frog/.test(k))sfx('sfx_frog');else if(/slime/.test(k))sfx('sfx_slime')}await hurt(t,d)}
+  else{let d=Math.max(1,Math.round(rnd(f.min,f.max)*(ambush?1.5:1))-defOf(t)-lvEdge(t,f));if(t.defending)d=Math.ceil(d/2);if(t.barrier>0)d=Math.max(1,d-(t.barrierDR||2));{const cf=f.constrict?'constrict':(A&&A.f[0]==='engulf'?'engulf':null);if(cf)await constrictAnim(f,t,cf)}{const k=f.key||'';if(/frog/.test(k))sfx('sfx_frog');else if(/slime/.test(k))sfx('sfx_slime')}await hurt(t,d)}
   await back(f.el);if(A)foeFr(f,null);
 }
 async function breath(f){   // heads: every 4th round all heads breathe on the whole party; four breaths together ≈ 150% of one head's hit
@@ -2292,7 +2308,7 @@ async function slam(f){
   if(f.fr&&f.fr.includes('roar'))foeFr(f,'roar');
   mpTf(f,'translateY(70px) scale(1.7)');await sleep(450);mpTf(f,'');await sleep(200);foeFr(f,null);
   for(const h of B.heroes.filter(h=>h.hp>0)){
-    let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*.6)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);
+    let d=Math.max(1,Math.ceil(rnd(f.min,f.max)*.6)-defOf(h)-lvEdge(h,f));if(h.defending)d=Math.ceil(d/2);if(h.barrier>0)d=Math.max(1,d-(h.barrierDR||2));
     fx(h.el,'💢');await hurt(h,d);
   }
 }
@@ -2391,7 +2407,7 @@ async function tongueLash(f,t){
   await sleep(200);frogFrame(f,'closed');
 }
 async function endOfRound(){
-  B.heroes.forEach(x=>{if(x.shield>0)x.shield--;if(x.blessBy&&!B.heroes.some(c=>c.id===x.blessBy&&c.hp>0))x.blessBy=null});
+  B.heroes.forEach(x=>{if(x.shield>0)x.shield--;if(x.barrier>0)x.barrier--;if(x.blessBy&&!B.heroes.some(c=>c.id===x.blessBy&&c.hp>0))x.blessBy=null});
   for(const h of B.heroes){
     if(h.hp>0&&h.poison){
       logLine(`${h.name} suffers from venom.`);
@@ -2485,7 +2501,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.85';
+const VERSION='1.87';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
@@ -2496,7 +2512,7 @@ function buildField(heroes,foes,boss,F,stg){
   hc.style.justifyContent=heroes.length===1?'flex-start':heroes.length===2?'center':'space-around';
   hc.style.paddingLeft=heroes.length===1?'20%':'0';hc.style.gap=heroes.length===2?'44px':'0';
   heroes.forEach((h,i)=>{const e=mkEl(h);e.style.setProperty('--i',i);hc.appendChild(e)});const bi=foes.findIndex(f=>f.boss),les=foes.filter((f,i)=>i!==bi);
-  const SL=bi>=0?{1:[[42,-20]],2:[[14,-10],[66,-10]],3:[[0,10],[38,-24],[72,10]],4:[[0,26],[22,-24],[52,-24],[76,26]]}:{1:[[40,34]],2:[[62,54],[14,4]],3:[[66,58],[38,30],[10,0]],4:[[22,58],[52,58],[2,0],[72,0]],5:[[22,60],[54,60],[38,30],[2,0],[72,0]]};
+  const SL=bi>=0?{1:[[42,-20]],2:[[14,-10],[66,-10]],3:[[0,10],[38,-24],[72,10]],4:[[0,26],[22,-24],[52,-24],[76,26]]}:{1:[[36,10]],2:[[56,26],[6,0]],3:[[58,30],[30,15],[2,0]],4:[[24,34],[66,34],[2,0],[44,0]],5:[[0,36],[34,36],[70,36],[16,0],[52,0]]};
   const dr=foes[0].head?buildDragon(foes):null;
   foes.forEach((f,i)=>{const e=mkEl(f);e.style.setProperty('--i',i);let pos;
     if(f.head){const b=DRB[i];e.classList.add(b[1]<20?'up':'dn');e.style.cssText+=`left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%;bottom:auto;margin:0`;dr.appendChild(e);return}
@@ -2520,10 +2536,11 @@ async function startBattle(boss){
   const fm=floorCtx(F);
   const foes=keys.map((k,i)=>mkFoe(k,i,fm));
   if(state.floor===0)foes.forEach(f=>{f.maxHp=f.hp=Math.round(f.maxHp*1.2);f.min=Math.round(f.min*1.2);f.max=Math.max(f.min+1,Math.round(f.max*1.2))});   // floor 1: all foes +20% HP and damage (was +50%, then cut by 20%)
+  if(state.floor===2)foes.forEach(f=>{f.maxHp=f.hp=Math.round(f.maxHp*1.5);f.min=Math.round(f.min*1.5);f.max=Math.max(f.min+1,Math.round(f.max*1.5))});   // floor 3: all foes +50% HP and damage
   if(heroes0.length===2&&state.floor===0)foes.forEach(f=>{f.maxHp=f.hp=Math.round(f.maxHp*1.2)});   // a party of two meets +20% foe HP on floor 1
   if(foes[0].head)await dragPreload();
   const heroes=state.heroes;
-  heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
+  heroes.forEach(h=>{if(h.hp<=0)h.hp=1;h.defending=false;h.covering=null;h.blessBy=null;h.blessCast=null;h.shield=0;h.barrier=0;h.hidden=false;h.poison=null;h.haste=false;h.hasteOn=false});
   state.heroes.forEach(h=>{h._lv0=lvlOf(h)});buildField(heroes,foes,boss,F,boss?(F.rush?`Champion ${(state.rush||0)+1}/${F.rush.length}`:'Boss'):`Stage ${state.fights+1}/${F.fights}`);mpField();
   await sleep(700);
   if(foes[0].head&&!window.__noIntro)await dragIntro();
@@ -2610,7 +2627,7 @@ async function endBattle(result){if(B)B.over=true;
     state.fights=0;state.streak=0;
     await mpModal('<h3 class="pix" style="margin:0 0 8px">Defeated…</h3><p>The party retreats to the start of the floor and recovers. Each hero loses 10% of their gold and 25% of their progress toward the next level (never a level itself).</p><p class="sm">'+lossTxt+'</p>');
   }
-  state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.hidden=false;h.poison=null;delete h.el});
+  state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.barrier=0;h.hidden=false;h.poison=null;delete h.el});
   const lvUp=result==='win'&&state.heroes.some(h=>lvlOf(h)>(h._lv0||1));state.heroes.forEach(h=>{delete h._lv0});
   mpAfterBattle(result);B=null;save();show('hub');renderHub();
   if(lvUp&&!MUS.muted){musicPlay('levelup',false);setTimeout(lobbyOn,3600)}else lobbyOn();   // level-up fanfare on the way back to the hub, then the lobby song
