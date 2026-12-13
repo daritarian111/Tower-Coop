@@ -1631,8 +1631,9 @@ Object.assign(A,{
 /* ---------------- BATTLE: SETUP ---------------- */
 const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
 const heroImg=(h,ht)=>`<img src="img/${h.cls}.webp" style="height:${ht||HSPR[h.cls]}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`;
-const FOE_SIZE=1.65,foeH=(u,h)=>Math.round(h*(u.boss||u.head?1:FOE_SIZE));   // ordinary creatures are drawn at 165% of their old size (bosses keep theirs)
-const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.webp" style="height:${foeH(u,u.imgH)}px;width:auto" alt="${u.icon}">`:`<img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.webp" style="height:${foeH(u,u.shift?80:(u.imgH||40))}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'">`;
+const FOE_SIZE=2.0,foeH=(u,h)=>Math.round(h*(u.boss||u.head?1:FOE_SIZE));   // ordinary creatures are drawn at 200% of their original size (bosses keep theirs)
+const PADB={dryad:.107,stag:.09,treant:.116};   // empty space left under these sprites after the stray bits were cut off
+const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.webp" style="height:${foeH(u,u.imgH)}px;width:auto" alt="${u.icon}">`:`<span style="display:block;height:${Math.round(foeH(u,u.shift?80:(u.imgH||40))*(1-(PADB[u.img]||0)))}px"><img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.webp" style="height:${foeH(u,u.shift?80:(u.imgH||40))}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'"></span>`;
 
 /* ---------------- HERO RIG: posed toon + layered armor/weapons (toon 1 so far) ---------------- */
 const RIG_S=.47;
@@ -2504,7 +2505,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.88';
+const VERSION='1.89';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
