@@ -1326,7 +1326,7 @@ function mpHostMsg(pid,m){
   else if(m.t==='leave'){p.ci=null;p.ready=false;p.rest=false;MP.net.send(pid,mpRoster(p));mpBcast()}
   else if(m.t==='commit'){const g=mpGuest(p.name),c=g.chars[p.ci];if(!MP.inB&&c&&m.c&&m.c.id===c.id&&m.rev===g.rev&&m.items){g.chars[p.ci]=m.c;Object.keys(g.items).forEach(k=>{if(m.items[k]!=null)g.items[k]=m.items[k]});save();mpBcast()}}
   else if(m.t==='ready'){if(p.ci!=null){p.ready=!!m.v;mpBcast()}}
-  else if(m.t==='rest'){}   // resting is not offered in co-op
+  else if(m.t==='rest'){p.rest=!!m.v;mpBcast()}
   else if(m.t==='ans')mpAns(pid,m);
   else if(m.t==='chat'){if(typeof m.x==='string')mpChatText(p.name,m.x);else mpChatAdd(p.name,m.i,m.to)}
   else if(m.t==='use')mpUseItem(p,m.k,m.to);
@@ -1490,11 +1490,13 @@ function mpLobbyHtml(){
     <button class="primary" data-a="mpEnter" ${allReady?'':'disabled'}>⚔️ Enter the Tower${others.length?` <span class="sm">(${nR}/${others.length} ready)</span>`:''}</button>
     <button data-a="mpStage">🗺️ Stage Selection</button>
     ${MP.stageOpen?`<div class="mpsel"><button data-a="mpFloor" data-d="-1" ${S.floor<=0?'disabled':''}>▼</button><span><b>Floor ${S.floor+1}</b><br><span class="sm">${esc(S.fname.replace(/^Floor \d+ — /,''))}</span></span><button data-a="mpFloor" data-d="1" ${S.floor>=S.maxFloor?'disabled':''}>▲</button></div>`:''}
+    <button data-a="mpRest">🛏️ Rest</button>
     <button class="ghost" data-a="mpChange">🔄 Change hero</button>
     <button data-a="mpBack">🏪 Town &amp; Shops</button>
     <button data-a="mpItems">🎒 Items</button>
     <button class="ghost" data-a="mpEndAsk">End co-op</button>`:`
     <button class="primary${me&&me.ready?' on':''}" data-a="mpReady" ${me&&me.h?'':'disabled'}>${me&&me.ready?'✔ Ready':'Ready!'}</button>
+    <button class="${me&&me.rest?'on':''}" data-a="mpRestReq">${me&&me.rest?'🛏 Resting requested':"Let's Rest"}</button>
     <button data-a="mpBack">🏪 Town &amp; Shops</button>
     <button data-a="mpItems">🎒 Items</button>
     <button class="ghost" data-a="mpLeave">Leave Party</button>`;
@@ -2566,7 +2568,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.95';
+const VERSION='1.96';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
