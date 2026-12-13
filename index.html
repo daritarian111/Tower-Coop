@@ -296,7 +296,7 @@ body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:fle
 #chatw{position:fixed;left:0;right:0;top:0;height:100%;z-index:95;background:#120f1c;display:flex;flex-direction:column}
 #chatw .ch{display:flex;align-items:center;gap:8px;padding:3px 8px;border-bottom:1px solid #3a3050;font-size:13px;flex:none}#chatw .ch b{flex:1}
 #chatw .cl{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 10px;font-size:14px;line-height:1.35}
-#chatw .cl div{margin:3px 0;word-break:break-word}#chatw .cl .me{text-align:right}#chatw .cl .it{color:#c9b98a;font-size:12px}
+#chatw .cl div{margin:3px 0;word-break:break-word}#chatw .cl .it{color:#c9b98a;font-size:12px}
 #chatw .cq{display:flex;gap:5px;overflow-x:auto;padding:3px 8px;flex:none}#chatw .cq button{white-space:nowrap;padding:4px 9px;font-size:12px;min-height:0}
 #chatw.small .cq{display:none}
 #chatw .cin{display:flex;gap:6px;padding:5px 8px;flex:none;border-top:1px solid #3a3050}#chatw .cin input{flex:1;min-width:0;font-size:16px;padding:6px 8px;border-radius:8px;border:1px solid #4a3f6a;background:#1c1730;color:#fff}#chatw .cin button{padding:6px 12px;min-height:0}
@@ -1439,10 +1439,11 @@ function mpChatUi(){
   if(!on){if(f)f.remove();const w=document.getElementById('chatw');if(w)w.remove();return}
   if(!f){f=document.createElement('button');f.id='chatfab';f.setAttribute('aria-label','Chat');f.onclick=mpChatOpen;document.body.appendChild(f)}
   const u=MP.unread||0;f.classList.toggle('flash',u>0&&!MP.chatWin);f.innerHTML=CHAT_SVG+(u>0&&!MP.chatWin?`<span class="bd">${u>9?'9+':u}</span>`:'');
+  const lg=document.querySelector('#mp .mplog.tap');if(lg)lg.innerHTML=mpChatStrip();   // party-screen strip updates live
   const w=document.getElementById('chatw');if(w)mpChatLog()}
 function mpChatLog(){
   const l=document.querySelector('#chatw .cl');if(!l)return;const near=l.scrollHeight-l.scrollTop-l.clientHeight<60;
-  l.innerHTML=(MP.chat||[]).map(c=>c.f==='🎒'?`<div class="it">🎒 ${esc(c.x)}</div>`:`<div class="${c.f===MP.name?'me':''}"><b style="color:${mpChatCol(c.f)}">${esc(c.f)}</b>: ${esc(c.x)}</div>`).join('')||'<div class="mut sm">No messages yet. Say hello!</div>';
+  l.innerHTML=(MP.chat||[]).map(c=>c.f==='🎒'?`<div class="it">🎒 ${esc(c.x)}</div>`:`<div><b style="color:${mpChatCol(c.f)}">${esc(c.f)}</b>: ${esc(c.x)}</div>`).join('')||'<div class="mut sm">No messages yet. Say hello!</div>';
   if(near||l._first){l.scrollTop=l.scrollHeight;l._first=false}}
 const mpChatCol=n=>{let h=0;for(const c of String(n))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},70%,72%)`};
 function mpChatFit(){const w=document.getElementById('chatw');if(!w)return;const v=window.visualViewport,h=v?v.height:innerHeight;w.style.top=(v?v.offsetTop:0)+'px';w.style.height=h+'px';w.classList.toggle('small',h<300);const l=w.querySelector('.cl');if(l)l.scrollTop=l.scrollHeight}
@@ -1458,9 +1459,8 @@ function mpChatOpen(){
   if(window.visualViewport){visualViewport.addEventListener('resize',mpChatFit);visualViewport.addEventListener('scroll',mpChatFit)}
   mpChatFit();mpChatLog();mpChatUi()}
 function mpChatClose(){const w=document.getElementById('chatw');if(w)w.remove();if(MP){MP.chatWin=false;MP.unread=0}if(window.visualViewport){visualViewport.removeEventListener('resize',mpChatFit);visualViewport.removeEventListener('scroll',mpChatFit)}mpChatUi()}
-function mpChatHtml(S){
-  const log=(MP.chat||[]).slice(-3).map(c=>`<div><b>${esc(c.f)}</b>: ${esc(c.x)}</div>`).join('')||'<div class="mut sm">Tap the chat button to talk to the party.</div>';
-  return `<div class="mpchat"><div class="mplog tap" data-a="mpChat">${log}</div></div>`}
+const mpChatStrip=()=>(MP.chat||[]).slice(-3).map(c=>c.f==='🎒'?`<div>🎒 ${esc(c.x)}</div>`:`<div><b>${esc(c.f)}</b>: ${esc(c.x)}</div>`).join('')||'<div class="mut sm">Tap the chat button to talk to the party.</div>';
+function mpChatHtml(S){return `<div class="mpchat"><div class="mplog tap" data-a="mpChat">${mpChatStrip()}</div></div>`}
 const mpSend=(i,to)=>{if(MP.role==='host')mpChatAdd(MP.players[0].name,i,to);else MP.net.send({t:'chat',i,to});MP.chatOpen=false;MP.chatPick=null;mpRender()};
 
 const mpUsable=k=>ITEMS[k]&&(ITEMS[k].kind==='heal'||ITEMS[k].kind==='mp');
@@ -2568,7 +2568,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.93';
+const VERSION='1.94';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
