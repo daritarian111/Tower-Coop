@@ -226,7 +226,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
  #battle .pc{padding:3px 8px;display:block}
  #battle #party{transform:scale(.8);transform-origin:50% 100%}   /* party cards 20% smaller */
  #battle #foes .dragon{position:absolute;left:44%;bottom:var(--y,0px);width:var(--dw,380px);margin:0 0 0 calc(var(--dw,380px)/-2)}
- #battle .pc{position:relative}#battle .tgs{position:absolute;top:2px;right:4px;display:flex;gap:2px;z-index:2}#battle .tgs i.chip{font-style:normal;height:18px;min-width:0;padding:0 4px;font-size:11px;line-height:16px}
+ 
  #battle .pc b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #battle #menu{position:absolute;left:8px;right:8px;bottom:8px;width:auto;max-height:62vh;overflow-y:auto;z-index:6;min-height:0;background:#0c0916e0;border:1px solid var(--line);border-radius:10px;padding:5px}
  #battle #menu:empty{display:none}
@@ -291,7 +291,8 @@ body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:fle
 @media (max-width:640px){#mp .mpw{flex-direction:column}#mp .mpr{width:auto}}
 #hub .ptsban{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 5px;padding:4px 8px;border:1px solid var(--gold,#e6b85c);border-radius:10px;background:#2a2312;color:#ffe29a;font-size:12px}#hub .ptsban button{min-height:0;padding:3px 12px;font-size:12px}
 #chatfab{position:fixed;right:6px;top:34px;z-index:92;width:42px;height:34px;border-radius:12px;background:#2a2340;border:1px solid #6a5a9a;display:flex;align-items:center;justify-content:center;padding:0;min-height:0;color:#fff}
-#chatfab svg{width:26px;height:24px}#chatfab .bd{position:absolute;top:-6px;right:-6px;background:#e0443a;color:#fff;border-radius:9px;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;font-weight:700}
+#chatfab svg{width:26px;height:24px}#chatfab.inl{position:relative;right:auto;top:auto;flex:none;align-self:center;z-index:1}
+#chatfab .bd{position:absolute;top:-6px;right:-6px;background:#e0443a;color:#fff;border-radius:9px;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;font-weight:700}
 #chatfab.flash{animation:cflash 1.8s ease-in-out infinite}
 @keyframes cflash{0%,100%{box-shadow:0 0 0 0 rgba(255,210,90,0);background:#2a2340}50%{box-shadow:0 0 14px 5px rgba(255,210,90,.95);background:#6b5520}}
 #chatw{position:fixed;left:0;right:0;top:0;height:100%;z-index:95;background:#120f1c;display:flex;flex-direction:column}
@@ -471,7 +472,7 @@ Object.assign(SPELLS.fear2,{cost:450,d:'😱 One foe: 50% + 5% per Intelligence 
 const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+staffPow(h,s):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heals '+Math.round((HEAL_PCT[(s.tier||1)-1]+(h?healInt(h):0))*100)+'% max HP':s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.el==='poison'?ICON[s.el]+' '+r+' · poison 25%/round':s.type?s.d:ICON[s.el]+' '+r};
 const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
-  cover:{n:'Cover',sta:2,cost:45,req:{str:3,wis:2},d:'Take hits aimed at an ally until your next turn'},
+  cover:{n:'Cover',sta:0,cost:45,req:{str:3,wis:2},d:'Free action: take hits aimed at an ally until your next turn, but your hit chance and dodge drop 30% until then'},
   find:{n:'Find',sta:10,cost:60,req:{wis:2},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
   hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish: foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance'},
   taunt:{n:'Taunt',sta:4,cost:60,req:{str:3},d:'Pick one foe: for 2 rounds it can only attack you. Bosses shrug it off 30% of the time'},
@@ -717,7 +718,7 @@ const healAmt=(h,sp,t)=>Math.max(1,Math.round(maxHp(t||h)*(HEAL_PCT[(sp.tier||1)
 const guardBonus=h=>Math.round((wpn(h).sup||0)*4);   // Guardian staves strengthen Shield and Barrier
 const staffPow=(h,sp)=>{const w=wpn(h),i=h.s.int;return sp&&sp.base&&sp.type!=='heal'?Math.floor(i*(w.mi||0))+(w.t&&sp.el&&w.t===sp.el?i:0):0};   // staves add a share of Intelligence to damage spells; an elemental staff adds all of it to spells of its own element
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
-const spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98);
+const COVER_MUL=.7,spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98)*(h.covering?COVER_MUL:1);
 const effChance=(h,b)=>clamp(b+h.s.wis*6+Math.round((wpn(h).sup||0)*25),10,90);
 const rollDmg=(lo,hi,lk)=>{let r=rnd(lo,hi);if(Math.random()<lk*.05)r=Math.max(r,rnd(lo,hi));return r};   // Luck: a chance to re-roll upward
 const regenTurn=h=>{const m=maxHp(h),hp=Math.floor(h.s.str/4);if(hp)h.hp=Math.min(m,h.hp+hp);if(hasMp(h)&&h.s.wil>=3)h.mp=Math.min(maxMp(h),h.mp+Math.floor(h.s.wil/3));if(hasSta(h))h.sta=Math.min(maxSta(h),(h.sta||0)+1+Math.floor(h.s.wil/3))};
@@ -731,7 +732,7 @@ const lvEdge=(h,f)=>clamp(lvlOf(h)-(f.lvl||1),0,5);   // each level a hero has o
 const lvDmg=h=>Math.floor((lvlOf(h)-1)/2);   // weapon strikes grow +1 per 2 levels
 const defOf=h=>arm(h).def+techSum(h,'defense','dr')+Math.floor(h.s.str/4);   // Brawn: natural physical defense
 const spdOf=h=>Math.max(0,h.s.spd-arm(h).pen+(arm(h).spb||0));
-const dodgeOf=u=>Math.max(0,(u.isHero?clamp((u.s.agi+spdOf(u))*3+(arm(u).intd||0)*u.s.int+techSum(u,'defense','dodge'),0,75):u.dodge)-(u.fear?u.fear.dod:0));
+const dodgeOf=u=>Math.max(0,(u.covering?COVER_MUL:1)*(u.isHero?clamp((u.s.agi+spdOf(u))*3+(arm(u).intd||0)*u.s.int+techSum(u,'defense','dodge'),0,75):u.dodge)-(u.fear?u.fear.dod:0));
 function applyFear(t,by,sp){if(sImm(t,'fear')){float(t.el,'Immune','miss');logLine(`${t.name} cannot be frightened.`);return}const T=(sp.tier||1)>=2;t.fear={by,left:T?2:1,dod:T?25:20,fresh:true};fx(t.el,'😱');float(t.el,'Terrified!','crit');refresh()}   // Fear: less dodge, +25% damage taken, until the end of the caster's next turn (two turns for tier II)
 const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0))*(u.hasteOn?2:1);
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
@@ -1442,6 +1443,7 @@ function mpChatUi(){
   const on=!!MP&&!!MP.role;let f=document.getElementById('chatfab');
   if(!on){if(f)f.remove();const w=document.getElementById('chatw');if(w)w.remove();return}
   if(!f){f=document.createElement('button');f.id='chatfab';f.setAttribute('aria-label','Chat');f.onclick=mpChatOpen;document.body.appendChild(f)}
+  {const sl=document.getElementById('chatslot');if(sl&&f.parentNode!==sl){sl.appendChild(f);f.classList.add('inl')}else if(!sl&&f.parentNode!==document.body){document.body.appendChild(f);f.classList.remove('inl')}}
   const u=MP.unread||0;f.classList.toggle('flash',u>0&&!MP.chatWin);f.innerHTML=CHAT_SVG+(u>0&&!MP.chatWin?`<span class="bd">${u>9?'9+':u}</span>`:'');
   const lg=document.querySelector('#mp .mplog.tap');if(lg)lg.innerHTML=mpChatStrip();   // party-screen strip updates live
   const w=document.getElementById('chatw');if(w)mpChatLog()}
@@ -1464,7 +1466,7 @@ function mpChatOpen(){
   mpChatFit();mpChatLog();mpChatUi()}
 function mpChatClose(){const w=document.getElementById('chatw');if(w)w.remove();if(MP){MP.chatWin=false;MP.unread=0}if(window.visualViewport){visualViewport.removeEventListener('resize',mpChatFit);visualViewport.removeEventListener('scroll',mpChatFit)}mpChatUi()}
 const mpChatStrip=()=>(MP.chat||[]).slice(-3).map(c=>c.f==='🎒'?`<div>🎒 ${esc(c.x)}</div>`:`<div><b>${esc(c.f)}</b>: ${esc(c.x)}</div>`).join('')||'<div class="mut sm">Tap the chat button to talk to the party.</div>';
-function mpChatHtml(S){return `<div class="mpchat"><div class="mplog tap" data-a="mpChat">${mpChatStrip()}</div></div>`}
+function mpChatHtml(S){return `<div class="mpchat"><div class="mplog tap" data-a="mpChat">${mpChatStrip()}</div><span id="chatslot"></span></div>`}
 const mpSend=(i,to)=>{if(MP.role==='host')mpChatAdd(MP.players[0].name,i,to);else MP.net.send({t:'chat',i,to});MP.chatOpen=false;MP.chatPick=null;mpRender()};
 
 const mpUsable=k=>ITEMS[k]&&(ITEMS[k].kind==='heal'||ITEMS[k].kind==='mp');
@@ -1541,7 +1543,7 @@ function mpMenuHtml(){
 }
 function mpSetup(){if(!MP||MP.role!=='guest')return;SU={mp:true,slots:[{cls:null,name:'',toon:null,weapon:null}]};MP.hidden=true;MP.ui='create';mpRender();show('setup');renderSetup()}
 function mpRender(){
-  if(!MP)return;mpChatUi();if(MP.loading&&!MP.hidden&&MP.role==='guest'){let e0=document.getElementById('mp');if(!e0){e0=document.createElement('div');e0.id='mp';document.body.appendChild(e0)}e0.innerHTML='<div class="mpw"><div class="mpm"><img src="img/party_emblem.webp" style="height:80px;width:80px;margin:0 auto" alt=""><div class="pix big">Getting the battle ready…</div><div class="mut sm">Loading art. This only takes a moment.</div></div></div>';return}let e=document.getElementById('mp');if(!e){e=document.createElement('div');e.id='mp';document.body.appendChild(e)}
+  if(!MP)return;mpChatUi();setTimeout(mpChatUi,0);if(MP.loading&&!MP.hidden&&MP.role==='guest'){let e0=document.getElementById('mp');if(!e0){e0=document.createElement('div');e0.id='mp';document.body.appendChild(e0)}e0.innerHTML='<div class="mpw"><div class="mpm"><img src="img/party_emblem.webp" style="height:80px;width:80px;margin:0 auto" alt=""><div class="pix big">Getting the battle ready…</div><div class="mut sm">Loading art. This only takes a moment.</div></div></div>';return}let e=document.getElementById('mp');if(!e){e=document.createElement('div');e.id='mp';document.body.appendChild(e)}
   if(MP.hidden){e.remove();return}
   if(MP.ui==='create'&&MP.role==='guest'){mpSetup();return}
   const keep=['mp_name','mp_code','mp_hn'].map(id=>{const x=document.getElementById(id);return x?[id,x.value]:null}).filter(Boolean);
@@ -1698,7 +1700,7 @@ Object.assign(A,{
 /* ---------------- BATTLE: SETUP ---------------- */
 const HSPR={brute:136,lithe:135,caster:146,slate:135};   // on-screen sprite heights (px)
 const heroImg=(h,ht)=>`<img src="img/${h.cls}.webp" style="height:${ht||HSPR[h.cls]}px;width:auto" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'">`;
-const FOE_SIZE=2.0,foeH=(u,h)=>Math.round(h*(u.boss||u.head?1:FOE_SIZE));   // ordinary creatures are drawn at 200% of their original size (bosses keep theirs)
+const FOE_SIZE=2.0,foeH=(u,h)=>Math.round(h*(u.boss||u.head?1:FOE_SIZE*(state&&state.floor===0?.66:1)));   // ordinary creatures are drawn at 200% of their original size (bosses keep theirs)
 const PADB={dryad:.107,stag:.09,treant:.116};   // empty space left under these sprites after the stray bits were cut off
 const foeImg=u=>u.frames?`<img class="slimeimg kf" src="img/${u.img}_closed.webp" style="height:${foeH(u,u.imgH)}px;width:auto" alt="${u.icon}">`:`<span style="display:block;height:${Math.round(foeH(u,u.shift?80:(u.imgH||40))*(1-(PADB[u.img]||0)))}px"><img class="${/^(slime|frog)/.test(u.img)?'slimeimg':'foeimg'}" src="img/${u.img}.webp" style="height:${foeH(u,u.shift?80:(u.imgH||40))}px;width:auto;animation-delay:${(Math.random()*1.6).toFixed(2)}s" alt="${u.icon}" onerror="this.outerHTML='${u.icon}'"></span>`;
 
@@ -1887,7 +1889,7 @@ function updateUnit(u){
 }
 function updateParty(){
   $('#party').style.gridTemplateColumns=`repeat(${B.heroes.length},1fr)`;
-  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><span class="tgs">${B.foes.filter(f=>f.hp>0&&f.tgt===h).map(f=>`<i class="chip foe tg">${f.taunt&&f.taunt.by===h?'🎯':''}${f.icon}</i>`).join('')}</span><b>${esc(h.name)}</b>
+  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${esc(h.name)}</b>
    ${[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('')}</div>`).join('');
 }
 $('#party').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c||!B||!B.pick)return;const h=B.heroes[[...c.parentNode.children].indexOf(c)];if(h)B.pick(h)});
@@ -1997,7 +1999,7 @@ async function heroAttack(h,t,o={}){
   else{if(rig&&!w.jab){setPose(h,'wind');await sleep(220)}else if(w.jab){if(rig){setPose(h,'wind');await sleep(260)}else await sleep(120)};if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit');if(w.t==='blade'||w.jab)sfx('swing')}
   const line=w.t==='blade'||(w.t==='blunt'&&!w.mi&&!w.sup)?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
   const sure=!!h.hidden;h.hidden=false;   // a successful Hide: this attack always lands and deals +10%
-  const chance=clamp(88-dodgeOf(t)+(w.light?h.s.agi:h.s.str)+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)+2*lvEdge(h,t)-(o.penalty||0),20,98);
+  const chance=clamp(88-dodgeOf(t)+(w.light?h.s.agi:h.s.str)+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)+2*lvEdge(h,t)-(o.penalty||0),20,98)*(h.covering?COVER_MUL:1);
   if(!sure&&Math.random()*100>=chance){float(t.el,'Miss','miss');logLine('…and misses.')}
   else{
     if(sure)logLine(`${h.name} strikes from the shadows!`);
@@ -2124,7 +2126,7 @@ async function useSkill(h,k){
   }
   if(k==='cover'){
     const t=await pickTarget('hero',u=>u.hp>0&&u!==h);if(!t)return false;
-    h.sta-=s.sta;h.covering=t;fx(h.el,'🛡️');logLine(`${h.name} will cover ${t.name}.`);refresh();await sleep(600);return true;
+    h.covering=t;fx(h.el,'🛡️');logLine(`${h.name} will cover ${t.name}.`);refresh();await sleep(450);return false;   // free action: the turn goes on
   }
   return false;
 }
@@ -2314,7 +2316,7 @@ async function heroTurn0(h){
     if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');const dh=Math.min(maxHp(h)-h.hp,Math.max(1,Math.ceil(maxHp(h)*.05)));if(dh>0){h.hp+=dh;fx(h.el,'💚');float(h.el,'+'+dh,'heal');refresh();logLine(`${h.name} catches their breath (+${dh} HP).`)}await sleep(450);return}
     if(c==='attack'){const t=await pickTarget('foe');if(!t)continue;await heroAttack(h,t);return}
     if(c==='skill'){
-      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${SKILLS[k].n}<small>${SKILLS[k].sta} STA</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)})),{v:'back',label:'← Back'}]);
+      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${SKILLS[k].n}<small>${k==='cover'?'Free':SKILLS[k].sta+' STA'}</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)||(k==='cover'&&h.covering)})),{v:'back',label:'← Back'}]);
       if(k==='back')continue;if(await useSkill(h,k))return;continue;
     }
     if(c==='special'){
@@ -2587,7 +2589,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.98';
+const VERSION='1.99';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
