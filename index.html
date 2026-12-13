@@ -472,7 +472,7 @@ Object.assign(SPELLS.fear2,{cost:450,d:'😱 One foe: 50% + 5% per Intelligence 
 const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+staffPow(h,s):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heals '+Math.round((HEAL_PCT[(s.tier||1)-1]+(h?healInt(h):0))*100)+'% max HP':s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.el==='poison'?ICON[s.el]+' '+r+' · poison 25%/round':s.type?s.d:ICON[s.el]+' '+r};
 const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
-  cover:{n:'Cover',sta:0,cost:45,req:{str:3,wis:2},d:'Free action: take hits aimed at an ally until your next turn, but your hit chance and dodge drop 30% until then'},
+  cover:{n:'Cover',sta:0,cost:45,req:{str:3,wis:2},d:'Free action: until your next turn you take hits aimed at an ally; each hit you take for them costs 2 Stamina, and your hit chance and dodge drop 30% meanwhile'},
   find:{n:'Find',sta:10,cost:60,req:{wis:2},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
   hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish: foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance'},
   taunt:{n:'Taunt',sta:4,cost:60,req:{str:3},d:'Pick one foe: for 2 rounds it can only attack you. Bosses shrug it off 30% of the time'},
@@ -718,7 +718,7 @@ const healAmt=(h,sp,t)=>Math.max(1,Math.round(maxHp(t||h)*(HEAL_PCT[(sp.tier||1)
 const guardBonus=h=>Math.round((wpn(h).sup||0)*4);   // Guardian staves strengthen Shield and Barrier
 const staffPow=(h,sp)=>{const w=wpn(h),i=h.s.int;return sp&&sp.base&&sp.type!=='heal'?Math.floor(i*(w.mi||0))+(w.t&&sp.el&&w.t===sp.el?i:0):0};   // staves add a share of Intelligence to damage spells; an elemental staff adds all of it to spells of its own element
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
-const COVER_MUL=.7,spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98)*(h.covering?COVER_MUL:1);
+const COVER_MUL=.7,COVER_STA=2,spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98)*(h.covering?COVER_MUL:1);
 const effChance=(h,b)=>clamp(b+h.s.wis*6+Math.round((wpn(h).sup||0)*25),10,90);
 const rollDmg=(lo,hi,lk)=>{let r=rnd(lo,hi);if(Math.random()<lk*.05)r=Math.max(r,rnd(lo,hi));return r};   // Luck: a chance to re-roll upward
 const regenTurn=h=>{const m=maxHp(h),hp=Math.floor(h.s.str/4);if(hp)h.hp=Math.min(m,h.hp+hp);if(hasMp(h)&&h.s.wil>=3)h.mp=Math.min(maxMp(h),h.mp+Math.floor(h.s.wil/3));if(hasSta(h))h.sta=Math.min(maxSta(h),(h.sta||0)+1+Math.floor(h.s.wil/3))};
@@ -2316,7 +2316,7 @@ async function heroTurn0(h){
     if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');const dh=Math.min(maxHp(h)-h.hp,Math.max(1,Math.ceil(maxHp(h)*.05)));if(dh>0){h.hp+=dh;fx(h.el,'💚');float(h.el,'+'+dh,'heal');refresh();logLine(`${h.name} catches their breath (+${dh} HP).`)}await sleep(450);return}
     if(c==='attack'){const t=await pickTarget('foe');if(!t)continue;await heroAttack(h,t);return}
     if(c==='skill'){
-      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${SKILLS[k].n}<small>${k==='cover'?'Free':SKILLS[k].sta+' STA'}</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)||(k==='cover'&&h.covering)})),{v:'back',label:'← Back'}]);
+      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${SKILLS[k].n}<small>${k==='cover'?'Free · 2 STA per hit taken':SKILLS[k].sta+' STA'}</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)||(k==='cover'&&(h.covering||h.sta<COVER_STA))})),{v:'back',label:'← Back'}]);
       if(k==='back')continue;if(await useSkill(h,k))return;continue;
     }
     if(c==='special'){
@@ -2409,7 +2409,7 @@ async function voidTurn(f){
   if(f.sinceL>=3||(f.sinceL>=2&&Math.random()<.4)){f.sinceL=0;logLine(`${f.name} calls down lightning on the party!`);await voidSweep(f,.6,'⚡','roar');return}
   f.sinceL++;
   const alive=B.heroes.filter(h=>h.hp>0);let t=foeTargetNow(f);
-  const cov=alive.find(x=>x.covering===t&&x!==t);if(cov){logLine(`${cov.name} covers ${t.name}!`);t=cov}
+  const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);if(cov){cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov}
   await foeAttack(f,t,false);
 }
 /* ---- Four-Headed Dragon sprite ---- */
@@ -2466,8 +2466,8 @@ async function foeTurn0(f){
   if(f.head&&B.round%4===0){await breath(f);return}
   const alive=B.heroes.filter(h=>h.hp>0);
   let t=foeTargetNow(f);
-  const cov=alive.find(x=>x.covering===t&&x!==t);
-  if(cov){logLine(`${cov.name} covers ${t.name}!`);t=cov}
+  const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);
+  if(cov){cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov}
   if(f.tongue&&Math.random()<TONGUE_CHANCE){logLine(`${f.name} lashes out with its tongue at ${t.name}!`);await tongueLash(f,t);return}
   if(f.roar&&Math.random()<f.roar&&!t.fear){await foeRoar(f,t);return}
   if(!f.atks&&!f.castV)logLine(`${f.name} attacks ${t.name}.`);
@@ -2589,7 +2589,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='1.99';
+const VERSION='2.00';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
