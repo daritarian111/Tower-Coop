@@ -2120,7 +2120,7 @@ async function castSpell(h,k,t){
   const power=techSum(h,'magic','dmg')+staffPow(h,sp);
   if(!['heal','bless','shield','barrier','identify','haste'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
   if(sp.type==='bless'){
-    h.blessCast=B.round;
+    h.blessCast=B.round;sfx('sp_bless');
     B.heroes.filter(x=>x.hp>0).forEach(x=>{x.blessBy=h.id;fx(x.el,'🙏');float(x.el,'+5% Hit','heal')});
     logLine('The party is blessed.');refresh();await sleep(650);
   }else if(sp.type==='slow'){
@@ -2155,9 +2155,9 @@ async function castSpell(h,k,t){
     fx(t.el,'✨');await sleep(300);await reviveUnit(h,t,sp.val);
   }else if(sp.type==='heal'){
     const amt=Math.max(1,Math.round(healAmt(h,sp,t)*rnd(90,110)/100));
-    t.hp=Math.min(maxHp(t),t.hp+amt);fx(t.el,'💚');float(t.el,'+'+amt,'heal');refresh();await sleep(600);
+    t.hp=Math.min(maxHp(t),t.hp+amt);sfx('sp_heal');fx(t.el,'💚');float(t.el,'+'+amt,'heal');refresh();await sleep(600);
   }else{
-    fx(t.el,ICON[sp.el]);if(SPSND[sp.el])sfx(SPSND[sp.el]);await sleep(320);
+    fx(t.el,ICON[sp.el]);{const _s=spSnd(sp.el,sp);if(_s)sfx(_s)};await sleep(320);
     if(!spellHit(h)){float(t.el,'Missed','miss');logLine(`${sp.n} misses ${t.name}.`);refresh();await sleep(450);return}
     let raw=rnd(sp.base[0],sp.base[1])+spBonus(h,sp)+power;
     const crit=Math.random()*100<critOf(h,'magic');if(crit)raw=Math.ceil(raw*1.5);
@@ -2273,7 +2273,7 @@ async function burstCast(h,k){
   const foes=B.foes.filter(f=>f.hp>0&&!f.burrowed),allies=B.heroes.filter(x=>x.hp>0);
   if(!['heal','shield','barrier'].includes(sp.type)&&h.hidden){h.hidden=false;logLine(`${h.name} is revealed!`)}
   if(sp.type==='heal'){
-    for(const x of allies){const amt=Math.max(1,Math.floor(Math.round(healAmt(h,sp,x)*rnd(90,110)/100)*eff));x.hp=Math.min(maxHp(x),x.hp+amt);fx(x.el,'💚');float(x.el,'+'+amt,'heal')}
+    sfx('sp_heal');for(const x of allies){const amt=Math.max(1,Math.floor(Math.round(healAmt(h,sp,x)*rnd(90,110)/100)*eff));x.hp=Math.min(maxHp(x),x.hp+amt);fx(x.el,'💚');float(x.el,'+'+amt,'heal')}
     refresh();await sleep(650);
   }else if(sp.type==='shield'){
     const dr=Math.max(1,Math.floor((GUARD_DR[(sp.tier||1)-1]+guardBonus(h))*eff));
@@ -2301,7 +2301,7 @@ async function burstCast(h,k){
     refresh();await sleep(600);
   }else{
     let total=0;
-    if(SPSND[sp.el])sfx(SPSND[sp.el]);
+    {const _s=spSnd(sp.el,sp);if(_s)sfx(_s)};
     for(const f of foes){
       if(f.hp<=0)continue;
       fx(f.el,ICON[sp.el]);
@@ -2660,8 +2660,11 @@ function battlePlay(){
   const s=c.createBufferSource();s.buffer=MUS.bufs[trackName()];s.loop=true;s.connect(MUS.gain);s.start(0);MUS.src=s;(MUS.all=MUS.all||[]).push(s);return true;
 }
 // sound effects (WebAudio, decoded during preload)
-const SPSND={fire:'sp_fire',ice:'sp_ice',lightning:'sp_shock',poison:'sp_poison',dark:'sp_drain'};   // spell sound by element
-const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6','foedie','sp_fire','sp_ice','sp_shock','sp_poison','sp_drain'],vol:{sp_poison:.8,sp_drain:.8,sp_fire:.8,sp_ice:.8,sp_shock:.8,foedie:.8,click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
+const SPSND_={fire:['sp_fire','sp_fire2'],ice:['sp_ice','sp_ice2'],lightning:['sp_shock'],poison:['sp_poison'],dark:['sp_dark']};   // spell sounds by element; two variants take turns
+const SPSND_N={};
+const spSnd=(el,sp)=>{const a=SPSND_[el];if(!a)return null;if(sp&&sp.type==='drain')return 'sp_drain';SPSND_N[el]=((SPSND_N[el]||0)+1)%a.length;return a[SPSND_N[el]]};
+const SPSND=new Proxy({},{get:(o,el)=>el});
+const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6','foedie','sp_fire','sp_ice','sp_shock','sp_poison','sp_drain','sp_fire2','sp_ice2','sp_dark','sp_heal','sp_bless'],vol:{sp_fire2:.8,sp_ice2:.8,sp_dark:.8,sp_heal:.8,sp_bless:.8,sp_poison:.8,sp_drain:.8,sp_fire:.8,sp_ice:.8,sp_shock:.8,foedie:.8,click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
 function sfxLoad(){
   if(SFX.p)return SFX.p;
   SFX.p=Promise.all(SFX.names.map(n=>new Promise(res=>{
@@ -2698,7 +2701,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.09';
+const VERSION='2.10';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
