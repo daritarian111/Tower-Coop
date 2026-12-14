@@ -227,6 +227,7 @@ body.inbattle #fsbtn,body.inbattle #mutebtn,body.inbattle #sndmenu{display:none}
  #battle #party{transform:scale(.8);transform-origin:50% 100%}   /* party cards 20% smaller */
  #battle #foes .dragon{position:absolute;left:44%;bottom:var(--y,0px);width:var(--dw,380px);margin:0 0 0 calc(var(--dw,380px)/-2)}
  
+ #battle .pcs{display:block;font-size:9px;line-height:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 1px}
  #battle .pc b{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  #battle #menu{position:absolute;left:8px;right:8px;bottom:8px;width:auto;max-height:62vh;overflow-y:auto;z-index:6;min-height:0;background:#0c0916e0;border:1px solid var(--line);border-radius:10px;padding:5px}
  #battle #menu:empty{display:none}
@@ -292,6 +293,7 @@ body.scr-hub #backbtn,body.scr-shop #backbtn,body.scr-sheet #backbtn{display:fle
 #hub .ptsban{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 5px;padding:4px 8px;border:1px solid var(--gold,#e6b85c);border-radius:10px;background:#2a2312;color:#ffe29a;font-size:12px}#hub .ptsban button{min-height:0;padding:3px 12px;font-size:12px}
 #chatfab{position:fixed;right:6px;top:34px;z-index:92;width:42px;height:34px;border-radius:12px;background:#2a2340;border:1px solid #6a5a9a;display:flex;align-items:center;justify-content:center;padding:0;min-height:0;color:#fff}
 #chatfab svg{width:26px;height:24px}#chatfab.inl{position:relative;right:auto;top:auto;flex:none;align-self:center;z-index:1}
+#qcfab{position:fixed;right:6px;top:74px;z-index:92;width:42px;height:34px;border-radius:12px;background:#2a2340;border:1px solid #6a5a9a;display:flex;align-items:center;justify-content:center;padding:0;min-height:0;color:#fff;font-size:18px}
 #chatfab .bd{position:absolute;top:-6px;right:-6px;background:#e0443a;color:#fff;border-radius:9px;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;font-weight:700}
 #chatfab.flash{animation:cflash 1.8s ease-in-out infinite}
 @keyframes cflash{0%,100%{box-shadow:0 0 0 0 rgba(255,210,90,0);background:#2a2340}50%{box-shadow:0 0 14px 5px rgba(255,210,90,.95);background:#6b5520}}
@@ -366,7 +368,7 @@ const HERO_POISON_DMG=2,HERO_POISON_END=.2,HERO_POISON_MAX=6;   // venom on hero
 const TONGUE_CHANCE=.6;   // King Frog: share of attacks that are tongue lashes
 
 /* ---------------- DATA ---------------- */
-const STATS=[['agi','Agility','Dodge · light weapons · Stamina · Trip & Hide'],['spd','Speed','Turn order · Dodge · Stamina'],['str','Brawn','HP · heavy weapons & armor · defense · HP regen'],['wil','Willpower','HP · MP & Stamina regen · magic defense'],['int','Intelligence','Max MP · Aptitude · spell power · Identify'],['wis','Wisdom','Aptitude · effect chance · skill requirements']];
+const STATS=[['agi','Agility','Dodge · light weapons · Stamina · Trip & Hide'],['spd','Speed','Turn order · Dodge · Stamina'],['str','Brawn','HP · heavy weapons & armor · defense · HP regen'],['wil','Willpower','HP · MP & Stamina regen · magic defense'],['int','Intelligence','Max MP · Aptitude · spell power · Identify'],['wis','Wisdom','Aptitude · effect chance · skill requirements'],['luck','Luck','Crits · extra gold · lucky damage rolls · Hide, Steal & Trip odds']];
 
 const WEAPONS={
   ratty_dirk:{n:'Rusty Short Sword',t:'blade',min:1,max:3,light:true,cost:10,art:'shortsword_rust'},
@@ -378,7 +380,7 @@ const WEAPONS={
   chill_staff:{n:'Chill Staff',t:'ice',min:1,max:2,light:false,cost:10,art:'chillstaff',mi:.25},
   venom_staff:{n:'Venom Staff',t:'poison',min:1,max:2,light:false,cost:10,art:'venomstaff',mi:.25},
   dagger:{n:'Iron Dagger',t:'blade',min:2,max:4,light:true,cost:45,art:'dagger'},
-  short_sword:{n:'Iron Short Sword',t:'blade',min:3,max:5,light:true,str:3,cost:60,art:'shortsword'},
+  short_sword:{n:'Iron Short Sword',t:'blade',min:3,max:5,light:true,cost:60,art:'shortsword'},
   short_bow:{n:'Short Bow',t:'pierce',min:3,max:6,light:true,ranged:true,cost:60},
   staff:{n:'Strong Staff',t:'blunt',min:2,max:4,light:false,magic:1,cost:60},
   iron_sword:{n:'Iron Sword',t:'blade',min:4,max:7,light:false,cost:105,rig:'oneh'},
@@ -406,7 +408,7 @@ const WEAPONS={
   fam('*_war_axe','War Axe','blade',H2,1.3,{str:5,rig:'twoh',art:'waraxe'},[1,1,0,1,1]);
   fam('*_mace','Mace','blunt',H1,1.3,{rig:'oneh',art:'lighthammer'},[1,0,1,1,1]);
   fam('*_war_hammer','War Hammer','blunt',H2,1.3,{str:5,rig:'twoh',art:'warhammer'},[1,1,0,1,1]);
-  fam('*_short_sword','Short Sword','blade',LT,1,{light:true,str:3,art:'shortsword'},[0,0,1,1,1]);
+  fam('*_short_sword','Short Sword','blade',LT,1,{light:true,art:'shortsword'},[0,0,1,1,1]);
   fam('*_dagger','Dagger','blade',DG,.6,{light:true,art:'dagger'},[0,0,1,1,1]);
   fam('*_light_hammer','Light Hammer','blunt',LT,.85,{light:true,rig:'oneh',art:'lighthammer'},[0,0,1,1,1]);
   fam('*_rapier','Rapier','pierce',LT,1,{light:true,jab:true,rig:'oneh',art:'rapier'},[0,0,0,1,1]);
@@ -421,6 +423,7 @@ const WEAPONS={
   [['flicker','Flicker','fire'],['static','Static','lightning'],['chill','Chill','ice'],['venom','Venom','poison'],['guardian','Guardian','blunt']].forEach(([id,nm,el])=>SG.forEach((g,i)=>{const key=SK[i]+id+'_staff';if(WEAPONS[key])return;
     WEAPONS[key]=Object.assign({n:g[0]+nm+' Staff',t:el,min:g[3][0],max:g[3][1],light:false,cost:g[2],art:id==='guardian'?'staff':id+'staff'},id==='guardian'?{sup:g[1]}:{mi:g[1]})}));
 }
+Object.values(WEAPONS).forEach(w=>{if(w.light)delete w.str});   // light weapons never need Brawn
 const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Brw)'}${w.str?' · needs BRW '+w.str:''}${w.ranged?' · ranged':''}${w.mi?' · spells +'+Math.round(w.mi*100)+'% INT':''}${w.mi&&['fire','ice','lightning'].includes(w.t)?' · +INT to '+w.t+' spells':''}`;
 let ARMORFAM;
 const ARMORS={
@@ -477,7 +480,7 @@ const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
   cover:{n:'Cover',sta:0,cost:45,req:{str:3,wis:2},d:'Free action: until your next turn you take hits aimed at an ally; each hit you take for them costs 2 Stamina, and your hit chance and dodge drop 30% meanwhile'},
   find:{n:'Find',sta:10,cost:60,req:{wis:2},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
-  hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish: foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance'},
+  hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish (30% + 2.5% per AGI + 2% per Luck): foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance'},
   meditate:{n:'Meditate',sta:0,cost:15,req:{},lbl:'Uses your turn',d:'Use your turn to recover 5% Stamina and 5% MP (adds to normal regeneration and rings)'},
   taunt:{n:'Taunt',sta:4,cost:60,req:{str:3},d:'Pick one foe: for 2 rounds it can only attack you. Bosses shrug it off 30% of the time'},
   backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4},d:'Only while hidden: strike one foe from the shadows. Always lands: 150% damage, or 200% on a critical hit'}
@@ -490,7 +493,7 @@ const STAT_HELP=`<p><b>Every stat is at least 2 and at most 10.</b> Your class s
 <p><b>Intelligence (INT)</b><br>Aptitude: adds to Aptitude (below).<br>Spell power: damage and healing = the spell's base + INT × the spell's tier multiplier. Cantrips such as Ember scale with INT as well.<br>Identify chance: 50% + INT × 8. Fear: 50% + 5% per INT or BRW, whichever is higher. Some armor adds dodge from INT.</p>
 <p><b>Wisdom (WIS)</b><br>Aptitude: adds to Aptitude (below).<br>Spell accuracy: spells hit 90% + WIS (spells ignore dodge).<br>Effects: Slow and Blind chance rise 6% per point of WIS.<br>Skills: every skill needs a little WIS (Trip, Cover and Hide need WIS 2).</p>
 <p><b>Aptitude (INT + WIS)</b><br>Max MP: 10, plus 3 per Aptitude point up to 5, plus 8 for every point above 5. Each level adds your full Aptitude in MP.<br>Spells: stronger spells need a minimum Aptitude.</p>
-<p><b>Luck</b><br>A hidden stat: you can't see it. It quietly helps with critical hits, loot and gold, skill success, and rolling near the top of a weapon's damage range.</p>
+<p><b>Luck (LCK)</b><br>Critical hit chance (+2% per point), bonus gold, a chance to re-roll weapon damage upward, and better odds with Hide, Steal and Trip. It is capped lower than the other stats: 3 at level 1, +1 every 5 levels, up to 8. Other stats cap at 5, +1 every 5 levels, up to 20.</p>
 <p><b>Special actions</b><br><i>Power Attack</i>: a heavy blow, more damage but less accuracy (Brute; needs a heavy weapon).<br><i>Multistrike</i>: hit the same foe several times (Lithe; needs a light weapon or bow).<br><i>Steal</i>: try to snatch an item from a foe (Thief).<br><i>Burst</i>: cast a spell on everyone at once (Spell Caster).</p>
 <p><b>Attacks</b><br>Weapon hit chance = 88% + AGI or BRW − the target's dodge. Weapon damage = the weapon's roll + AGI or BRW + any training bonus.</p>`;
 const SN={agi:'AGI',spd:'SPD',str:'BRW',wil:'WIL',int:'INT',wis:'WIS'};
@@ -563,10 +566,10 @@ Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:(f.tiers||TIERS
 }));
 Object.entries({lo:'Recovery Potion, Low',mid:'Recovery Potion, Medium',hi:'Recovery Potion, High'}).forEach(([t,n])=>{ITEMS['revive_'+t].n=n});
 const CLASSES={
-  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3},weapon:'rusty_sword',armor:'ratty_rags',spells:[],skills:['taunt'],special:'power'},
-  lithe:{n:'Lithe',icon:'🏹',st:{agi:5,spd:4,str:2,wil:2,int:3,wis:2},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
-  caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4},weapon:'flicker_staff',armor:'ratty_rags',spells:['ember'],pick:true,special:null},
-  slate:{n:'Thief',icon:'🗡️',st:{agi:5,spd:4,str:3,wil:2,int:2,wis:2},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide','backstab'],special:'steal',luck:1}
+  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3,luck:3},weapon:'rusty_sword',armor:'ratty_rags',spells:[],skills:['taunt'],special:'power'},
+  lithe:{n:'Lithe',icon:'🏹',st:{agi:5,spd:4,str:2,wil:2,int:3,wis:2,luck:3},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
+  caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4,luck:3},weapon:'flicker_staff',armor:'ratty_rags',spells:[],pick:true,special:null},
+  slate:{n:'Thief',icon:'🗡️',st:{agi:5,spd:4,str:3,wil:2,int:2,wis:2,luck:3},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide','backstab'],special:'steal'}
 };
 const KING={  // King Slime: hit its weakness and it shifts to the next colour
   green:{icon:'🟢',img:'slime_green',weak:['fire'],resist:['blade','pierce','blunt'],immune:[],next:'red'},
@@ -746,7 +749,9 @@ function applyFear(t,by,sp){if(sImm(t,'fear')){float(t.el,'Immune','miss');logLi
 const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0))*(u.hasteOn?2:1);
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
 const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // (old gold price, no longer used)
-const luckOf=h=>h.luck+Math.floor(lvlOf(h)/8),STAT_MAX=10,STAT_CAP1=5,statCap=h=>lvlOf(h)<2?STAT_CAP1:STAT_MAX,STAT_START=1,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>Math.max(0,ptsEarned(lvlOf(h))-(h.spent||0));   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
+const luckOf=h=>{if(h.s&&h.s.luck==null)h.s.luck=3;return h.s?h.s.luck:3},
+  statCapAt=(k,L)=>k==='luck'?Math.min(8,3+Math.floor(L/5)):Math.min(20,5+Math.floor(L/5)),   // level-gated caps: Luck 3 / 4 / 5… (max 8), every other stat 5 / 6 / 7… (max 20), +1 every 5 levels
+  statCap=(h,k)=>statCapAt(k,lvlOf(h)),STAT_CAP1=5,statMin=k=>k==='luck'?1:2,STAT_POOL=20,STAT_BASE=()=>Object.fromEntries(STATS.map(([k])=>[k,statMin(k)])),STAT_START=1,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>Math.max(0,ptsEarned(lvlOf(h))-(h.spent||0));   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
 const critOf=(h,type)=>luckOf(h)*2+(type==='blade'||type==='blunt'?techSum(h,'sword','crit'):0);
 const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+luckOf(h)*3+Math.round((wpn(h).sup||0)*20),0,90);
 const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.crit}% crit`,t.splash&&`+${t.splash}% splash`,t.dr&&`+${t.dr} damage reduction`,t.dodge&&`+${t.dodge}% dodge`].filter(Boolean).join(' · ');
@@ -756,7 +761,7 @@ let SLOT=1;try{SLOT=Math.min(3,Math.max(1,+localStorage.getItem('towerRpgSlot')|
 const slotKey=n=>n===1?'towerRpgProto2':'towerRpgProto2_s'+n;
 function mkHero(key,i){
   const c=CLASSES[key];
-  const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},luck:rnd(1,5)+(c.luck||0),gold:0,xp:0,
+  const h={isHero:true,id:'h'+i,cls:key,name:c.n,icon:c.icon,s:{...c.st},gold:0,xp:0,
     weapon:c.weapon,armor:c.armor,ownW:[c.weapon],ownA:[c.armor],free:[c.weapon,c.armor],spells:[...c.spells],skills:[...(c.skills||[])],specials:c.special?{[c.special]:1}:{},tech:{sword:0,bow:0,magic:0,defense:0}};
   h.lvSeen=1;h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);return h;
 }
@@ -769,7 +774,7 @@ function save(){if(MP&&MP.gs){mpCommitSoon();return}const sv=state.heroes,si=sta
 function bootState(){
   const _s=load();let st=_s||newState();
 if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
-(st.heroes||[]).forEach(h=>{h.ownC=h.ownC||[];h.ownN=h.ownN||[];if(h.armor==='studded')h.armor='leather';{const AM={greenwood_leather:'hide_leather',livingwood_leather:'wyrm_leather'};if(AM[h.armor])h.armor=AM[h.armor];if(h.ownA)h.ownA=h.ownA.map(a=>AM[a]||a).filter((a,i,r)=>r.indexOf(a)===i)}h.ownR=h.ownR||[];if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
+(st.heroes||[]).forEach(h=>{if(h.s&&h.s.luck==null)h.s.luck=3;h.ownC=h.ownC||[];h.ownN=h.ownN||[];if(h.armor==='studded')h.armor='leather';{const AM={greenwood_leather:'hide_leather',livingwood_leather:'wyrm_leather'};if(AM[h.armor])h.armor=AM[h.armor];if(h.ownA)h.ownA=h.ownA.map(a=>AM[a]||a).filter((a,i,r)=>r.indexOf(a)===i)}h.ownR=h.ownR||[];if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
 if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
 if(st.fv<3){const M=[0,1,4,6,8,12],nb={};Object.keys(st.bossDown||{}).forEach(k=>{if(st.bossDown[k]&&M[k]!=null)nb[M[k]]=true});st.bossDown=nb;st.floor=M[st.floor||0]!=null?M[st.floor||0]:0;st.maxFloor=M[st.maxFloor||0]!=null?M[st.maxFloor||0]:0;st.fights=0;st.fv=3}
 (st.heroes||[]).forEach(h=>{if(h.skills&&h.skills.includes('identify')){h.skills=h.skills.filter(k=>k!=='identify');h.spells=h.spells||[];if(!h.spells.includes('identify'))h.spells.push('identify')}if(h.sta==null)h.sta=maxSta(h);h.sta=Math.min(h.sta,maxSta(h));if(h.mp>maxMp(h))h.mp=maxMp(h)});
@@ -864,7 +869,7 @@ function renderHub(){try{preloadRig()}catch(e){}
 const CLASS_DESC={
   brute:'Tough front-liner. Highest HP, heavy weapons and armor. Slow.',
   lithe:'Fast and evasive. Bows and light blades. Acts first.',
-  caster:'Starts with the Ember cantrip and your choice of a first Tier 1 spell. Fragile but magical.',
+  caster:'Choose a starting cantrip (Ember, Chill or Static) and a first Tier 1 spell. Fragile but magical.',
   slate:'Quick and lucky. Starts with Hide and Steal.'
 };
 let SU=null;
@@ -912,6 +917,7 @@ let _hd=[];const nextHint=()=>{if(!_hd.length){_hd=HINTS.map((t,i)=>i).sort(()=>
 function startHints(){const h=$('#hint');if(!h)return;clearInterval(_hintT);const show=()=>{h.style.opacity=0;setTimeout(()=>{h.textContent='💡 '+nextHint();h.style.opacity=1},300)};h.textContent='💡 '+nextHint();let tk=0;_hintT=setInterval(()=>{if(document.getElementById('boot')){tk=0;return}if(++tk>=9){tk=0;show()}},1000)}
 const slSt=sl=>sl.st||CLASSES[sl.cls].st;
 const startSpells=(cls,st)=>{const c=CLASSES[cls],a=(st||c.st).int+(st||c.st).wis;return Object.keys(SPELLS).filter(k=>{const p=SPELLS[k];return !p.cantrip&&!p.prev&&(p.tier||1)===1&&p.minApt<=a&&!c.spells.includes(k)&&p.cost<=100})};   // a starting spell has to be a cheap one
+const needCantrip=()=>!!SU&&(SU.mp?[SU.slots[0]]:SU.slots).some(x=>x&&x.cls&&CLASSES[x.cls].pick&&!x.cantrip);
 function openSetup(){SU={slots:[{cls:null,name:'',toon:null,weapon:null}]};show('setup');renderSetup()}
 function renderSetup(){
   const usedT=SU.slots.map(x=>x.toon).filter(Boolean);
@@ -930,16 +936,16 @@ function renderSetup(){
       right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Choose stats</div><button class="cpick" data-a="suCust0" data-i="${i}"><b>✏️ Build your own stats</b><div class="mut sm">Spend 18 points however you like (each stat 2–${STAT_CAP1}). You'll then pick a starting kit.</div></button>${Object.keys(CLASSES).map(k=>{const c=CLASSES[k];
         return `<button class="cpick" data-a="suPick" data-i="${i}" data-k="${k}"><b>${c.icon} ${c.n}</b><div class="mut sm">${CLASS_DESC[k]}</div><div class="sm" style="margin-top:3px">${STATS.map(([a])=>a.toUpperCase()+' '+c.st[a]).join(' · ')}</div></button>`}).join('')}</div>`;
     }else if(sl.custom){   // step 2b: spend 18 points on your own stats
-      const st=sl.st,used=STATS.reduce((a,[k])=>a+st[k],0),left=18-used;
-      right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Custom stats · each stat 2–5 · 18 points in total</div>
+      const st=sl.st,used=STATS.reduce((a,[k])=>a+st[k],0),left=STAT_POOL-used;
+      right=`<div class="r"><div class="row" style="justify-content:flex-start;margin:0 0 6px">${btn('❓ Help with Stats','suHelp',{},false,'ghost')}</div><div class="mut sm" style="margin-bottom:6px">Custom stats · stats 2–5, Luck 1–3 · 20 points in total</div>
         <div class="mut sm" style="margin-bottom:3px">Starting kit (weapon, armor, skills)</div><div class="row" style="justify-content:flex-start;gap:4px;flex-wrap:wrap;margin:0 0 6px">${Object.keys(CLASSES).map(k=>btn(CLASSES[k].icon+' '+CLASSES[k].n,'suGear',{i,k},false,sl.cls===k?'primary':'ghost')).join('')}</div>
         <div class="sm" style="margin-bottom:6px"><b style="color:${left?'var(--gold)':'#7fd68a'}">Points left: ${left}</b></div>
-        ${STATS.map(([k,n,d])=>`<div class="ri" style="padding:4px 0"><div><b>${n}</b><div class="mut sm">${d}</div></div><span style="display:flex;gap:8px;align-items:center">${btn('−','suInc',{i,k,d:-1},st[k]<=2)}<b style="min-width:20px;text-align:center">${st[k]}</b>${btn('+','suInc',{i,k,d:1},st[k]>=STAT_CAP1||left<=0)}</span></div>`).join('')}
+        ${STATS.map(([k,n,d])=>`<div class="ri" style="padding:4px 0"><div><b>${n}</b><div class="mut sm">${d}</div></div><span style="display:flex;gap:8px;align-items:center">${btn('−','suInc',{i,k,d:-1},st[k]<=statMin(k))}<b style="min-width:20px;text-align:center">${st[k]}</b>${btn('+','suInc',{i,k,d:1},st[k]>=statCapAt(k,1)||left<=0)}</span></div>`).join('')}
         <div class="row" style="margin-top:8px">${btn('Use class stats','suCustReset',{i},false,'ghost')}${btn('Done','suDone',{i},left!==0,'primary')}</div></div>`;
     }else{         // step 3: weapons + name
       right=`<div class="r"><div class="mut sm" style="margin-bottom:6px">Starting weapon</div>${STARTW.map(k=>{const w=WEAPONS[k];
         const weak=slSt(sl).str<(w.str||0);return `<button class="wrow ${sl.weapon===k?'sel':''}" data-a="${weak?'x':'suWeapon'}" data-i="${i}" data-k="${k}" ${weak?'disabled':''}><b>${w.n}</b><div class="mut sm">${wdesc(w)}</div></button>`}).join('')}
-        ${CLASSES[sl.cls].pick?`<div class="mut sm" style="margin:8px 0 6px">First spell (Tier 1)</div>${startSpells(sl.cls,slSt(sl)).map(k=>{const p=SPELLS[k];return `<button class="wrow ${sl.spell===k?'sel':''}" data-a="suSpell" data-i="${i}" data-k="${k}"><b>${p.n}</b><div class="mut sm">${p.mp} MP · ${spellTag(p)}</div></button>`}).join('')}`:''}
+        ${CLASSES[sl.cls].pick?`<div class="mut sm" style="margin:8px 0 6px">Cantrip (free to cast)</div>${['ember','chill','static'].map(k=>{const p=SPELLS[k];return `<button class="wrow ${sl.cantrip===k?'sel':''}" data-a="suCantrip" data-i="${i}" data-k="${k}"><b>${ICON[p.el]||''} ${p.n}</b><div class="mut sm">${p.base[0]}-${p.base[1]} ${p.el} damage · free</div></button>`}).join('')}<div class="mut sm" style="margin:8px 0 6px">First spell (Tier 1)</div>${startSpells(sl.cls,slSt(sl)).map(k=>{const p=SPELLS[k];return `<button class="wrow ${sl.spell===k?'sel':''}" data-a="suSpell" data-i="${i}" data-k="${k}"><b>${p.n}</b><div class="mut sm">${p.mp} MP · ${spellTag(p)}</div></button>`}).join('')}`:''}
         <input class="nameinp" data-i="${i}" maxlength="14" placeholder="Name (default: ${TOONNAME[sl.toon]})" value="${esc(sl.name)}"></div>`;
     }
     return `<div class="ri2" style="display:block">${title}<div class="su">${left}${right}</div></div>`;
@@ -948,7 +954,7 @@ function renderSetup(){
   $('#setup').innerHTML=`<div class="hdr"><div class="pix big"><img src="img/tower_icon.webp" alt="" style="height:30px;width:30px;vertical-align:-7px;margin-right:6px"> Form Your Party</div><div class="mut sm">${SU.mp?'Build your co-op hero: avatar, stats, weapon and spell. Then join the party.':'Pick and name your hero. Then add up to two companions, or climb alone.'}</div></div>
     ${SU.slots.map(slot).join('')}
     ${canAdd&&!SU.mp?`<div class="row">${btn('＋ Add a companion','suAdd')}</div>`:''}
-    <div class="row">${SU.mp?btn('✅ Join the party','suMpDone',{},!(SU.slots[0].cls&&SU.slots[0].toon)||SU.slots[0].custom,'primary'):btn(SU.slots.length>1?'⚔️ Start Climbing':'⚔️ Climb Solo','suStart',{},!(SU.slots[0].cls&&SU.slots[0].toon),'primary')}</div>
+    <div class="row">${SU.mp?btn('✅ Join the party','suMpDone',{},!(SU.slots[0].cls&&SU.slots[0].toon)||SU.slots[0].custom||needCantrip(),'primary'):btn(SU.slots.length>1?'⚔️ Start Climbing':'⚔️ Climb Solo','suStart',{},!(SU.slots[0].cls&&SU.slots[0].toon)||needCantrip(),'primary')}</div>
     <div class="foot">${SU.mp?btn('Cancel','suMpCancel',{},false,'ghost'):btn('Games','slots',{},false,'ghost')}</div>`;
 }
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('nameinp')&&SU&&e.target.dataset.i!==undefined)SU.slots[+e.target.dataset.i].name=e.target.value});
@@ -963,8 +969,7 @@ function renderShop(){
     .filter(([k])=>!SM||SM.t.includes(k)).map(([k,n])=>`<button class="${k===tab?'sel':''}" data-a="tab" data-t="${k}">${n}</button>`).join('');
   let body='';
   if(tab==='stats'){
-    body=`<div class="mut sm" style="margin-bottom:6px">A hero starts with <b>${STAT_START} stat point</b>, earns 1 at every even level, and 1 extra at every 5th level (5, 10, 15…). Spend them on any stat except Luck (max ${statCap(h)} at your level${lvlOf(h)<2?'; higher levels will unlock more':''}). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${h.s[k]}`,d,h.s[k]>=statCap(h)?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('')
-      +rowI('Luck ???','Hidden. Helps with crits, loot & gold, skill success, and a better shot at the top of a weapon’s damage range. It cannot be raised with points.','');
+    body=`<div class="mut sm" style="margin-bottom:6px">A hero starts with <b>${STAT_START} stat point</b>, earns 1 at every even level, and 1 extra at every 5th level (5, 10, 15…). Spend them on any stat. Stats are capped by level: ${statCap(h,'agi')} now (+1 every 5 levels, max 20), Luck ${statCap(h,'luck')} now (max 8). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${k==='luck'?luckOf(h):h.s[k]}`,d,h.s[k]>=statCap(h,k)?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
       return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
@@ -1171,15 +1176,16 @@ const A={
   reset:async()=>{if(await modal('Start a new game? Your progress and your party will be reset.',['Cancel','New Game'])===1)openSetup()},
   suPick:d=>{const sl=SU.slots[+d.i];sl.cls=d.k;sl.weapon=CLASSES[d.k].weapon;sl.spell=CLASSES[d.k].pick?'mend':null;renderSetup()},
   suSpell:d=>{SU.slots[+d.i].spell=d.k;renderSetup()},
+  suCantrip:d=>{SU.slots[+d.i].cantrip=d.k;renderSetup()},
   suWeapon:d=>{SU.slots[+d.i].weapon=d.k;renderSetup()},
   suLook:d=>{SU.slots[+d.i].toon=+d.t;renderSetup()},
   suAvatar:d=>{SU.slots[+d.i].toon=null;renderSetup()},
-  suCust0:d=>{const sl=SU.slots[+d.i];sl.cls='brute';sl.weapon=CLASSES.brute.weapon;sl.spell=null;sl.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};sl.custom=true;renderSetup()},
+  suCust0:d=>{const sl=SU.slots[+d.i];sl.cls='brute';sl.weapon=CLASSES.brute.weapon;sl.spell=null;sl.st=STAT_BASE();sl.custom=true;renderSetup()},
   suGear:d=>{const sl=SU.slots[+d.i];sl.cls=d.k;sl.weapon=CLASSES[d.k].weapon;sl.spell=CLASSES[d.k].pick?'mend':null;renderSetup()},
-  suCust:d=>{const sl=SU.slots[+d.i];if(!sl.st)sl.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};sl.custom=true;renderSetup()},
-  suInc:d=>{const sl=SU.slots[+d.i],v=sl.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+sl.st[k],0);if(v<2||v>STAT_CAP1||(+d.d>0&&used>=18))return;sl.st[d.k]=v;renderSetup()},
+  suCust:d=>{const sl=SU.slots[+d.i];if(!sl.st)sl.st=STAT_BASE();sl.custom=true;renderSetup()},
+  suInc:d=>{const sl=SU.slots[+d.i],v=sl.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+sl.st[k],0);if(v<statMin(d.k)||v>statCapAt(d.k,1)||(+d.d>0&&used>=STAT_POOL))return;sl.st[d.k]=v;renderSetup()},
   suCustReset:d=>{const sl=SU.slots[+d.i];sl.st=null;sl.custom=false;sl.cls=null;renderSetup()},
-  suDone:d=>{const sl=SU.slots[+d.i];if(STATS.reduce((a,[k])=>a+sl.st[k],0)!==18)return;sl.custom=false;
+  suDone:d=>{const sl=SU.slots[+d.i];if(STATS.reduce((a,[k])=>a+sl.st[k],0)!==STAT_POOL)return;sl.custom=false;
     const w=WEAPONS[sl.weapon];if(!w||sl.st.str<(w.str||0)){sl.weapon=STARTW.find(k=>sl.st.str>=(WEAPONS[k].str||0))||CLASSES[sl.cls].weapon}
     if(CLASSES[sl.cls].pick){const l=startSpells(sl.cls,sl.st);if(!l.includes(sl.spell))sl.spell=l[0]||'mend'}
     renderSetup()},
@@ -1188,7 +1194,7 @@ const A={
   suRemove:d=>{SU.slots.splice(+d.i,1);renderSetup()},
   suStart:()=>{
     if(!SU.slots[0].cls||!SU.slots[0].toon)return;
-    const heroes=SU.slots.filter(x=>x.cls&&x.toon).map((sl,i)=>{const h=mkHero(sl.cls,i);h.name=cleanName(sl.name)||TOONNAME[sl.toon]||CLASSES[sl.cls].n;h.toon=sl.toon;if(sl.weapon){h.free=[...(h.free||[]),sl.weapon];h.weapon=sl.weapon;h.ownW=[sl.weapon]}if(sl.spell&&CLASSES[sl.cls].pick&&!h.spells.includes(sl.spell))h.spells.push(sl.spell);return h});
+    const heroes=SU.slots.filter(x=>x.cls&&x.toon).map((sl,i)=>{const h=mkHero(sl.cls,i);h.name=cleanName(sl.name)||TOONNAME[sl.toon]||CLASSES[sl.cls].n;h.toon=sl.toon;if(sl.weapon){h.free=[...(h.free||[]),sl.weapon];h.weapon=sl.weapon;h.ownW=[sl.weapon]}if(sl.spell&&CLASSES[sl.cls].pick&&!h.spells.includes(sl.spell))h.spells.push(sl.spell);if(sl.cantrip&&CLASSES[sl.cls].pick&&!h.spells.includes(sl.cantrip))h.spells.push(sl.cantrip);return h});
     {const sls=SU.slots.filter(x=>x.cls&&x.toon);heroes.forEach((h,i)=>{if(sls[i].st){h.s={...sls[i].st};h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h)}})}
     state=newState(heroes);save();show('hub');renderHub();
   },
@@ -1230,7 +1236,7 @@ const A={
   buy:d=>{
     const h=state.heroes[state.shopHero],t=d.t,k=d.k;
     const pay=(c,perm=true)=>{if(h.gold<c)return false;if(!state.dev)h.gold-=c;return true};
-    if(t==='stat'){if(statPts(h)<=0||h.s[k]>=statCap(h))return;h.spent=(h.spent||0)+1;const a=maxHp(h),b=maxMp(h),c=maxSta(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b;h.sta=(h.sta||0)+maxSta(h)-c}
+    if(t==='stat'){if(statPts(h)<=0||h.s[k]>=statCap(h,k))return;h.spent=(h.spent||0)+1;const a=maxHp(h),b=maxMp(h),c=maxSta(h);h.s[k]++;h.hp+=maxHp(h)-a;h.mp+=maxMp(h)-b;h.sta=(h.sta||0)+maxSta(h)-c}
     else if(t==='weapon'){if(h.s.str<(WEAPONS[k].str||0))return;if(!h.ownW.includes(k)){if(!pay(WEAPONS[k].cost))return;h.ownW.push(k)}h.weapon=k}
     else if(t==='armor'){const a=ARMORS[k];if(h.s.str<a.str)return;if(!h.ownA.includes(k)){if(!pay(a.cost))return;h.ownA.push(k)}h.armor=k}
     else if(t==='charm'){h.ownC=h.ownC||[];if(!h.ownC.includes(k)){if(!pay(CHARMS[k].cost))return;h.ownC.push(k)}h.charm=k}
@@ -1303,7 +1309,7 @@ const NET={
 };
 const NETERR=e=>e&&e.type==='relay'?'Could not reach the game server. Check your internet.':e&&e.type==='peer-unavailable'?'No game found with that code. Check it and try again (the host must have their lobby open).':e&&e.type==='unavailable-id'?'That code is already in use. Try again.':e&&e.type==='timeout'?'Timed out. The two devices could not reach each other. Try the other connection mode.':e&&e.message?e.message:'Could not connect. '+((e&&e.type)||'');
 function heroSum(h){if(!h)return null;let w='';try{w=wpn(h).n}catch(e){}
-  return{name:h.name,cls:h.cls,cn:CLASSES[h.cls]?CLASSES[h.cls].n:'',icon:h.icon,toon:h.toon,armor:h.armor,lvl:lvlOf(h),hp:h.hp,mhp:maxHp(h),mp:h.mp,mmp:maxMp(h),hm:hasMp(h),sta:h.sta||0,msta:maxSta(h),hs:hasSta(h),s:{...h.s},w,g:h.gold||0,pts:Math.max(0,statPts(h))}}
+  return{name:h.name,cls:h.cls,cn:CLASSES[h.cls]?CLASSES[h.cls].n:'',icon:h.icon,toon:h.toon,armor:h.armor,lvl:lvlOf(h),hp:h.hp,mhp:maxHp(h),mp:h.mp,mmp:maxMp(h),hm:hasMp(h),sta:h.sta||0,msta:maxSta(h),hs:hasSta(h),s:{...h.s},w,g:h.gold||0,pts:Math.max(0,statPts(h)),wk:h.weapon,ak:h.armor,rk:h.ring||null,nk:h.neck||null,ck:h.charm||null,sp:(h.spells||[]).slice(),sk:(h.skills||[]).slice(),spc:Object.keys(h.specials||{}),xp:h.xp||0,nx:lvlStart(lvlOf(h)+1)}}
 const mpGuest=name=>{state.guests=state.guests||{};const k=mpKey(name);const g=state.guests[k]=state.guests[k]||{name,chars:[],last:0};if(!g.items){g.items={};Object.keys(ITEMS).forEach(i=>g.items[i]=0);g.items.potion_lo=3;g.items.bomb_lo=1}if(g.rev==null)g.rev=0;return g};
 const mpRp=(k,v)=>['el','covering','defending','_pose','blessBy','tgt','taunt','blessCast','shield','shieldDR','barrier','barrierDR','hidden','poison','haste','hasteOn','remote','auto','_dead','_lv0'].includes(k)?undefined:v;
 const mpClean=o=>JSON.parse(JSON.stringify(o,mpRp));
@@ -1318,10 +1324,10 @@ function mpSnap(){
 }
 function mpBcast(){if(MP.role!=='host')return;const s=mpSnap();MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,s)});mpRender()}
 function mpRoster(p){const g=mpGuest(p.name);return{t:'roster',chars:g.chars.map(heroSum),sel:p.ci}}
-function mpMakeChar(cls,toon,name,st,weapon,spell){const h=mkHero(cls,0);if(st){h.s={...st}}
+function mpMakeChar(cls,toon,name,st,weapon,spell,cantrip){const h=mkHero(cls,0);if(st){h.s={...st}}
   if(weapon&&STARTW.includes(weapon)&&(WEAPONS[weapon].str||0)<=h.s.str){h.free=[...(h.free||[]),weapon];h.weapon=weapon;h.ownW=[weapon]}
   let sp=false;if(spell&&CLASSES[cls].pick&&startSpells(cls,h.s).includes(spell)){if(!h.spells.includes(spell))h.spells.push(spell);sp=true}
-  h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);h.id='g'+Date.now().toString(36)+rnd(0,99);h.name=cleanName(name)||TOONNAME[toon]||CLASSES[cls].n;h.toon=toon;if(CLASSES[cls].pick&&!sp&&!h.spells.includes('mend'))h.spells.push('mend');return h}
+  h.hp=maxHp(h);h.mp=maxMp(h);h.sta=maxSta(h);h.id='g'+Date.now().toString(36)+rnd(0,99);h.name=cleanName(name)||TOONNAME[toon]||CLASSES[cls].n;h.toon=toon;if(CLASSES[cls].pick&&!sp&&!h.spells.includes('mend'))h.spells.push('mend');if(CLASSES[cls].pick&&['ember','chill','static'].includes(cantrip)&&!h.spells.includes(cantrip))h.spells.push(cantrip);return h}
 function mpHostMsg(pid,m){
   if(!MP||MP.role!=='host'||!m)return;let p=MP.players.find(x=>x.id===pid);
   if(m.t==='join'){
@@ -1342,8 +1348,8 @@ function mpHostMsg(pid,m){
   if(m.t==='hb'){MP.net.send(pid,{t:'hb'});return}
   if(m.t==='pick'){const g=mpGuest(p.name);if(Number.isInteger(m.idx)&&g.chars[m.idx]){p.ci=m.idx;g.last=m.idx;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}}
   else if(m.t==='create'){const g=mpGuest(p.name);if(g.chars.length>=3||!CLASSES[m.cls]||![1,2,3,4].includes(m.toon))return;
-    let st=null;if(m.st&&typeof m.st==='object'){const v=STATS.map(([k])=>+m.st[k]);if(v.every(x=>Number.isInteger(x)&&x>=2&&x<=STAT_CAP1)&&v.reduce((a,b)=>a+b,0)===18)st=Object.fromEntries(STATS.map(([k],i)=>[k,v[i]]))}
-    g.chars.push(mpMakeChar(m.cls,m.toon,cleanName(m.name)||p.name,st,m.weapon,m.spell));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}
+    let st=null;if(m.st&&typeof m.st==='object'){const v=STATS.map(([k])=>+m.st[k]);if(STATS.every(([k],i)=>Number.isInteger(v[i])&&v[i]>=statMin(k)&&v[i]<=statCapAt(k,1))&&v.reduce((a,b)=>a+b,0)===STAT_POOL)st=Object.fromEntries(STATS.map(([k],i)=>[k,v[i]]))}
+    g.chars.push(mpMakeChar(m.cls,m.toon,cleanName(m.name)||p.name,st,m.weapon,m.spell,m.cantrip));p.ci=g.chars.length-1;g.last=p.ci;p.ready=false;save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}
   else if(m.t==='del'){const g=mpGuest(p.name),i=m.idx;if(!MP.inB&&Number.isInteger(i)&&g.chars[i]){g.chars.splice(i,1);if(p.ci===i){p.ci=null;p.ready=false}else if(p.ci!=null&&p.ci>i)p.ci--;g.last=Math.min(g.last||0,Math.max(0,g.chars.length-1));save();MP.net.send(pid,mpRoster(p));mpSess(p);mpBcast()}}
   else if(m.t==='leave'){p.ci=null;p.ready=false;p.rest=false;MP.net.send(pid,mpRoster(p));mpBcast()}
   else if(m.t==='commit'){const g=mpGuest(p.name),c=g.chars[p.ci];if(!MP.inB&&c&&m.c&&m.c.id===c.id&&m.rev===g.rev&&m.items){g.chars[p.ci]=m.c;Object.keys(g.items).forEach(k=>{if(m.items[k]!=null)g.items[k]=m.items[k]});save();mpBcast()}}
@@ -1353,6 +1359,7 @@ function mpHostMsg(pid,m){
   else if(m.t==='chat'){if(typeof m.x==='string')mpChatText(p.name,m.x);else mpChatAdd(p.name,m.i,m.to)}
   else if(m.t==='use')mpUseItem(p,m.k,m.to);
   else if(m.t==='bye')mpDrop(pid);
+  else if(m.t==='imback'){if(MP.inB){state.heroes.forEach(h=>{if(h.remote===pid&&h.auto){h.auto=false;logLine(`${h.name} is back in the fight!`)}});mpAutoTell({remote:pid},false)}}
   else if(m.t==='rs'){const now=Date.now();if(MP.inB&&B&&now-(p.rsAt||0)>3000){p.rsAt=now;mpRejoinSend(pid);if(MP.pend&&MP.pend.pid===pid&&MP.pend.msg)MP.net.send(pid,MP.pend.msg)}}   // a guest's screen looks stuck: send the whole battle again
 }
 function mpDrop(pid){if(!MP||MP.role!=='host')return;const i=MP.players.findIndex(x=>x.id===pid);if(i<1)return;const pl=MP.players[i];
@@ -1375,13 +1382,12 @@ function mpGuestMsg(m){
   else if(m.t==='cm')mpChatIn([m.m])
   else if(m.t==='cb')mpChatIn(m.log)
   else if(m.t==='go'){MP.loading=true;MP.hidden=false;MP.ui='lobby';mpRender();try{preloadAll(false,true)}catch(e){}}
-  else if(m.t==='field')mpGField(m);
-  else if(m.t==='ev')mpGEv(m);
-  else if(m.t==='ask')mpGAsk(m);
-  else if(m.t==='pick')mpGPick(m);
+  else if(m.t==='field'){MP.gQ=[];clearTimeout(MP.gT);mpGField(m)}
+  else if(m.t==='ev'||m.t==='ask'||m.t==='pick')mpSched(m);
   else if(m.t==='back')mpGBack();
   else if(m.t==='kicked'){mpEnd(true);modal('The host removed you from the party.',['OK'])}
   else if(m.t==='hb'){}
+  else if(m.t==='auto')mpImBack(m.on);
   else if(m.t==='reject'){if(MP.rejoin&&Date.now()-MP.rejoin<60000&&!MP.rc){MP.rc=0;const M=MP;M.net.close&&0;setTimeout(()=>{if(MP===M)mpGLost()},2500);return}const w=m.why;mpEnd(true);modal(esc(w),['OK'])}
 }
 const mpHCb=()=>({open:()=>{},msg:mpHostMsg,close:pid=>mpDrop(pid),err:e=>{if(e&&e.type==='relay-closed')mpHostRelay()}});
@@ -1431,7 +1437,7 @@ const mpPortrait=(s,ht)=>s&&s.toon?`<img src="img/${toonImg(s)}.webp" style="hei
 const mpBar=(v,m,c)=>`<div class="mpb ${c}"><i style="width:${Math.round(100*v/Math.max(1,m))}%"></i><span>${v}/${m}</span></div>`;
 function mpCard(p,me){
   const h=p.h,kick=MP&&MP.role==='host'&&!p.host&&!MP.inB?`<button class="ghost" data-a="mpKick" data-p="${p.id}" style="position:absolute;top:4px;right:4px;padding:2px 8px;min-height:0;font-size:11px;color:#ff9a9a">Kick</button>`:'';
-  return `<div class="mpc${me?' me':''}" style="position:relative">${kick}<div class="mpp">${mpPortrait(h,62)}</div><div class="mpt"><b>${esc(p.name)}</b>${p.host?' 👑':''}<span class="mps">${p.gone?'📶 reconnecting…':p.host?'Leader':p.ready?'✅ Ready':p.h?'⏳ Not ready':'…'}${p.rest?' · 🛏 wants rest':''}</span>
+  return `<div class="mpc tapc${me?' me':''}" data-a="mpView" data-p="${p.id}" style="position:relative">${kick}<div class="mpp">${mpPortrait(h,62)}</div><div class="mpt"><b>${esc(p.name)}</b>${p.host?' 👑':''}<span class="mps">${p.gone?'📶 reconnecting…':p.host?'Leader':p.ready?'✅ Ready':p.h?'⏳ Not ready':'…'}${p.rest?' · 🛏 wants rest':''}</span>
    ${h?`<div class="sm">${esc(h.cn)} · <b>${esc(h.name)}</b> Lv ${h.lvl} · <span class="mpgp">💰 ${h.g} GP</span>${h.pts>0?` · <span style="color:#ffd36b">⭐ ${h.pts} pts</span>`:''}</div>${mpBar(h.hp,h.mhp,'')}${h.hm?mpBar(h.mp,h.mmp,'m')+'':''}${h.hs?mpBar(h.sta,h.msta,'s'):''}<div class="sm mut">${STATS.map(([k,n])=>n.slice(0,3).toUpperCase()+' '+(h.s[k]!=null?h.s[k]:'-')).join(' · ')}</div>`:`<div class="sm mut">Choosing a hero…</div>`}</div></div>`;
 }
 
@@ -1456,6 +1462,17 @@ function mpChatNote(m,live){                    // a line arrived: unread flash 
   mpChatUi()}
 function mpChatSend(x){x=(x||'').trim();if(!x||!MP)return;if(MP.role==='host')mpChatText(MP.name,x);else{try{MP.net.send({t:'chat',x:x.slice(0,200)})}catch(e){}}}
 const CHAT_SVG='<svg viewBox="0 0 26 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M3 3h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3.5 3v-3H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#6a5a9a"/><path d="M11 12.5V14a2 2 0 0 0 2 2h4l3.5 3v-3H23a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-5" fill="#3d3366"/></svg>';
+// Quick Command: one tap posts "Attack Green Slime!", "Heal Mia!" or "Run!" to the party chat
+function mpQcMenu(){let m=document.getElementById('qcm');if(m){m.remove();return}
+  if(!B||!MP)return;
+  const dup={},nm=f=>{dup[f.name]=(dup[f.name]||0)+1;return f.name+(B.foes.filter(x=>x.name===f.name&&x.hp>0).length>1?' '+dup[f.name]:'')};
+  const items=[...B.foes.filter(f=>f.hp>0&&!f.head).map(f=>[`⚔️ Attack ${nm(f)}`,`⚔️ Attack ${nm(f)}!`]),...B.heroes.filter(h=>h.hp>0).map(h=>[`💚 Heal ${h.name}`,`💚 Heal ${h.name}!`]),['🏃 Run!','🏃 Run!']];
+  m=document.createElement('div');m.id='qcm';m.style.cssText='position:fixed;right:6px;top:112px;z-index:96;background:#1d1830;border:1px solid #6a5a9a;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto;box-shadow:0 4px 18px #000b';
+  items.forEach(([l,x])=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='min-height:0;padding:6px 10px;font-size:13px;text-align:left';b.onclick=()=>{mpChatSend(x);m.remove()};m.appendChild(b)});
+  document.body.appendChild(m)}
+setInterval(()=>{const on=!!(MP&&MP.role&&B&&!B.over&&document.body.classList.contains('scr-battle'));let q=document.getElementById('qcfab');
+  if(!on){if(q)q.remove();const m=document.getElementById('qcm');if(m)m.remove();return}
+  if(!q){q=document.createElement('button');q.id='qcfab';q.setAttribute('aria-label','Quick commands');q.textContent='📣';q.onclick=mpQcMenu;document.body.appendChild(q)}},700);
 function mpChatUi(){
   const on=!!MP&&!!MP.role;let f=document.getElementById('chatfab');
   if(!on){if(f)f.remove();const w=document.getElementById('chatw');if(w)w.remove();return}
@@ -1538,12 +1555,12 @@ function mpCreateHtml(){
   const F=MP.form,TN=TOONNAME;
   return `<div class="mpw"><div class="mpm"><div class="pix big">New hero</div>
    <div class="mpcl">${[1,2,3,4].map(t=>`<button class="mpch${F.toon===t?' sel':''}" data-a="mpForm" data-k="toon" data-v="${t}"><img src="img/toon${t}.webp" style="height:54px" alt=""><div><b>${TN[t]}</b></div></button>`).join('')}</div>
-   <div class="mpcl"><button class="mpch${F.cust?' sel':''}" data-a="mpCust"><span style="font-size:28px">✏️</span><div><b>Build your own stats</b><div class="sm">18 points, then pick a starting kit below</div></div></button></div>
+   <div class="mpcl"><button class="mpch${F.cust?' sel':''}" data-a="mpCust"><span style="font-size:28px">✏️</span><div><b>Build your own stats</b><div class="sm">20 points, then pick a starting kit below</div></div></button></div>
    ${F.cust?'<div class="sm mut">Starting kit (weapon, armor, skills):</div>':''}
    <div class="mpcl">${Object.keys(CLASSES).map(k=>`<button class="mpch${F.cls===k&&!F.cust?' sel':F.cls===k?' sel':''}" data-a="mpForm" data-k="cls" data-v="${k}"><span style="font-size:28px">${CLASSES[k].icon}</span><div><b>${CLASSES[k].n}</b><div class="sm">${CLASS_DESC[k].split('.')[0]}.</div></div></button>`).join('')}</div>
    <input id="mp_hn" class="nameinp" maxlength="14" placeholder="Hero name (default ${esc(MP.name||TN[F.toon])})" value="${esc(F.name||'')}">
-   ${F.cust?(()=>{const left=18-STATS.reduce((a,[k])=>a+F.st[k],0);return `<div class="sm" style="margin:4px 0"><b style="color:${left?'var(--gold)':'#7fd68a'}">Points left: ${left}</b> · each stat 2–${STAT_CAP1} at level 1</div>
-   <div class="mpcl">${STATS.map(([k,n])=>`<div class="sm" style="display:flex;align-items:center;gap:6px;min-width:46%"><span style="flex:1">${n}</span><button class="ghost" data-a="mpSt" data-k="${k}" data-d="-1" ${F.st[k]<=2?'disabled':''}>−</button><b style="min-width:16px;text-align:center">${F.st[k]}</b><button class="ghost" data-a="mpSt" data-k="${k}" data-d="1" ${F.st[k]>=STAT_CAP1||left<=0?'disabled':''}>+</button></div>`).join('')}</div>`})():''}
+   ${F.cust?(()=>{const left=STAT_POOL-STATS.reduce((a,[k])=>a+F.st[k],0);return `<div class="sm" style="margin:4px 0"><b style="color:${left?'var(--gold)':'#7fd68a'}">Points left: ${left}</b> · stats 2–${STAT_CAP1}, Luck 1–3 at level 1</div>
+   <div class="mpcl">${STATS.map(([k,n])=>`<div class="sm" style="display:flex;align-items:center;gap:6px;min-width:46%"><span style="flex:1">${n}</span><button class="ghost" data-a="mpSt" data-k="${k}" data-d="-1" ${F.st[k]<=statMin(k)?'disabled':''}>−</button><b style="min-width:16px;text-align:center">${F.st[k]}</b><button class="ghost" data-a="mpSt" data-k="${k}" data-d="1" ${F.st[k]>=statCapAt(k,1)||left<=0?'disabled':''}>+</button></div>`).join('')}</div>`})():''}
 
    <div class="row2"><button class="ghost" data-a="mpToLobby" ${MP.roster&&MP.roster.length?'':'disabled'}>Cancel</button><button class="primary" data-a="mpCreate">Create hero</button></div></div></div>`;
 }
@@ -1569,13 +1586,13 @@ function mpRender(){
 }
 /* ---- co-op battle sync: host runs everything, guests mirror the field and send their choices ---- */
 const mpLive=()=>!!(MP&&MP.role==='host'&&MP.inB&&B&&!B.mpg);
-const mpAll=m=>{if(MP&&MP.role==='host')MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,m)})};
+const mpAll=m=>{if(MP&&MP.role==='host'){if(m.t==='ev'&&!m.ts)m.ts=Date.now();MP.players.forEach(p=>{if(!p.host)MP.net.send(p.id,m)})}};
 function mpCls(u,c,on){if(u&&u.el)u.el.classList.toggle(c,!!on);mpEv({k:'cl',u:u&&u.id,c,on:!!on})}
 function mpTf(u,v){if(u&&u.el)u.el.style.transform=v;mpEv({k:'tf',u:u&&u.id,v})}
 function mpEv(m){if(!mpLive())return;m.t='ev';if(m.k==='or'||m.k==='ac')(MP.lastEv=MP.lastEv||{})[m.k]=m;else if(m.k==='lg')MP.lastLog=(MP.lastLog||[]).concat(m.x).slice(-8);mpAll(m)}
 function mpId(el){if(!el||!mpLive())return null;const u=B.heroes.concat(B.foes).find(x=>x.el===el);return u?u.id:null}
 const mpU=id=>B&&B.heroes.concat(B.foes).find(u=>u.id===id);
-function mpSnapMsg(){return {t:'ev',k:'sn',u:B.heroes.concat(B.foes).map(u=>({id:u.id,hp:u.hp,mp:u.mp,sta:u.sta,sh:u.shield||0,ba:u.barrier||0,hd:!!u.hidden,bl:u.blessBy||0,po:!!u.poison,fe:!!u.fear,ha:!!(u.haste||u.hasteOn),st:u.stun||0,sl:u.slow||0,bu:!!u.burrowed,kn:!!u.known,col:u.color,mh:u.maxHp,w:u.weapon,df:!!u.defending,tg:u.tgt?u.tgt.id:null,tz:!!u.taunt}))}}
+function mpSnapMsg(){return {t:'ev',k:'sn',u:B.heroes.concat(B.foes).map(u=>({id:u.id,hp:u.hp,mp:u.mp,sta:u.sta,sh:u.shield||0,ba:u.barrier||0,hd:!!u.hidden,bl:u.blessBy||0,po:!!u.poison,fe:!!u.fear,ha:!!(u.haste||u.hasteOn),st:u.stun||0,sl:u.slow||0,bu:!!u.burrowed,kn:!!u.known,col:u.color,mh:u.maxHp,w:u.weapon,df:!!u.defending,tg:u.tgt?u.tgt.id:null,tz:!!u.taunt,ps:u.isHero?(u._pose||'idle'):undefined}))}}
 function mpSnapSend(pid){MP.net.send(pid,mpSnapMsg())}
 function mpSnapSoon(){if(!mpLive()||MP._sn)return;MP._sn=setTimeout(()=>{MP._sn=0;if(!mpLive())return;mpAll(mpSnapMsg())},30)}
 function mpField(only){if(!mpLive())return;
@@ -1584,18 +1601,19 @@ function mpField(only){if(!mpLive())return;
   const msg={t:'field',heroes:d.heroes,foes:d.foes,boss:!!B.boss,floor:state.floor,stage:B.stg||''};if(only)MP.net.send(only,msg);else mpAll(msg)}
 const mpRemote=()=>mpLive()&&!!(B.cur&&B.cur.remote);
 const mpAutoAsk=(opts,o2)=>{const d=opts.find(o=>o.v==='defend'&&!o.disabled)||opts.find(o=>o.v==='back')||opts.find(o=>!o.disabled);return d?d.v:undefined};
+function mpAutoTell(h,on){try{if(h.remote&&MP&&MP.net)MP.net.send(h.remote,{t:'auto',on})}catch(e){}}
 function mpAutoResolve(){const p=MP&&MP.pend;if(!p)return;clearTimeout(p.to);MP.pend=null;
   if(p.kind==='ask')p.res(mpAutoAsk(p.opts,{}));else p.res(p.valid.length?p.valid[rnd(0,p.valid.length-1)]:null)}
 function mpAskRemote(title,opts,o2){const h=B.cur;
   if(h.auto)return Promise.resolve(mpAutoAsk(opts,o2));
   return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'ask',opts,tap:!!o2.tap,h};
-    MP.pend.msg={t:'ask',n,title,tap:!!o2.tap,opts:opts.map(o=>({l:o.label,d:!!o.disabled}))};MP.net.send(h.remote,MP.pend.msg);
-    MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
+    MP.pend.msg={t:'ask',n,ts:Date.now(),title,tap:!!o2.tap,opts:opts.map(o=>({l:o.label,d:!!o.disabled}))};MP.net.send(h.remote,MP.pend.msg);
+    MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;mpAutoTell(h,true);logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
 function mpPickRemote(side,filter){const h=B.cur,units=side==='foe'?B.foes:B.heroes,valid=units.filter(filter);
   if(h.auto||!valid.length)return Promise.resolve(valid.length?valid[rnd(0,valid.length-1)]:null);
   return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'pick',valid,h};
-    MP.pend.msg={t:'pick',n,ids:valid.map(u=>u.id)};MP.net.send(h.remote,MP.pend.msg);
-    MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
+    MP.pend.msg={t:'pick',n,ts:Date.now(),ids:valid.map(u=>u.id)};MP.net.send(h.remote,MP.pend.msg);
+    MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;mpAutoTell(h,true);logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
 function mpAns(pid,m){const p=MP.pend;if(!p||p.n!==m.n||p.pid!==pid)return;clearTimeout(p.to);p.h.auto=false;MP.pend=null;
   if(p.kind==='pick'){const u=p.valid.find(x=>x.id===m.id);p.res(u||null);return}
   if(p.tap&&m.tap){const u=B.foes.find(x=>x.id===m.tap);if(u&&u.hp>0&&!u.burrowed){p.res({t:u});return}}
@@ -1636,6 +1654,22 @@ async function mpGField2(m){
   buildField(m.heroes,m.foes,m.boss,FLOORS[m.floor],m.stage);B.mpg=true;B.then=null;
 }
 function mpDie(u){if(u._dead)return;u._dead=true;if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone');if(u.head)dragSync()}
+// Smoothing: the host stamps every battle message with its clock. The guest works out the lowest delay it has seen and plays each message
+// a fixed beat (MP_LEAD) after it was sent, in order, so a late or bunched-up packet no longer makes the fight stutter or rush.
+const MP_LEAD=260;
+function mpImBack(on){let b=document.getElementById('imback');
+  if(!on||!B||!B.mpg){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='imback';b.className='primary';b.textContent="✋ I'm back";b.style.cssText='position:fixed;left:50%;top:38px;transform:translateX(-50%);z-index:95;padding:8px 18px;font-size:14px;box-shadow:0 2px 12px #000a';b.onclick=()=>{try{MP.net.send({t:'imback'})}catch(e){}b.remove()};document.body.appendChild(b)}}
+function mpSched(m){
+  const now=Date.now();let due=now;
+  if(m.ts){const d=now-m.ts;if(MP.gOff==null||d<MP.gOff)MP.gOff=d;else MP.gOff+=.25;due=m.ts+MP.gOff+MP_LEAD;if(due>now+2500)due=now+MP_LEAD}
+  const q=MP.gQ=MP.gQ||[];if(q.length)due=Math.max(due,q[q.length-1].due);   // never reorder
+  if(due<=now&&!q.length){mpRunMsg(m);return}
+  q.push({m,due});mpPump()}
+function mpPump(){clearTimeout(MP.gT);const q=MP.gQ;if(!q||!q.length)return;
+  const now=Date.now();while(q.length&&q[0].due<=now){const x=q.shift();mpRunMsg(x.m)}
+  if(q.length)MP.gT=setTimeout(mpPump,Math.max(4,q[0].due-Date.now()))}
+function mpRunMsg(m){try{if(m.t==='ev')mpGEv(m);else if(m.t==='ask')mpGAsk(m);else if(m.t==='pick')mpGPick(m)}catch(e){console.error(e)}}
 function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
   case 'lg':logLine(m.x);break;
   case 'ac':{const u=m.id?mpU(m.id):null;$('#menu').innerHTML='';B.pick=null;B.tap=null;document.querySelectorAll('.unit.targetable').forEach(e=>e.classList.remove('targetable'));setActive(u);break}
@@ -1647,16 +1681,17 @@ function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
   case 'ff':{const u=mpU(m.u);if(u&&u.el)foeFr(u,m.n);break}
   case 'dr':if(B.dragon){B.dragon.atk=m.a;dragSync()}break;
   case 'md':modal(m.h,['OK']);break;
-  case 'sp':{const u=mpU(m.u);if(u&&u.el&&hasRig(u))setPose(u,m.p);break}
+  case 'sp':{const u=mpU(m.u);if(u&&u.el&&hasRig(u)){u._want=m.p;if(!u._busy)setPose(u,m.p)}break}
   case 'sx':sfx(m.n);break;
   case 'fx':{const u=mpU(m.u);if(u&&u.el)fx(u.el,m.g);break}
   case 'cl':{const u=mpU(m.u);if(u&&u.el)u.el.classList.toggle(m.c,!!m.on);break}
   case 'tf':{const u=mpU(m.u);if(u&&u.el)u.el.style.transform=m.v;break}
-  case 'rf':{const h=mpU(m.a),t=mpU(m.b);if(h&&t&&h.el&&t.el)rigFire(h,t);break}
+  case 'rf':{const h=mpU(m.a),t=mpU(m.b);if(h&&t&&h.el&&t.el){h._busy=(h._busy||0)+1;rigFire(h,t).catch(()=>{}).finally(()=>{h._busy--;if(!h._busy&&h._want&&(h._pose||'idle')!==h._want&&hasRig(h))setPose(h,h._want)})}break}
   case 'cs':{const f=mpU(m.f),t=mpU(m.t);if(f&&t&&f.el&&t.el)constrictAnim(f,t,m.fr);break}
   case 'sn':{m.u.forEach(s=>{const u=mpU(s.id);if(!u)return;
     u.hp=s.hp;if(u.isHero){u.mp=s.mp;u.sta=s.sta;u.weapon=s.w}else{u.maxHp=s.mh;u.known=s.kn;u.burrowed=s.bu;if(s.col&&u.color!==s.col&&typeof KING!=='undefined'&&KING[s.col]){u.color=s.col;Object.assign(u,KING[s.col])}}
     u.shield=s.sh;u.barrier=s.ba||0;u.hidden=s.hd;u.blessBy=s.bl||null;u.poison=s.po?{}:null;u.fear=s.fe?{by:{hp:1}}:null;u.haste=s.ha;u.stun=s.st;u.slow=s.sl;u.defending=s.df;if(!u.isHero){u.tgt=s.tg?mpU(s.tg):null;u.taunt=s.tz&&u.tgt?{by:u.tgt,left:1}:null}
+    if(u.isHero&&s.ps&&!u._busy&&u.el&&hasRig(u)&&(u._pose||'idle')!==s.ps&&u.hp>0)setPose(u,s.ps);   // heals a sprite stuck in a stale pose
     if(u.hp<=0)mpDie(u);else if(u._dead){u._dead=false;u.el.classList.remove('down','down2','gone');if(u.isHero&&hasRig(u))setPose(u,'idle')}});refresh();break}
 }}catch(e){console.error(e)}}
 function mpGAsk(m){if(!B||!B.mpg)return;const mm=$('#menu');mm.innerHTML=`<div class="mt">${m.title}</div><div class="mg"></div>`;const g=mm.querySelector('.mg');B.tap=null;B.pick=null;
@@ -1680,27 +1715,43 @@ function mpRsPlace(){const b=document.getElementById('rsync'),t=document.getElem
 addEventListener('resize',()=>mpRsPlace());
 function mpResync(manual){if(!MP||MP.role!=='guest'||!B||!B.mpg||!MP.net)return;const now=Date.now();if(now-(MP.rsAt||0)<(manual?1500:6000))return;MP.rsAt=now;try{MP.net.send({t:'rs'})}catch(e){}mpGBanner('🔄 Resyncing…');setTimeout(()=>{if(MP&&!MP.rc)mpGBanner('')},2000)}
 function mpAnsSent(){if(!MP||MP.role!=='guest')return;const t0=Date.now(),M=MP;setTimeout(()=>{if(MP===M&&B&&B.mpg&&(M.evAt||0)<t0)mpResync(false)},7000)}   // nothing came back after my answer: ask the host to resend the battle
-function mpGBack(){mpRsBtn(false);if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
+function mpGBack(){mpRsBtn(false);mpImBack(false);if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
   $('#menu').innerHTML='';B=null;MP.gb=null;if(MP.pendSess){const q=MP.pendSess;MP.pendSess=null;mpGSess(q)}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.loading=false;MP.ui='lobby';mpRender()}
 Object.assign(A,{
   mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[],fromTitle:document.body.classList.contains('scr-start')};mpRender()},
   lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
   mpMenu:()=>{MP.ui='menu';mpRender()},mpClose:()=>mpEnd(true),
-  mpHostForm:async()=>{if(MP.fromTitle){await modal('To host, first tap <b>Continue Adventure</b> and open your saved game, then tap <b>Co-op</b> at the top of the hub. Your host game is the one friends play in.');return}MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
+  mpHostForm:async()=>{
+    if(MP.fromTitle){   // host straight from the title screen: pick which saved game to bring
+      const ks=[1,2,3].filter(k=>slotInfo(k));if(!ks.length){await modal('Start a new adventure first. The host brings one of their own saved heroes.',['OK']);return}
+      let n=ks[0];if(ks.length>1){const i=await modal('Host with which saved game?',[...ks.map(k=>{const x=slotInfo(k);return 'Game '+k+' · '+((x.heroes&&x.heroes[0]&&x.heroes[0].name)||'hero')}),'Cancel']);if(i==null||i>=ks.length)return;n=ks[i]}
+      useSlot(n);MP.fromTitle=false;show('hub');renderHub()}
+    MP.ui='host';mpRender()},mpJoinForm:()=>{MP.ui='join';mpRender()},
   mpMode:d=>{MP.mode=d.v;mpRender()},mpHostGo:()=>mpStartHost(),mpNewCode:()=>{mpHostCode(true);mpRender()},mpJoinGo:()=>mpStartJoin(),
   mpChat:()=>mpChatOpen(),mpItems:()=>{MP.itemOpen=!MP.itemOpen;MP.useK=null;MP.chatOpen=false;mpRender()},mpUseK:d=>{MP.useK=d.k;mpRender()},mpUseT:d=>{const k=MP.useK;MP.useK=null;MP.itemOpen=false;if(MP.role==='host')mpUseItem(MP.players[0],k,d.p);else MP.net.send({t:'use',k,to:d.p});mpRender()},mpSay:d=>{const i=+d.i;if(MPCHAT[i].includes('{name}')){MP.chatPick=i;mpRender()}else mpSend(i)},mpSayTo:d=>mpSend(MP.chatPick,d.n),
   mpChange:()=>{MP.ui='pick';mpRender()},mpToLobby:()=>{MP.ui=MP.role==='guest'&&MP.sel==null?(MP.roster&&MP.roster.length?'pick':'create'):'lobby';mpRender()},mpLeave:()=>{mpCommitNow();MP.net.send({t:'leave'});MP.sel=null;MP.ui='pick';mpRender()},mpQuit:()=>mpEnd(true),
   mpPick:d=>{const i=+d.i;if(MP.role==='host'){const p=MP.players[0];p.ci=i;MP.hostHero=i;MP.ui='lobby';mpBcast()}else MP.net.send({t:'pick',idx:i})},
   mpDel:async d=>{const h=MP.roster&&MP.roster[+d.i];if(!h)return;const i=await modal(`Delete <b>${esc(h.name)}</b> (${esc(h.cn)}, Lv ${h.lvl}) forever? This can't be undone.`,['Cancel','Delete']);if(i===1)MP.net.send({t:'del',idx:+d.i})},
+  mpView:d=>{const L=(MP&&MP.lobby)||(MP&&MP.role==='host'?mpSnap():null);const pl=L&&L.players.find(x=>x.id===d.p);if(!pl||!pl.h)return;const h=pl.h;
+    const nm=(T,k)=>{try{return T[k].n}catch(e){return k}},ln=a=>a&&a.length?a.join(', '):'none';
+    let wd='';try{wd=wdesc(WEAPONS[h.wk])}catch(e){}let ad='';try{ad=armDesc(ARMORS[h.ak])}catch(e){}
+    modal(`<h3 class="pix" style="margin:0 0 4px">${esc(h.name)}</h3><div class="mut sm" style="margin-bottom:6px">${esc(pl.name)} · ${esc(h.cn)} · Level ${h.lvl} · ${h.xp}/${h.nx} XP · ${h.g} GP</div>
+      <div class="sm" style="margin-bottom:6px">${STATS.map(([k,n])=>n.slice(0,3).toUpperCase()+' <b>'+(h.s[k]!=null?h.s[k]:'-')+'</b>').join(' · ')}</div>
+      <div class="sm">❤ ${h.hp}/${h.mhp}${h.hm?` · 🔷 ${h.mp}/${h.mmp}`:''}${h.hs?` · ⚡ ${h.sta}/${h.msta}`:''}</div>
+      <div class="sm" style="margin-top:6px"><b>Weapon</b>: ${esc(nm(WEAPONS,h.wk))}<div class="mut">${wd}</div></div>
+      <div class="sm" style="margin-top:4px"><b>Armor</b>: ${esc(nm(ARMORS,h.ak))}<div class="mut">${ad}</div></div>
+      <div class="sm" style="margin-top:4px"><b>Ring</b>: ${h.rk?esc(nm(RINGS,h.rk)):'none'} · <b>Necklace</b>: ${h.nk?esc(nm(NECKS,h.nk)):'none'} · <b>Charm</b>: ${h.ck?esc(nm(CHARMS,h.ck)):'none'}</div>
+      <div class="sm" style="margin-top:4px"><b>Spells</b>: ${esc(ln(h.sp.map(k=>nm(SPELLS,k))))}</div>
+      <div class="sm" style="margin-top:4px"><b>Skills</b>: ${esc(ln(h.sk.map(k=>nm(SKILLS,k))))} · <b>Special</b>: ${esc(ln(h.spc.map(k=>nm(SPECIALS,k))))}</div>`,['Close'])},
   mpNew:()=>mpSetup(),
-  suMpDone:()=>{const sl=SU&&SU.slots[0];if(!sl||!sl.cls||!sl.toon||sl.custom||!MP)return;
-    MP.net.send({t:'create',cls:sl.cls,toon:sl.toon,name:sl.name||MP.name||'',st:sl.st||null,weapon:sl.weapon,spell:sl.spell||null});
+  suMpDone:()=>{const sl=SU&&SU.slots[0];if(!sl||!sl.cls||!sl.toon||sl.custom||!MP||needCantrip())return;
+    MP.net.send({t:'create',cls:sl.cls,toon:sl.toon,name:sl.name||MP.name||'',st:sl.st||null,weapon:sl.weapon,spell:sl.spell||null,cantrip:sl.cantrip||null});
     SU=null;MP.hidden=false;MP.ui='pick';show(MP.fromTitle?'start':'hub');mpRender()},
   suMpCancel:()=>{SU=null;MP.hidden=false;show(MP.fromTitle?'start':'hub');if(MP.roster&&MP.roster.length){MP.ui=MP.sel!=null?'lobby':'pick';mpRender()}else mpEnd(true)},
   mpForm:d=>{const n=document.getElementById('mp_hn');if(n)MP.form.name=n.value;MP.form[d.k]=d.k==='toon'?+d.v:d.v;mpRender()},
-  mpCreate:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(F.cust){const left=18-STATS.reduce((a,[k])=>a+F.st[k],0);if(left!==0){modal(`Spend all 18 points first (${left} left), or tap <b>Build your own stats</b> again to use a class's stats.`,['OK']);return}}MP.net.send({t:'create',cls:F.cls,toon:F.toon,name:n?n.value:'',st:F.cust?F.st:null})},
-  mpCust:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(n)F.name=n.value;F.cust=!F.cust;if(F.cust)F.st={agi:2,spd:2,str:2,wil:2,int:2,wis:2};mpRender()},
-  mpSt:d=>{const F=MP.form,v=F.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+F.st[k],0);if(v<2||v>STAT_CAP1||(+d.d>0&&used>=18))return;F.st[d.k]=v;const n=document.getElementById('mp_hn');if(n)F.name=n.value;mpRender()},
+  mpCreate:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(F.cust){const left=STAT_POOL-STATS.reduce((a,[k])=>a+F.st[k],0);if(left!==0){modal(`Spend all ${STAT_POOL} points first (${left} left), or tap <b>Build your own stats</b> again to use a class's stats.`,['OK']);return}}MP.net.send({t:'create',cls:F.cls,toon:F.toon,name:n?n.value:'',st:F.cust?F.st:null})},
+  mpCust:()=>{const n=document.getElementById('mp_hn'),F=MP.form;if(n)F.name=n.value;F.cust=!F.cust;if(F.cust)F.st=STAT_BASE();mpRender()},
+  mpSt:d=>{const F=MP.form,v=F.st[d.k]+(+d.d),used=STATS.reduce((a,[k])=>a+F.st[k],0);if(v<statMin(d.k)||v>statCapAt(d.k,1)||(+d.d>0&&used>=STAT_POOL))return;F.st[d.k]=v;const n=document.getElementById('mp_hn');if(n)F.name=n.value;mpRender()},
   mpReady:async()=>{const me0=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);if(!(me0&&me0.ready)&&state.heroes[0]&&statPts(state.heroes[0])>0){const i=await modal(`<p>⭐ <b>${esc(state.heroes[0].name)}</b> has <b>${statPts(state.heroes[0])}</b> unspent stat points. Spend them in Town &amp; Shops, Training Center, Stat Points tab.</p>`,['Ready anyway','Go spend them']);if(i===1){A.mpBack();setTimeout(()=>A.spendPts({i:0}),50);return}}mpCommitNow();const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'ready',v:!(me&&me.ready)})},
   mpRestReq:()=>{const me=MP.lobby&&MP.lobby.players.find(p=>p.id===MP.myId);MP.net.send({t:'rest',v:!(me&&me.rest)})},
   mpBack:()=>{if(MP.role==='host'){MP.hidden=true;mpRender();renderHub()}else{MP.hidden=true;mpRender();show('hub');renderHub()}},
@@ -1909,7 +1960,7 @@ function updateUnit(u){
 }
 function updateParty(){
   $('#party').style.gridTemplateColumns=`repeat(${B.heroes.length},1fr)`;
-  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${esc(h.name)}</b>
+  $('#party').innerHTML=B.heroes.map(h=>`<div class="pc ${h.hp<=0?'ko':''} ${B.cur===h?'act':''}"><b>${esc(h.name)}</b><span class="pcs">Lv ${lvlOf(h)} · ${h.xp||0}/${lvlStart(lvlOf(h)+1)} XP · ${h.gold||0} GP</span>
    ${[[h.hp,maxHp(h),''],...(hasMp(h)?[[h.mp,maxMp(h),'mp']]:[]),...(hasSta(h)?[[h.sta||0,maxSta(h),'sta']]:[])].map(([v,m,c])=>{const p=Math.round(100*v/Math.max(1,m));return `<div class="bar ${c}"><i style="width:${p}%"></i><span style="--p:${p}%">${v}/${m}</span></div>`}).join('')}</div>`).join('');
 }
 $('#party').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c||!B||!B.pick)return;const h=B.heroes[[...c.parentNode.children].indexOf(c)];if(h)B.pick(h)});
@@ -2112,7 +2163,7 @@ async function useSkill(h,k){
   if(k==='hide'){
     if(h.hidden){float(h.el,'Already hidden','miss');return false}
     h.sta-=s.sta;refresh();logLine(`${h.name} tries to slip out of sight.`);
-    const ch=clamp(30+h.s.agi+luckOf(h),5,95);
+    const ch=clamp(30+2.5*h.s.agi+luckOf(h)*2,5,95);
     if(Math.random()*100<ch){h.hidden=true;fx(h.el,'🫥');float(h.el,'Hidden!','heal');logLine(`${h.name} vanishes from view.`)}
     else{float(h.el,'Spotted','miss');logLine(`${h.name} is spotted.`)}
     refresh();await sleep(650);return true;
@@ -2220,6 +2271,7 @@ async function burstCast(h,k){
     refresh();await sleep(600);
   }else if(sp.type==='slow'||sp.type==='blind'){
     const p=(effChance(h,sp.type==='slow'?42:27)/100)*eff*(clamp(90+h.s.wis,50,98)/100);
+    logLine(`(${Math.round(p*100)}% chance on each foe)`);
     for(const f of foes){
       fx(f.el,sp.type==='slow'?'🐌':'🌫️');
       if(sImm(f,sp.type)){float(f.el,'Immune','miss')}
@@ -2445,7 +2497,7 @@ async function voidTurn(f){
   if(f.sinceL>=3||(f.sinceL>=2&&Math.random()<.4)){f.sinceL=0;logLine(`${f.name} calls down lightning on the party!`);await voidSweep(f,.6,'⚡','roar');return}
   f.sinceL++;
   const alive=B.heroes.filter(h=>h.hp>0);let t=foeTargetNow(f);
-  const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);if(cov){cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov}
+  const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);if(cov){const ot=t;cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov;B._cj=cov;refresh();await lunge(cov.el,ot.el,1)}
   await foeAttack(f,t,false);
 }
 /* ---- Four-Headed Dragon sprite ---- */
@@ -2503,7 +2555,7 @@ async function foeTurn0(f){
   const alive=B.heroes.filter(h=>h.hp>0);
   let t=foeTargetNow(f);
   const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);
-  if(cov){cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov}
+  if(cov){const ot=t;cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov;B._cj=cov;refresh();await lunge(cov.el,ot.el,1)}
   if(f.tongue&&Math.random()<TONGUE_CHANCE){logLine(`${f.name} lashes out with its tongue at ${t.name}!`);await tongueLash(f,t);return}
   if(f.roar&&Math.random()<f.roar&&!t.fear){await foeRoar(f,t);return}
   if(!f.atks&&!f.castV)logLine(`${f.name} attacks ${t.name}.`);
@@ -2626,7 +2678,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.01';
+const VERSION='2.02';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
@@ -2693,6 +2745,7 @@ async function startBattle(boss){
       B.passed.add(u);if(u.hp<=0)return false;B.acted.add(u);
       renderOrder(order,u);setActive(u);
       if(u.isHero)await heroTurn(u);else await foeTurn(u);
+      if(B._cj){const c=B._cj;B._cj=null;if(c.el)await back(c.el)}   // the cover-er steps back after the blow
       if(u.isHero&&u.blessCast!=null&&B.round>u.blessCast){heroes.forEach(x=>{if(x.blessBy===u.id)x.blessBy=null});u.blessCast=null;refresh()}
       [...heroes,...foes].forEach(x=>{if(x.fear&&x.fear.by===u){if(x.fear.fresh)x.fear.fresh=false;else if(--x.fear.left<=0){x.fear=null;refresh()}}});
       setActive(null);
