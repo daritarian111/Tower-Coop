@@ -2318,7 +2318,7 @@ async function burstCast(h,k){
   }
   refresh();
 }
-async function reviveUnit(by,t,hp){
+async function reviveUnit(by,t,hp){sfx('sp_revive');
   t.hp=Math.max(1,Math.min(maxHp(t),hp));t.stun=0;t.poison=null;t.hidden=false;t.el.classList.remove('down','down2','gone');t._dead=false;try{if(hasRig(t))setPose(t,'idle')}catch(e){}
   fx(t.el,'✨');float(t.el,'Revived!','heal');logLine(`${t.name} is back on their feet with ${t.hp} HP!`);
   if(B&&B.order&&!(B.acted&&B.acted.has(t))&&(!B.order.includes(t)||(B.passed&&B.passed.has(t))))B.order.push(t);   // re-enters the turn order this round
@@ -2664,7 +2664,7 @@ const SPSND_={fire:['sp_fire','sp_fire2'],ice:['sp_ice','sp_ice2'],lightning:['s
 const SPSND_N={};
 const spSnd=(el,sp)=>{const a=SPSND_[el];if(!a)return null;if(sp&&sp.type==='drain')return 'sp_drain';SPSND_N[el]=((SPSND_N[el]||0)+1)%a.length;return a[SPSND_N[el]]};
 const SPSND=new Proxy({},{get:(o,el)=>el});
-const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6','foedie','sp_fire','sp_ice','sp_shock','sp_poison','sp_drain','sp_fire2','sp_ice2','sp_dark','sp_heal','sp_bless','sp_steal'],vol:{sp_steal:.8,sp_fire2:.8,sp_ice2:.8,sp_dark:.8,sp_heal:.8,sp_bless:.8,sp_poison:.8,sp_drain:.8,sp_fire:.8,sp_ice:.8,sp_shock:.8,foedie:.8,click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
+const SFX={b:{},names:['click','buy','swing1','swing2','swing3','steps','arrowhit','bow','hammer1','hammer2','hammer3','hammer4','hammer5','sfx_frog','sfx_slime','hit_t1','hit_t2','hit_t3','hit_t4','hit_t6','foedie','sp_fire','sp_ice','sp_shock','sp_poison','sp_drain','sp_fire2','sp_ice2','sp_dark','sp_heal','sp_bless','sp_steal','sp_revive'],vol:{sp_revive:.8,sp_steal:.8,sp_fire2:.8,sp_ice2:.8,sp_dark:.8,sp_heal:.8,sp_bless:.8,sp_poison:.8,sp_drain:.8,sp_fire:.8,sp_ice:.8,sp_shock:.8,foedie:.8,click:.6,buy:.8,steps:.7,arrowhit:.8,bow:.8}};
 function sfxLoad(){
   if(SFX.p)return SFX.p;
   SFX.p=Promise.all(SFX.names.map(n=>new Promise(res=>{
@@ -2701,7 +2701,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.12';
+const VERSION='2.13';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
