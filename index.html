@@ -84,7 +84,7 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 #field::before{content:'';position:absolute;left:50%;top:60%;width:300%;height:300%;margin:-150% 0 0 -150%;background:repeating-linear-gradient(90deg,#ffffff24 0 2px,transparent 2px 56px),repeating-linear-gradient(0deg,#ffffff24 0 2px,transparent 2px 56px);transform:perspective(520px) rotateX(62deg) rotateZ(45deg);transform-origin:50% 50%;pointer-events:none;-webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);mask-image:radial-gradient(closest-side,#000 55%,transparent 100%)}
 .row3{position:relative;z-index:1;display:flex;justify-content:space-around;align-items:flex-end}
 #foes{align-items:flex-start;width:78%;margin-left:auto}
-.unit{position:relative;text-align:center;width:80px;transition:transform .28s ease;transform-origin:50% 100%}
+.unit{position:relative;text-align:center;width:80px;transition:transform .42s ease;transform-origin:50% 100%}
 .unit.foe{width:62px}
 .unit.foe .spr{font-size:30px}
 .unit.hero .spr img{display:block;margin:0 auto}
@@ -120,15 +120,15 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 .slimeimg{display:block;margin:0 auto;transform-origin:50% 100%;animation:squish 1.7s ease-in-out infinite}
 @keyframes squish{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,.92)}}
 .fx{position:absolute;left:50%;top:14px;font-size:34px;transform:translateX(-50%);animation:pop .7s ease-out forwards;pointer-events:none;z-index:6}
-.float{position:absolute;font-weight:800;font-size:17px;text-shadow:0 1px 3px #000;pointer-events:none;animation:floatUp .95s ease-out forwards;z-index:9;white-space:nowrap}
-.float.dmg{color:#ff8a80}.float.heal{color:var(--grn)}.float.miss{color:#bbb}.float.crit{color:var(--gold);font-size:21px}.float.poison{color:#9be05a}
+.float{position:absolute;font-weight:800;font-size:17px;text-shadow:0 1px 3px #000;pointer-events:none;animation:floatUp 1.7s ease-out forwards;z-index:9;white-space:nowrap}
+.float.foe{font-size:27px}.float.foe.crit{font-size:34px}.float.dmg{color:#ff8a80}.float.heal{color:var(--grn)}.float.miss{color:#bbb}.float.crit{color:var(--gold);font-size:21px}.float.poison{color:#9be05a}
 .proj{position:absolute;font-size:22px;transition:transform .36s linear;pointer-events:none;z-index:7;margin:-12px 0 0 -8px}
 @keyframes bobY{from{transform:translateY(0)}to{transform:translateY(5px)}}
 @keyframes bob{from{transform:translateX(0)}to{transform:translateX(5px)}}
 @keyframes pulse{from{outline-color:#e6b85c55}to{outline-color:#e6b85c}}
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.3)}40%{opacity:1;transform:translateX(-50%) scale(1.3)}100%{opacity:0;transform:translateX(-50%) scale(1)}}
-@keyframes floatUp{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-38px)}}
+@keyframes floatUp{from{opacity:1;transform:translate(-50%,0)}60%{opacity:1}to{opacity:0;transform:translate(-50%,-46px)}}
 #party{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:7px 0}
 .pc{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 5px;font-size:11px}
 .pc.act{border-color:var(--gold);box-shadow:0 0 6px var(--gold)}.pc.ko{opacity:.6}
@@ -451,16 +451,16 @@ const SPELLS={
   chill:{n:'Chill',cantrip:true,mp:0,el:'ice',base:[3,5],minApt:0,cost:18},
   static:{n:'Static',cantrip:true,mp:0,el:'lightning',base:[3,5],minApt:0,cost:18},
   mend:{n:'Heal',mp:3,type:'heal',base:[4,6],minApt:0,cost:18},
-  shock:{n:'Electric Shock',mp:5,el:'lightning',base:[8,12],minApt:6,cost:72},
-  icicle:{n:'Icicle',mp:5,el:'ice',base:[8,12],minApt:6,cost:72},
-  firelance:{n:'Firelance',mp:5,el:'fire',base:[8,12],minApt:6,cost:72},
+  shock:{n:'Electric Shock',mp:5,el:'lightning',base:[5,8],minApt:6,cost:72},
+  icicle:{n:'Icicle',mp:5,el:'ice',base:[5,8],minApt:6,cost:72},
+  firelance:{n:'Firelance',mp:5,el:'fire',base:[5,8],minApt:6,cost:72},
   bless:{n:'Bless',mp:3,type:'bless',minApt:0,cost:30,d:'🙏 All allies +5% to hit'},
   slow:{n:'Slow',mp:5,type:'slow',minApt:6,cost:72,d:'🐌 60% chance the target skips a turn'},
   blind:{n:'Blind',mp:5,type:'blind',minApt:6,cost:72,d:'🌫️ 45% chance: target’s hit chance −30% for 1-3 rounds'},
   shield:{n:'Shield',mp:6,type:'shield',minApt:6,cost:90,d:'🔰 Ally takes 2 less magic damage for 2 rounds'},
   identify:{n:'Identify',mp:2,type:'identify',minApt:0,cost:35,d:'🔍 Reveal a foe’s health bar, weaknesses & resistances (Intelligence)'},
   barrier:{n:'Barrier',mp:6,type:'barrier',minApt:6,cost:90,d:'🧱 Ally takes 2 less physical damage for 2 rounds'},
-  envenom:{n:'Envenom',mp:5,el:'poison',base:[8,12],minApt:6,cost:72},
+  envenom:{n:'Envenom',mp:5,el:'poison',base:[5,8],minApt:6,cost:72},
   drain:{n:'Drain',mp:6,type:'drain',el:'dark',base:[7,10],minApt:8,cost:720},
   haste:{n:'Haste',mp:12,type:'haste',minApt:8,cost:300,d:'⚡ One ally: on their next turn Speed is doubled and they get an extra turn at the end of the round'},
   fear:{n:'Fear',mp:5,type:'fear',minApt:0,cost:120,d:'😱 One foe: 50% + 5% per Intelligence or Brawn (higher). Dodge −20 and +25% damage taken for 1 round'}
@@ -728,7 +728,7 @@ const HEAL_PCT=[.15,.20,.25,.30];   // Heal I-IV restore this share of the TARGE
 const healInt=h=>.02*h.s.int*(1+(wpn(h).sup||0));   // Heal: tier share of max HP PLUS 2% of max HP per point of Intelligence   // Intelligence 10 = the listed amount, Intelligence 5 = 75%
 const healAmt=(h,sp,t)=>Math.max(1,Math.round(maxHp(t||h)*(HEAL_PCT[(sp.tier||1)-1]+healInt(h))));
 const guardBonus=h=>Math.round((wpn(h).sup||0)*4);   // Guardian staves strengthen Shield and Barrier
-const staffPow=(h,sp)=>{const w=wpn(h),i=h.s.int;return sp&&sp.base&&sp.type!=='heal'?Math.floor(i*(w.mi||0))+(w.t&&sp.el&&w.t===sp.el?i:0):0};   // staves add a share of Intelligence to damage spells; an elemental staff adds all of it to spells of its own element
+const staffPow=(h,sp)=>{const w=wpn(h),i=h.s.int;return sp&&sp.base&&sp.type!=='heal'?Math.floor(i*(w.mi||0))+(w.t&&sp.el&&w.t===sp.el?Math.floor(i/2):0):0};   // staves add a share of Intelligence to damage spells; an elemental staff adds all of it to spells of its own element
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
 const COVER_MUL=.7,COVER_STA=2,spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98)*(h.covering?COVER_MUL:1);
 const effChance=(h,b)=>clamp(b+h.s.wis*6+Math.round((wpn(h).sup||0)*25),10,90);
@@ -1470,7 +1470,16 @@ function mpQcMenu(){let m=document.getElementById('qcm');if(m){m.remove();return
   m=document.createElement('div');m.id='qcm';m.style.cssText='position:fixed;right:6px;top:112px;z-index:96;background:#1d1830;border:1px solid #6a5a9a;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto;box-shadow:0 4px 18px #000b';
   items.forEach(([l,x])=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='min-height:0;padding:6px 10px;font-size:13px;text-align:left';b.onclick=()=>{mpChatSend(x);m.remove()};m.appendChild(b)});
   document.body.appendChild(m)}
-setInterval(()=>{const on=!!(MP&&MP.role&&B&&!B.over&&document.body.classList.contains('scr-battle'));let q=document.getElementById('qcfab');
+function mpKickNow(pid){const i=MP.players.findIndex(x=>x.id===pid&&!x.host);if(i<1)return;const pl=MP.players[i];clearTimeout(pl.gt);
+  try{MP.net.send(pl.id,{t:'kicked'})}catch(e){}MP.players.splice(i,1);state.heroes.forEach(h=>{if(h.remote===pid){h.auto=true;h.remote=null}});if(MP.pend&&MP.pend.pid===pid)mpAutoResolve();setTimeout(()=>{try{MP.net.drop(pid)}catch(e){}},400);try{mpBcast()}catch(e){}}
+function mpKickBar(){let k=document.getElementById('kickbar');const hs=(MP&&MP.role==='host'&&MP.inB&&B&&!B.over)?B.heroes.filter(h=>h.auto&&h.remote&&h.hp>0):[];
+  if(!hs.length){if(k)k.remove();return}
+  const key=hs.map(h=>h.remote).join();if(k&&k.dataset.k===key)return;if(k)k.remove();
+  k=document.createElement('div');k.id='kickbar';k.dataset.k=key;k.style.cssText='position:fixed;left:50%;top:38px;transform:translateX(-50%);z-index:95;display:flex;gap:6px';
+  hs.forEach(h=>{const pl=MP.players.find(x=>x.id===h.remote);const b=document.createElement('button');b.className='ghost';b.style.cssText='padding:6px 12px;font-size:13px;color:#ff9a9a;background:#2a1418;min-height:0';b.textContent=`Kick ${pl?pl.name:h.name}`;
+    b.onclick=async()=>{if(await modal(`Remove ${esc(pl?pl.name:h.name)} from the party? Their hero will just defend until the fight ends.`,['Cancel','Kick'])===1)mpKickNow(h.remote)};k.appendChild(b)});
+  document.body.appendChild(k)}
+setInterval(()=>{try{mpKickBar()}catch(e){}const on=!!(MP&&MP.role&&B&&!B.over&&document.body.classList.contains('scr-battle'));let q=document.getElementById('qcfab');
   if(!on){if(q)q.remove();const m=document.getElementById('qcm');if(m)m.remove();return}
   if(!q){q=document.createElement('button');q.id='qcfab';q.setAttribute('aria-label','Quick commands');q.textContent='📣';q.onclick=mpQcMenu;document.body.appendChild(q)}},700);
 function mpChatUi(){
@@ -1602,19 +1611,21 @@ function mpField(only){if(!mpLive())return;
 const mpRemote=()=>mpLive()&&!!(B.cur&&B.cur.remote);
 const mpAutoAsk=(opts,o2)=>{const d=opts.find(o=>o.v==='defend'&&!o.disabled)||opts.find(o=>o.v==='back')||opts.find(o=>!o.disabled);return d?d.v:undefined};
 function mpAutoTell(h,on){try{if(h.remote&&MP&&MP.net)MP.net.send(h.remote,{t:'auto',on})}catch(e){}}
-function mpAutoResolve(){const p=MP&&MP.pend;if(!p)return;clearTimeout(p.to);MP.pend=null;
+function mpAutoResolve(){const p=MP&&MP.pend;if(!p)return;clearTimeout(p.to);clearInterval(p.re);MP.pend=null;
   if(p.kind==='ask')p.res(mpAutoAsk(p.opts,{}));else p.res(p.valid.length?p.valid[rnd(0,p.valid.length-1)]:null)}
+// a lost packet must not stall a turn: re-send the open question every 5 s (the guest ignores one it already shows)
+function mpPendRe(){const p=MP.pend;if(!p)return;p.re=setInterval(()=>{if(!MP||MP.pend!==p){clearInterval(p.re);return}try{MP.net.send(p.pid,{...p.msg,rs:1})}catch(e){}},5000)}
 function mpAskRemote(title,opts,o2){const h=B.cur;
   if(h.auto)return Promise.resolve(mpAutoAsk(opts,o2));
   return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'ask',opts,tap:!!o2.tap,h};
-    MP.pend.msg={t:'ask',n,ts:Date.now(),title,tap:!!o2.tap,opts:opts.map(o=>({l:o.label,d:!!o.disabled}))};MP.net.send(h.remote,MP.pend.msg);
+    MP.pend.msg={t:'ask',n,ts:Date.now(),title,tap:!!o2.tap,opts:opts.map(o=>({l:o.label,d:!!o.disabled}))};MP.net.send(h.remote,MP.pend.msg);mpPendRe();
     MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;mpAutoTell(h,true);logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
 function mpPickRemote(side,filter){const h=B.cur,units=side==='foe'?B.foes:B.heroes,valid=units.filter(filter);
   if(h.auto||!valid.length)return Promise.resolve(valid.length?valid[rnd(0,valid.length-1)]:null);
   return new Promise(res=>{const n=++MP.n;MP.pend={n,pid:h.remote,res,kind:'pick',valid,h};
-    MP.pend.msg={t:'pick',n,ts:Date.now(),ids:valid.map(u=>u.id)};MP.net.send(h.remote,MP.pend.msg);
+    MP.pend.msg={t:'pick',n,ts:Date.now(),ids:valid.map(u=>u.id)};MP.net.send(h.remote,MP.pend.msg);mpPendRe();
     MP.pend.to=setTimeout(()=>{if(MP&&MP.pend&&MP.pend.n===n){h.auto=true;mpAutoTell(h,true);logLine(`${h.name} hesitates and braces.`);mpAutoResolve()}},90000)})}
-function mpAns(pid,m){const p=MP.pend;if(!p||p.n!==m.n||p.pid!==pid)return;clearTimeout(p.to);p.h.auto=false;MP.pend=null;
+function mpAns(pid,m){const p=MP.pend;if(!p||p.n!==m.n||p.pid!==pid)return;clearTimeout(p.to);clearInterval(p.re);p.h.auto=false;MP.pend=null;
   if(p.kind==='pick'){const u=p.valid.find(x=>x.id===m.id);p.res(u||null);return}
   if(p.tap&&m.tap){const u=B.foes.find(x=>x.id===m.tap);if(u&&u.hp>0&&!u.burrowed){p.res({t:u});return}}
   const o=p.opts[m.i];if(o&&!o.disabled)p.res(o.v);else p.res(mpAutoAsk(p.opts,{}))}
@@ -1647,7 +1658,7 @@ async function mpGField(m){
   if(!MP||MP.role!=='guest')return;const M=MP;M.gq=[];try{await mpGField2(m)}finally{const q=M.gq||[];M.gq=null;if(MP===M)q.forEach(x=>{try{mpGuestMsg(x)}catch(e){console.error(e)}})}
   mpRsBtn(true)}
 async function mpGField2(m){
-  if(!MP||MP.role!=='guest')return;if(!MP.gb)MP.gb={floor:state.floor};state.floor=m.floor;MP.loading=false;MP.hidden=true;mpRender();
+  if(!MP||MP.role!=='guest')return;if(!MP.gb)MP.gb={floor:state.floor};state.floor=m.floor;MP.loading=false;MP.hidden=true;mpRender();MP.gAns=0;MP.gShown=0;
   try{await preloadAll(false,true)}catch(e){}
   if(m.foes[0]&&m.foes[0].head)try{await dragPreload()}catch(e){}
   m.heroes.forEach(h=>h.isHero=true);m.foes.forEach(f=>f.isHero=false);
@@ -1656,13 +1667,13 @@ async function mpGField2(m){
 function mpDie(u){if(u._dead)return;u._dead=true;if(u.isHero&&hasRig(u)){setPose(u,'down');u.el.classList.add('down2')}else u.el.classList.add(u.isHero?'down':'gone');if(u.head)dragSync()}
 // Smoothing: the host stamps every battle message with its clock. The guest works out the lowest delay it has seen and plays each message
 // a fixed beat (MP_LEAD) after it was sent, in order, so a late or bunched-up packet no longer makes the fight stutter or rush.
-const MP_LEAD=260;
+const MP_LEAD=650;
 function mpImBack(on){let b=document.getElementById('imback');
   if(!on||!B||!B.mpg){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='imback';b.className='primary';b.textContent="✋ I'm back";b.style.cssText='position:fixed;left:50%;top:38px;transform:translateX(-50%);z-index:95;padding:8px 18px;font-size:14px;box-shadow:0 2px 12px #000a';b.onclick=()=>{try{MP.net.send({t:'imback'})}catch(e){}b.remove()};document.body.appendChild(b)}}
 function mpSched(m){
   const now=Date.now();let due=now;
-  if(m.ts){const d=now-m.ts;if(MP.gOff==null||d<MP.gOff)MP.gOff=d;else MP.gOff+=.25;due=m.ts+MP.gOff+MP_LEAD;if(due>now+2500)due=now+MP_LEAD}
+  if(m.ts){const d=now-m.ts;if(MP.gOff==null||d<MP.gOff)MP.gOff=d;else MP.gOff+=.25;due=m.ts+MP.gOff+MP_LEAD;if(due>now+3500)due=now+MP_LEAD}
   const q=MP.gQ=MP.gQ||[];if(q.length)due=Math.max(due,q[q.length-1].due);   // never reorder
   if(due<=now&&!q.length){mpRunMsg(m);return}
   q.push({m,due});mpPump()}
@@ -1694,15 +1705,15 @@ function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
     if(u.isHero&&s.ps&&!u._busy&&u.el&&hasRig(u)&&(u._pose||'idle')!==s.ps&&u.hp>0)setPose(u,s.ps);   // heals a sprite stuck in a stale pose
     if(u.hp<=0)mpDie(u);else if(u._dead){u._dead=false;u.el.classList.remove('down','down2','gone');if(u.isHero&&hasRig(u))setPose(u,'idle')}});refresh();break}
 }}catch(e){console.error(e)}}
-function mpGAsk(m){if(!B||!B.mpg)return;const mm=$('#menu');mm.innerHTML=`<div class="mt">${m.title}</div><div class="mg"></div>`;const g=mm.querySelector('.mg');B.tap=null;B.pick=null;
-  const done=v=>{B.tap=null;mm.innerHTML='';mpAnsSent();MP.net.send({t:'ans',n:m.n,...v})};
+function mpGAsk(m){if(!B||!B.mpg)return;if(m.rs&&(MP.gAns===m.n||MP.gShown===m.n&&document.querySelector('#menu .mg button')))return;MP.gShown=m.n;const mm=$('#menu');mm.innerHTML=`<div class="mt">${m.title}</div><div class="mg"></div>`;const g=mm.querySelector('.mg');B.tap=null;B.pick=null;
+  const done=v=>{B.tap=null;mm.innerHTML='';MP.gAns=m.n;mpAnsSent();MP.net.send({t:'ans',n:m.n,...v})};
   if(m.tap)B.tap=u=>{if(u.isHero||u.hp<=0||u.burrowed)return;done({tap:u.id})};
   m.opts.forEach((o,i)=>{const b=document.createElement('button');b.innerHTML=o.l;b.disabled=!!o.d;b.onclick=()=>done({i});g.appendChild(b)})}
-function mpGPick(m){if(!B||!B.mpg)return;const mm=$('#menu'),units=B.heroes.concat(B.foes),valid=units.filter(u=>m.ids.includes(u.id));
+function mpGPick(m){if(!B||!B.mpg)return;if(m.rs&&(MP.gAns===m.n||MP.gShown===m.n&&(document.querySelector('#menu #bk'))))return;MP.gShown=m.n;const mm=$('#menu'),units=B.heroes.concat(B.foes),valid=units.filter(u=>m.ids.includes(u.id));
   const clean=()=>{units.forEach(u=>u.el&&u.el.classList.remove('targetable'));B.pick=null;mm.innerHTML=''};
   valid.forEach(u=>u.el.classList.add('targetable'));B.tap=null;
-  B.pick=u=>{if(!valid.includes(u))return;clean();mpAnsSent();MP.net.send({t:'ans',n:m.n,id:u.id})};
-  mm.innerHTML='<div class="mt">Tap a target</div><div class="mg"><button id="bk">← Back</button></div>';$('#bk').onclick=()=>{clean();mpAnsSent();MP.net.send({t:'ans',n:m.n,id:null})}}
+  B.pick=u=>{if(!valid.includes(u))return;clean();MP.gAns=m.n;mpAnsSent();MP.net.send({t:'ans',n:m.n,id:u.id})};
+  mm.innerHTML='<div class="mt">Tap a target</div><div class="mg"><button id="bk">← Back</button></div>';$('#bk').onclick=()=>{clean();MP.gAns=m.n;mpAnsSent();MP.net.send({t:'ans',n:m.n,id:null})}}
 function mpCommitNow(s=MP){if(!s||!s.gs||!s.net)return;clearTimeout(s._ct);s.net.send({t:'commit',rev:s.rev,c:mpClean(state.heroes[0]),items:mpClean(state.items)})}
 function mpCommitSoon(){if(!MP)return;clearTimeout(MP._ct);MP._ct=setTimeout(()=>mpCommitNow(),300)}
 function mpGSess(m){if(!MP||MP.role!=='guest')return;if(B){MP.pendSess=m;return}
@@ -2000,9 +2011,9 @@ async function lunge(el,tel,sc=1){
   const a=el.getBoundingClientRect(),b=tel.getBoundingClientRect();
   const S=(a.width/(el.offsetWidth||a.width))||1;
   const dx=((b.left+b.width/2)-(a.left+a.width/2))/S,dy=((b.top+b.height/2)-(a.top+a.height/2))/S;
-  el.style.zIndex=5;el.style.transform=`translate(${dx*.75}px,${dy*.75}px) scale(${sc})`;await sleep(300);
+  el.style.zIndex=5;el.style.transform=`translate(${dx*.75}px,${dy*.75}px) scale(${sc})`;await sleep(460);
 }
-async function back(el){mpEv({k:'bk',a:mpId(el)});el.style.transform='';await sleep(260);el.style.zIndex=''}
+async function back(el){mpEv({k:'bk',a:mpId(el)});el.style.transform='';await sleep(400);el.style.zIndex=''}
 async function fly(el,tel,g){
   mpEv({k:'fy',a:mpId(el),b:mpId(tel),g});
   const p=document.createElement('span');p.className='proj';p.textContent=g;
@@ -2012,9 +2023,9 @@ async function fly(el,tel,g){
 }
 function float(el,text,cls){
   mpEv({k:'fl',u:mpId(el),x:text,c:cls});
-  const s=document.createElement('span');s.className='float '+cls;s.textContent=text;
+  const s=document.createElement('span');s.className='float '+cls+(el.classList&&el.classList.contains('foe')?' foe':'');s.textContent=text;
   const c=center(el),sp=el.querySelector&&el.querySelector('.spr'),f=$('#field').getBoundingClientRect();s.style.left=c.x+'px';s.style.top=(sp?sp.getBoundingClientRect().top-f.top-6:c.y-26)+'px';
-  $('#field').appendChild(s);setTimeout(()=>s.remove(),1000);
+  $('#field').appendChild(s);setTimeout(()=>s.remove(),1750);
 }
 function fx(el,g){mpEv({k:'fx',u:mpId(el),g});const s=document.createElement('span');s.className='fx';s.textContent=g;el.appendChild(s);setTimeout(()=>s.remove(),720)}
 function die(u){if(!u.isHero)sfx('foedie');logLine(u.isHero?`${u.name} falls!`:`${u.name} is defeated.`);
@@ -2026,7 +2037,7 @@ async function hurt(u,dmg,o={}){
   if(u.isHero&&!o.quiet)sfx('hit_t'+u.toon);   // each hero has their own pain grunt
   u.el.classList.add('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'hurt');
   float(u.el,o.crit?`${dmg} CRIT!`:`${dmg}`,o.crit?'crit':o.cls||'dmg');
-  refresh();await sleep(o.quick?250:360);u.el.classList.remove('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'idle');
+  refresh();await sleep(o.quick?350:640);u.el.classList.remove('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'idle');
   if(u.hp<=0)die(u);
   else if(u.shift&&o.el&&u.weak.includes(o.el))await morph(u);
 }
@@ -2678,7 +2689,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.02';
+const VERSION='2.03';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
