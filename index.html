@@ -424,6 +424,7 @@ const WEAPONS={
     WEAPONS[key]=Object.assign({n:g[0]+nm+' Staff',t:el,min:g[3][0],max:g[3][1],light:false,cost:g[2],art:id==='guardian'?'staff':id+'staff'},id==='guardian'?{sup:g[1]}:{mi:g[1]})}));
 }
 Object.values(WEAPONS).forEach(w=>{if(w.light)delete w.str});   // light weapons never need Brawn
+const wnm=w=>`${ICON[w.t]||''} ${w.n}`;
 const wdesc=w=>`${ICON[w.t]} ${w.min}-${w.max}${w.el?' +'+w.elb+' '+ICON[w.el]:''} · ${w.light?'light (Agi)':'heavy (Brw)'}${w.str?' · needs BRW '+w.str:''}${w.ranged?' · ranged':''}${w.mi?' · spells +'+Math.round(w.mi*100)+'% INT':''}${w.mi&&['fire','ice','lightning'].includes(w.t)?' · +INT to '+w.t+' spells':''}`;
 let ARMORFAM;
 const ARMORS={
@@ -557,7 +558,8 @@ const spellCat=k=>{const sp=SPELLS[k],ty=sp.type;if(sp.base&&ty!=='heal')return 
 const SPEL=['fire','ice','lightning','poison','dark'],SPFAM=['mend','revive','bless','shield','barrier','haste','slow','blind','fear','identify'];
 const spRank=k=>{const sp=SPELLS[k],fam=k.replace(/\d$/,''),e=SPEL.indexOf(sp.el);const c=spellCat(k),t=sp.cantrip?0:sp.tier||1;return c===0?(e<0?9:e)*1e3+t*100+(SPFAM.indexOf(fam)+1):c*1e4+(SPFAM.indexOf(fam)+1)*10+t};   // damage: fire, ice, lightning, dark; cantrip first, then tier I, II, III
 const spCmp=(a,b)=>spRank(a)-spRank(b);
-const spGroups=(list,row)=>SPCATS.map((n,ci)=>{const g=list.filter(k=>spellCat(k)===ci).sort(spCmp);return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.map(row).join(''):''}).join('');
+const SPGRP=[['🔥 Fire Spells',k=>spellCat(k)===0&&SPELLS[k].el==='fire'],['❄️ Cold Spells',k=>spellCat(k)===0&&SPELLS[k].el==='ice'],['⚡ Lightning Spells',k=>spellCat(k)===0&&SPELLS[k].el==='lightning'],['☠️ Poison Spells',k=>spellCat(k)===0&&SPELLS[k].el==='poison'],['🌑 Dark Spells',k=>spellCat(k)===0&&!['fire','ice','lightning','poison'].includes(SPELLS[k].el)],['🙏 Buffs',k=>spellCat(k)===1],['🌫️ Debuffs',k=>spellCat(k)===2],['💚 Healing & Other',k=>spellCat(k)===3]];
+const spGroups=(list,row)=>SPGRP.map(([n,f])=>{const g=list.filter(f).sort(spCmp);return g.length?`<div class="mt" style="font-size:13px;opacity:.85">${n}</div>`+g.map(row).join(''):''}).join('');
 const IMGFAM={javelin:1,bomb:1,poison:1,chillbomb:1,shockvile:1,potion:1};
 const iimg=(fam,ht=30)=>IMGFAM[fam]?`<img src="img/item_${fam}.webp" style="height:${ht}px;width:auto;vertical-align:middle" alt="" onerror="this.remove()">`:'';
 const ITEMS={};
@@ -944,7 +946,7 @@ function renderSetup(){
         <div class="row" style="margin-top:8px">${btn('Use class stats','suCustReset',{i},false,'ghost')}${btn('Done','suDone',{i},left!==0,'primary')}</div></div>`;
     }else{         // step 3: weapons + name
       right=`<div class="r"><div class="mut sm" style="margin-bottom:6px">Starting weapon</div>${STARTW.map(k=>{const w=WEAPONS[k];
-        const weak=slSt(sl).str<(w.str||0);return `<button class="wrow ${sl.weapon===k?'sel':''}" data-a="${weak?'x':'suWeapon'}" data-i="${i}" data-k="${k}" ${weak?'disabled':''}><b>${w.n}</b><div class="mut sm">${wdesc(w)}</div></button>`}).join('')}
+        const weak=slSt(sl).str<(w.str||0);return `<button class="wrow ${sl.weapon===k?'sel':''}" data-a="${weak?'x':'suWeapon'}" data-i="${i}" data-k="${k}" ${weak?'disabled':''}><b>${wnm(w)}</b><div class="mut sm">${wdesc(w)}</div></button>`}).join('')}
         ${CLASSES[sl.cls].pick?`<div class="mut sm" style="margin:8px 0 6px">Cantrip (free to cast)</div>${['ember','chill','static'].map(k=>{const p=SPELLS[k];return `<button class="wrow ${sl.cantrip===k?'sel':''}" data-a="suCantrip" data-i="${i}" data-k="${k}"><b>${ICON[p.el]||''} ${p.n}</b><div class="mut sm">${p.base[0]}-${p.base[1]} ${p.el} damage · free</div></button>`}).join('')}<div class="mut sm" style="margin:8px 0 6px">First spell (Tier 1)</div>${startSpells(sl.cls,slSt(sl)).map(k=>{const p=SPELLS[k];return `<button class="wrow ${sl.spell===k?'sel':''}" data-a="suSpell" data-i="${i}" data-k="${k}"><b>${p.n}</b><div class="mut sm">${p.mp} MP · ${spellTag(p)}</div></button>`}).join('')}`:''}
         <input class="nameinp" data-i="${i}" maxlength="14" placeholder="Name (default: ${TOONNAME[sl.toon]})" value="${esc(sl.name)}"></div>`;
     }
@@ -972,7 +974,7 @@ function renderShop(){
     body=`<div class="mut sm" style="margin-bottom:6px">A hero starts with <b>${STAT_START} stat point</b>, earns 1 at every even level, and 1 extra at every 5th level (5, 10, 15…). Spend them on any stat. Stats are capped by level: ${statCap(h,'agi')} now (+1 every 5 levels, max 20), Luck ${statCap(h,'luck')} now (max 8). <b style="color:var(--gold)">Points to spend: ${Math.max(0,statPts(h))}</b></div>`+STATS.map(([k,n,d])=>rowI(`${n} ${k==='luck'?luckOf(h):h.s[k]}`,d,h.s[k]>=statCap(h,k)?btn('Max','x',{},true):btn('+1 point','buy',{t:'stat',k},statPts(h)<=0))).join('');
   }else if(tab==='gear'){
     const wrow=k=>{const w=WEAPONS[k],own=h.ownW.includes(k),eq=h.weapon===k,weak=h.s.str<(w.str||0);
-      return rowI(w.n,wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
+      return rowI(wnm(w),wdesc(w),eq?btn('Equipped','x',{},true):weak?btn(`Needs BRW ${w.str}`,'x',{},true):own?gearBtns(h,'weapon',k,w.cost):btn(`${w.cost} GP`,'buy',{t:'weapon',k},h.gold<w.cost))};
     const WCATS=[['twoh','Two-Handed',k=>WEAPONS[k].rig==='twoh'],['oneh','One-Handed',k=>!WEAPONS[k].light&&!WEAPONS[k].ranged&&!/staff/.test(k)&&WEAPONS[k].rig!=='twoh'],['light','Light',k=>WEAPONS[k].light&&!WEAPONS[k].ranged],['bows','Bows',k=>WEAPONS[k].ranged],['staves','Staves',k=>/staff/.test(k)]];
     const wl=Object.keys(WEAPONS).filter(k=>!WEAPONS[k].legacy||h.ownW.includes(k));
     if(!WCATS.some(c=>c[0]===state.wcat))state.wcat='twoh';
@@ -1004,7 +1006,7 @@ function renderShop(){
     const spl=Object.keys(SPELLS).filter(k=>!SPELLS[k].prev||h.spells.includes(SPELLS[k].prev));
     body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+spGroups(spl,k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
       const d=(s.cantrip?'Cantrip · free to cast':s.mp+' MP')+' · '+spellTag(s,h)+(s.minApt?` · needs Apt ${s.minApt}`:'');
-      return rowI(s.n,d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} GP`,'buy',{t:'spell',k},h.gold<s.cost))})
+      return rowI(s.n+(s.tier===1&&s.base&&!s.cantrip?' I':''),d,own?btn('Learned','x',{},true):locked?btn('Apt too low','x',{},true):btn(`${s.cost} GP`,'buy',{t:'spell',k},h.gold<s.cost))})
       +'<div class="mt">Necklaces</div><div class="mut sm" style="margin-bottom:4px">One worn at a time. Bought for this hero only; swap them in a fight.</div>'+Object.keys(NECKS).map(k=>{const c=NECKS[k],own=(h.ownN||[]).includes(k),eq=h.neck===k;
         return rowI(c.n,neckDesc(k),eq?btn('Equipped','x',{},true):own?gearBtns(h,'neck',k,c.cost):btn(`${c.cost} GP`,'buy',{t:'neck',k},h.gold<c.cost))}).join('');
   }else{
@@ -1110,7 +1112,7 @@ function renderSheet(){
       +rowT('weapon',h.weapon,`🗡️ ${w.n}`,wdesc(w),'')
       +rowT('armor',h.armor,`🛡️ ${a.n}`,armDesc(a),'')
       +`<div class="mut sm" style="margin:4px 0">Total: Defense ${defOf(h)} · Dodge ${dodgeOf(h)}% · Speed ${spdOf(h)}</div>`
-      +`<div class="mt">Weapons owned</div>`+h.ownW.map(k=>{const x=WEAPONS[k];return rowT('weapon',k,x.n,wdesc(x),h.weapon===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'weapon',k}))}).join('')
+      +`<div class="mt">Weapons owned</div>`+h.ownW.map(k=>{const x=WEAPONS[k];return rowT('weapon',k,wnm(x),wdesc(x),h.weapon===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'weapon',k}))}).join('')
       +`<div class="mt">Armor owned</div>`+h.ownA.map(k=>{const x=ARMORS[k];return rowT('armor',k,x.n,armDesc(x),h.armor===k?btn('Equipped','x',{},true):btn('Equip','sheetEquip',{t:'armor',k}))}).join('')
       +`<div class="mt">Charm</div>`+((h.ownC||[]).length?h.ownC.map(k=>{const x=CHARMS[k];return rowT('charm',k,x.n,`☠️ Resist poison ${x.res}%`,h.charm===k?btn('Equipped','sheetEquip',{t:'charm',k:null}):btn('Equip','sheetEquip',{t:'charm',k}))}).join(''):'<div class="mut sm">None owned. Buy in Train & Shop → Gear.</div>')
       +`<div class="mt">Necklace</div>`+((h.ownN||[]).length?h.ownN.map(k=>rowT('neck',k,NECKS[k].n,neckDesc(k),h.neck===k?btn('Equipped','sheetEquip',{t:'neck',k:null}):btn('Equip','sheetEquip',{t:'neck',k}))).join(''):'<div class="mut sm">None owned. Buy at the Magic Shop.</div>')
@@ -1359,6 +1361,7 @@ function mpHostMsg(pid,m){
   else if(m.t==='chat'){if(typeof m.x==='string')mpChatText(p.name,m.x);else mpChatAdd(p.name,m.i,m.to)}
   else if(m.t==='use')mpUseItem(p,m.k,m.to);
   else if(m.t==='bye')mpDrop(pid);
+  else if(m.t==='qc'){if(MP.inB&&B&&typeof m.x==='string'&&now0()-(p.qcAt||0)>600){p.qcAt=now0();logLine(`📣 ${p.name}: ${m.x.slice(0,60)}`)}}
   else if(m.t==='imback'){if(MP.inB){state.heroes.forEach(h=>{if(h.remote===pid&&h.auto){h.auto=false;logLine(`${h.name} is back in the fight!`)}});mpAutoTell({remote:pid},false)}}
   else if(m.t==='rs'){const now=Date.now();if(MP.inB&&B&&now-(p.rsAt||0)>3000){p.rsAt=now;mpRejoinSend(pid);if(MP.pend&&MP.pend.pid===pid&&MP.pend.msg)MP.net.send(pid,MP.pend.msg)}}   // a guest's screen looks stuck: send the whole battle again
 }
@@ -1463,12 +1466,14 @@ function mpChatNote(m,live){                    // a line arrived: unread flash 
 function mpChatSend(x){x=(x||'').trim();if(!x||!MP)return;if(MP.role==='host')mpChatText(MP.name,x);else{try{MP.net.send({t:'chat',x:x.slice(0,200)})}catch(e){}}}
 const CHAT_SVG='<svg viewBox="0 0 26 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M3 3h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3.5 3v-3H3a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="#6a5a9a"/><path d="M11 12.5V14a2 2 0 0 0 2 2h4l3.5 3v-3H23a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-5" fill="#3d3366"/></svg>';
 // Quick Command: one tap posts "Attack Green Slime!", "Heal Mia!" or "Run!" to the party chat
+const now0=()=>Date.now();
+function mpQcSay(x){if(!MP||!B)return;if(MP.role==='host')logLine(`📣 ${MP.name}: ${x}`);else{try{MP.net.send({t:'qc',x})}catch(e){}}}
 function mpQcMenu(){let m=document.getElementById('qcm');if(m){m.remove();return}
   if(!B||!MP)return;
   const dup={},nm=f=>{dup[f.name]=(dup[f.name]||0)+1;return f.name+(B.foes.filter(x=>x.name===f.name&&x.hp>0).length>1?' '+dup[f.name]:'')};
   const items=[...B.foes.filter(f=>f.hp>0&&!f.head).map(f=>[`⚔️ Attack ${nm(f)}`,`⚔️ Attack ${nm(f)}!`]),...B.heroes.filter(h=>h.hp>0).map(h=>[`💚 Heal ${h.name}`,`💚 Heal ${h.name}!`]),['🏃 Run!','🏃 Run!']];
   m=document.createElement('div');m.id='qcm';m.style.cssText='position:fixed;right:6px;top:112px;z-index:96;background:#1d1830;border:1px solid #6a5a9a;border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:4px;max-height:60vh;overflow:auto;box-shadow:0 4px 18px #000b';
-  items.forEach(([l,x])=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='min-height:0;padding:6px 10px;font-size:13px;text-align:left';b.onclick=()=>{mpChatSend(x);m.remove()};m.appendChild(b)});
+  items.forEach(([l,x])=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='min-height:0;padding:6px 10px;font-size:13px;text-align:left';b.onclick=()=>{mpQcSay(x);m.remove()};m.appendChild(b)});
   document.body.appendChild(m)}
 function mpKickNow(pid){const i=MP.players.findIndex(x=>x.id===pid&&!x.host);if(i<1)return;const pl=MP.players[i];clearTimeout(pl.gt);
   try{MP.net.send(pl.id,{t:'kicked'})}catch(e){}MP.players.splice(i,1);state.heroes.forEach(h=>{if(h.remote===pid){h.auto=true;h.remote=null}});if(MP.pend&&MP.pend.pid===pid)mpAutoResolve();setTimeout(()=>{try{MP.net.drop(pid)}catch(e){}},400);try{mpBcast()}catch(e){}}
@@ -2407,7 +2412,7 @@ async function heroTurn0(h){
       B.fleeBonus=(B.fleeBonus||0)+10;logLine(`${h.name} can't get away!`);float(h.el,'Blocked','miss');await sleep(550);return;
     }
     if(c==='swap'){
-      const k=await ask('Swap',[...swapList(h).map(k=>({v:k,label:`${WEAPONS[k].n}<small>${ICON[WEAPONS[k].t]} ${WEAPONS[k].min}-${WEAPONS[k].max}${WEAPONS[k].ranged?' · ranged':''}</small>`})),...neckSwaps(h).map(k=>({v:'n:'+k,label:`${NECKS[k].n}<small>${neckDesc(k)}</small>`})),...(h.neck?[{v:'n:',label:'Take off necklace'}]:[]),{v:'back',label:'← Back'}]);
+      const k=await ask('Swap',[...swapList(h).map(k=>({v:k,label:`${wnm(WEAPONS[k])}<small>${ICON[WEAPONS[k].t]} ${WEAPONS[k].min}-${WEAPONS[k].max}${WEAPONS[k].ranged?' · ranged':''}</small>`})),...neckSwaps(h).map(k=>({v:'n:'+k,label:`${NECKS[k].n}<small>${neckDesc(k)}</small>`})),...(h.neck?[{v:'n:',label:'Take off necklace'}]:[]),{v:'back',label:'← Back'}]);
       if(k==='back')continue;
       if(k.startsWith('n:')){const nk=k.slice(2);h.neck=nk||null;sfx('click');logLine(nk?`${h.name} puts on the ${NECKS[nk].n}.`:`${h.name} takes off the necklace.`);float(h.el,'Swap','heal');save();await sleep(500);return}
       h.weapon=k;sfx('click');logLine(`${h.name} switches to ${WEAPONS[k].n}.`);float(h.el,'Swap','heal');try{setPose(h,'idle')}catch(e){}save();await sleep(500);return;
@@ -2689,7 +2694,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.03';
+const VERSION='2.04';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
