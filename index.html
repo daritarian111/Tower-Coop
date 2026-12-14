@@ -1697,6 +1697,7 @@ function mpGEv(m){if(!B||!B.mpg)return;try{switch(m.k){
   case 'ff':{const u=mpU(m.u);if(u&&u.el)foeFr(u,m.n);break}
   case 'dr':if(B.dragon){B.dragon.atk=m.a;dragSync()}break;
   case 'md':modal(m.h,['OK']);break;
+  case 'mus':{try{if(m.n==='victory'){musicStop('battle');musicPlay('victory',false)}else if(m.n==='levelup'){musicStop('victory');musicPlay('levelup',false);MUS.lvAt=Date.now();clearTimeout(MUS.lobT);MUS.lobT=setTimeout(()=>{if(!B)lobbyOn()},3600)}}catch(e){}break}
   case 'sp':{const u=mpU(m.u);if(u&&u.el&&hasRig(u)){u._want=m.p;if(!u._busy)setPose(u,m.p)}break}
   case 'sx':sfx(m.n);break;
   case 'fx':{const u=mpU(m.u);if(u&&u.el)fx(u.el,m.g);break}
@@ -1732,7 +1733,7 @@ addEventListener('resize',()=>mpRsPlace());
 function mpResync(manual){if(!MP||MP.role!=='guest'||!B||!B.mpg||!MP.net)return;const now=Date.now();if(now-(MP.rsAt||0)<(manual?1500:6000))return;MP.rsAt=now;try{MP.net.send({t:'rs'})}catch(e){}mpGBanner('🔄 Resyncing…');setTimeout(()=>{if(MP&&!MP.rc)mpGBanner('')},2000)}
 function mpAnsSent(){if(!MP||MP.role!=='guest')return;const t0=Date.now(),M=MP;setTimeout(()=>{if(MP===M&&B&&B.mpg&&(M.evAt||0)<t0)mpResync(false)},7000)}   // nothing came back after my answer: ask the host to resend the battle
 function mpGBack(){mpRsBtn(false);mpImBack(false);if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
-  $('#menu').innerHTML='';B=null;MP.gb=null;if(MP.pendSess){const q=MP.pendSess;MP.pendSess=null;mpGSess(q)}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.loading=false;MP.ui='lobby';mpRender()}
+  $('#menu').innerHTML='';B=null;MP.gb=null;if(MP.pendSess){const q=MP.pendSess;MP.pendSess=null;mpGSess(q)}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.loading=false;MP.ui='lobby';mpRender();if(Date.now()-(MUS.lvAt||0)>3600)try{lobbyOn()}catch(e){}}
 Object.assign(A,{
   mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[],fromTitle:document.body.classList.contains('scr-start')};mpRender()},
   lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
@@ -2697,7 +2698,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.07';
+const VERSION='2.08';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
@@ -2783,7 +2784,7 @@ async function endBattle(result){if(B)B.over=true;
   await sleep(700);
   $('#turnbar').textContent='';
   if(result==='win'){
-    musicPlay('victory',false);
+    musicPlay('victory',false);if(mpLive())mpEv({k:'mus',n:'victory'});
     {const dancers=B.heroes.filter(h=>h.hp>0&&hasRig(h)&&h.el);   // victory dance: stance <-> cast, every 0.5s for 3s
      for(let k=0;k<6;k++){dancers.forEach(h=>setPose(h,k%2?'idleB':'cast'));await sleep(500)}
      dancers.forEach(h=>setPose(h,'idleB'))}
@@ -2832,7 +2833,7 @@ async function endBattle(result){if(B)B.over=true;
   }
   state.heroes.forEach(h=>{h.covering=null;h.defending=false;h.blessBy=null;h.blessCast=null;h.shield=0;h.barrier=0;h.hidden=false;h.poison=null;delete h.el});
   const lvUp=result==='win'&&state.heroes.some(h=>lvlOf(h)>(h._lv0||1));state.heroes.forEach(h=>{delete h._lv0});
-  mpAfterBattle(result);B=null;save();show('hub');renderHub();
+  const lvLive=mpLive();mpAfterBattle(result);if(lvUp&&lvLive)mpAll({t:'ev',k:'mus',n:'levelup'});B=null;save();show('hub');renderHub();
   if(lvUp&&!MUS.muted){musicPlay('levelup',false);clearTimeout(MUS.lobT);MUS.lobT=setTimeout(()=>{if(!B)lobbyOn()},3600)}else lobbyOn();   // level-up fanfare on the way back to the hub, then the lobby song
 }
 
