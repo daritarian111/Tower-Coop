@@ -522,12 +522,12 @@ const burstMul=t=>t>=4?1.95:t>=3?2.6:3.25;   // +30% over the old 1.5 / 2 / 2.5
 const STA_TIER={power:[7,9,12,15],twin:[7,10,13,17]};   // Stamina cost climbs with the tier
 const staCost=(h,k)=>STA_TIER[k]?STA_TIER[k][Math.min(3,(h.specials[k]||1)-1)]:SPECIALS[k].sta;
 const specMin=(h,k)=>{const t=h.specials[k]||1;if(k==='burst'){const l=burstSpells(h);return l.length?Math.min(...l.map(x=>Math.floor(SPELLS[x].mp*burstMul(t)))):999}return staCost(h,k)};
-const TWIN_MUL=[.6,.7,.55,.6],POWER_MUL=[1.4,1.6,1.8,2],POWER_PEN=[20,15,10,10];   // Multistrike damage per strike by tier; Power Attack hit penalty by tier
+const TWIN_MUL=[.6,.7,.6,.6],POWER_MUL=[1.4,1.6,1.8,2],POWER_PEN=[20,15,10,10];   // Multistrike damage per strike by tier; Power Attack hit penalty by tier
 const specGate=(h,k)=>{const w=wpn(h);return k==='power'&&(w.light||w.ranged)?'needs a heavy weapon':k==='twin'&&!w.light?'needs a light weapon':''};   // Power Attack = Brawn weapons, Multistrike = Agility weapons
 const specCan=(h,k)=>!specGate(h,k)&&(k==='burst'?h.mp>=specMin(h,k):h.sta>=staCost(h,k));
 const specMpTxt=(h,k)=>k==='burst'?'from '+(specMin(h,k)<999?specMin(h,k):'?')+' MP':staCost(h,k)+' STA';
 const tierText=(k,i)=>k==='power'?`×${POWER_MUL[i-1]} damage, −${POWER_PEN[i-1]||10}% hit chance, can't crit, ignores resistances`
-  :k==='twin'?(['2 strikes at ×0.6 damage each','2 strikes at ×0.7 damage each','3 strikes at ×0.55 each','4 strikes at ×0.6 each'][i-1])
+  :k==='twin'?(['2 strikes at ×0.6 damage each','2 strikes at ×0.7 damage each','3 strikes at ×0.6 each','4 strikes at ×0.6 each'][i-1])+' · the foe’s Defense is taken off once, not per strike · no crits'
   :k==='burst'?(['Spell cost ×3.25, hits everyone at 80%','Full 100% effect','Spell cost ×2.6','Spell cost ×1.95'][i-1])
   :(['30% chance of a Lo item','40% chance','Success may give a Mid item (20%)','Success may give a Hi item (10%)'][i-1]);
 const TIERS=[['lo','Lo-',1,1],['mid','Mid-',2,3],['hi','Hi-',3,5]]; // key, prefix, power x, price x
@@ -2097,11 +2097,12 @@ async function heroAttack(h,t,o={}){
     const flyW=t.fly&&(w.ranged||/dagger$/.test(h.weapon));   // flyers are weak to ranged weapons; a dagger can be thrown
     let em0=elemMult(t,w.t);if(em0===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))em0=1;   // Power Attack ignores resistance; later Multistrike blows only meet it once
     const m=em0*(flyW?1.5:1);
-    let dmg=dmgCalc(raw,t.def,m);
+    let dfn=t.def;if(o.pool){dfn=Math.min(o.pool.d,raw);o.pool.d-=dfn}   // Multistrike: Defense is spent once across all the strikes
+    let dmg=dmgCalc(raw,dfn,m);
     const NK=neckOf(h);
     if(NK&&NK.el!==w.t){   // necklace: half the blow lands as its element
       let e1=elemMult(t,NK.el);if(e1===.5&&(o.ignoreRes||(o.resOnce&&o.i>1)))e1=1;
-      const D=Math.max(0,raw-t.def),a=D*.5*m,b=D*.5*e1;
+      const D=Math.max(0,raw-dfn),a=D*.5*m,b=D*.5*e1;
       dmg=(m===0&&e1===0)?0:Math.max(1,Math.round(a+b));if(dmg>0)fx(t.el,ICON[NK.el]);
     }
     if(['fire','lightning','ice','poison','dark'].includes(w.t)&&dmg>0)fx(t.el,ICON[w.t]);   // elemental staves deal their whole strike as that element
@@ -2235,7 +2236,7 @@ async function useSpecial(h,k){
     const t=await pickTarget('foe');if(!t)return false;
     const n=tier>=4?4:tier>=3?3:2,dm=TWIN_MUL[tier-1]||.8,nm=specName(k,tier);
     h.sta-=staCost(h,'twin');refresh();
-    for(let i=1;i<=n&&t.hp>0;i++){await heroAttack(h,t,{label:nm,i,n,dmgMul:dm,resOnce:true,stay:i>1,keep:i<n});if(i<n&&t.hp>0)await sleep(120)}
+    const pool={d:t.def};for(let i=1;i<=n&&t.hp>0;i++){await heroAttack(h,t,{label:nm,i,n,dmgMul:dm,resOnce:true,noCrit:true,pool,stay:i>1,keep:i<n});if(i<n&&t.hp>0)await sleep(120)}
     return true;
   }
   if(k==='steal'){
@@ -2694,7 +2695,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.05';
+const VERSION='2.06';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
