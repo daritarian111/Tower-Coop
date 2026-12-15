@@ -484,7 +484,7 @@ const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,spd:3},tiered:1,d:'Chance to make a foe lose its next turn (Agility, Wisdom). A tripped foe also loses 10% dodge for 2 rounds'},
   cover:{n:'Cover',sta:0,cost:45,req:{str:4,wil:3},tiered:1,d:'Free action: until your next turn you take hits aimed at an ally; each hit you take for them costs 2 Stamina, and your hit chance and dodge drop 30% meanwhile'},
   find:{n:'Find',sta:10,cost:60,req:{int:4,wis:3},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
-  hide:{n:'Hide',sta:2,cost:60,req:{spd:3,luck:3},d:'Chance to vanish (30% + 2.5% per AGI + 2% per Luck): foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance. A free action: it does not use your turn'},
+  hide:{n:'Hide',sta:2,cost:60,req:{spd:3,luck:3},d:'Chance to vanish (30% + 2.5% per AGI + 2% per Luck): foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance. A free action: it does not use your turn, and you can use it once per turn. You can’t Hide while foes are taunted onto you'},
   meditate:{n:'Meditate',sta:0,cost:15,req:{wil:4,wis:3},tiered:1,lbl:'Uses your turn',d:'Use your turn to recover 5% Stamina and 5% MP (adds to normal regeneration and rings)'},
   taunt:{n:'Taunt',sta:4,cost:60,req:{str:4,wil:3},d:'Pick one foe: for 2 rounds it can only attack you. Bosses shrug it off 30% of the time'},
   backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4,spd:3},d:'Only while hidden: strike one foe from the shadows. Always lands: 250% damage, or 300% on a critical hit'}
@@ -2195,8 +2195,9 @@ async function useSkill(h,k){
   const s=SKILLS[k];
   if(k==='hide'){
     if(h.hidden){float(h.el,'Already hidden','miss');return false}
-    if(h.hideTry===B.round){float(h.el,'Once per round','miss');logLine(`${h.name} already tried to hide this round.`);await sleep(450);return false}
-    h.hideTry=B.round;
+    if(h.freeUsed&&h.freeUsed.hide){float(h.el,'Once per turn','miss');logLine(`${h.name} already used a free action this turn.`);await sleep(450);return false}
+    if(B.foes.some(f=>f.hp>0&&f.taunt&&f.taunt.by===h)){float(h.el,'Taunting','miss');logLine(`${h.name} can’t hide while foes are taunted onto them.`);await sleep(450);return false}
+    h.freeUsed=h.freeUsed||{};h.freeUsed.hide=1;
     h.sta-=s.sta;refresh();logLine(`${h.name} tries to slip out of sight.`);
     const ch=clamp(30+2.5*h.s.agi+luckOf(h)*2,5,95);
     if(Math.random()*100<ch){h.hidden=true;fx(h.el,'🫥');float(h.el,'Hidden!','heal');logLine(`${h.name} vanishes from view.`)}
@@ -2237,8 +2238,9 @@ async function useSkill(h,k){
     refresh();await sleep(350);await back(h.el);return true;
   }
   if(k==='cover'){
+    if(h.freeUsed&&h.freeUsed.cover){float(h.el,'Once per turn','miss');await sleep(450);return false}
     const t=await pickTarget('hero',u=>u.hp>0&&u!==h);if(!t)return false;
-    h.covering=t;fx(h.el,'🛡️');logLine(`${h.name} will cover ${t.name}.`);refresh();await sleep(450);return false;   // free action: the turn goes on
+    h.freeUsed=h.freeUsed||{};h.freeUsed.cover=1;h.covering=t;fx(h.el,'🛡️');logLine(`${h.name} will cover ${t.name}.`);refresh();await sleep(450);return false;   // free action: the turn goes on
   }
   return false;
 }
@@ -2413,7 +2415,7 @@ async function heroTurn(h){
   if(pl){MP.hostItems=state.items;state.items=mpGuest(pl.name).items}
   try{await heroTurn0(h)}finally{if(pl&&MP.hostItems){state.items=MP.hostItems;MP.hostItems=null}}}
 async function heroTurn0(h){
-  h.defending=false;h.covering=null;regenTurn(h);refresh();
+  h.defending=false;h.covering=null;h.freeUsed={};regenTurn(h);refresh();
   while(true){
     const r=await ask(`${esc(h.name)}'s turn <span class="mut">· tap an enemy to attack it</span>`,[
       {v:'attack',label:'⚔️ Attack'},
@@ -2440,7 +2442,7 @@ async function heroTurn0(h){
     if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');const dh=Math.min(maxHp(h)-h.hp,Math.max(1,Math.ceil(maxHp(h)*.05)));if(dh>0){h.hp+=dh;fx(h.el,'💚');float(h.el,'+'+dh,'heal');refresh();logLine(`${h.name} catches their breath (+${dh} HP).`)}await sleep(450);return}
     if(c==='attack'){const t=await pickTarget('foe');if(!t)continue;await heroAttack(h,t);return}
     if(c==='skill'){
-      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${skN(h,k)}<small>${k==='cover'?'Free · 2 STA per hit taken':SKILLS[k].lbl||SKILLS[k].sta+' STA'}</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)||(k==='cover'&&(h.covering||h.sta<COVER_STA))})),{v:'back',label:'← Back'}]);
+      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${skN(h,k)}<small>${k==='cover'?'Free · 2 STA per hit taken':SKILLS[k].lbl||SKILLS[k].sta+' STA'}</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)||(k==='cover'&&(h.covering||h.sta<COVER_STA))||((k==='hide'||k==='cover')&&h.freeUsed&&h.freeUsed[k])||(k==='hide'&&B.foes.some(f=>f.hp>0&&f.taunt&&f.taunt.by===h))})),{v:'back',label:'← Back'}]);
       if(k==='back')continue;if(await useSkill(h,k))return;continue;
     }
     if(c==='special'){
@@ -2718,7 +2720,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.19';
+const VERSION='2.20';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
