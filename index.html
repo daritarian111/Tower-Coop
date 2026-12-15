@@ -481,10 +481,10 @@ const SKILLS={
   trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
   cover:{n:'Cover',sta:0,cost:45,req:{str:3,wis:2},d:'Free action: until your next turn you take hits aimed at an ally; each hit you take for them costs 2 Stamina, and your hit chance and dodge drop 30% meanwhile'},
   find:{n:'Find',sta:10,cost:60,req:{wis:2},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
-  hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish (30% + 2.5% per AGI + 2% per Luck): foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance'},
+  hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish (30% + 2.5% per AGI + 2% per Luck): foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance. A free action: it does not use your turn'},
   meditate:{n:'Meditate',sta:0,cost:15,req:{},lbl:'Uses your turn',d:'Use your turn to recover 5% Stamina and 5% MP (adds to normal regeneration and rings)'},
   taunt:{n:'Taunt',sta:4,cost:60,req:{str:3},d:'Pick one foe: for 2 rounds it can only attack you. Bosses shrug it off 30% of the time'},
-  backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4},d:'Only while hidden: strike one foe from the shadows. Always lands: 150% damage, or 200% on a critical hit'}
+  backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4},d:'Only while hidden: strike one foe from the shadows. Always lands: 250% damage, or 300% on a critical hit'}
 };
 const STAT_HELP=`<p><b>Every stat is at least 2 and at most 10.</b> Your class sets the starting values. Every 5 levels a hero earns 3 points to raise any stat except Luck. Luck is random and cannot be raised.</p>
 <p><b>Agility (AGI)</b><br>Dodge: (AGI + SPD) × 3%.<br>Light weapons (daggers, dirks and the like) use AGI for hit chance and bonus damage instead of Brawn.<br>Stamina: +1 max Stamina per point.<br>Skills: raises the chance of <i>Trip</i> and <i>Hide</i>, and Hide needs AGI 3. Multistrike uses your weapon stat for its hit chance.</p>
@@ -1091,7 +1091,7 @@ function infoHtml(h,t,k){
   if(t==='skill'){
     const sk=SKILLS[k];
     return `<h3 class="pix" style="margin:0 0 6px">${sk.n}</h3>`+L([sk.d+'.',`Costs ${sk.sta} Stamina.`,
-      k==='meditate'?`<b>Uses your turn.</b> Recover 5% of your max Stamina and 5% of your max MP. It stacks with your normal regeneration and any ring.`:k==='taunt'?`<b>Stamina 4.</b> Pick one foe: for 2 rounds it can only attack you (bosses shrug it off 30% of the time). A taunted foe shows 🎯 on your card.`:k==='trip'?`<b>Chance</b> = 44% + Agility × 6 + Wisdom × 2 + a bit of hidden Luck (−30% against bosses).`:k==='find'?`<b>Chance</b> = 50% + Wisdom × 2 (max 65%) = <b>${clamp(50+h.s.wis*2,50,65)}%</b>. Takes your turn; you pick a hidden creature.`:k==='hide'?`<b>Chance</b> = 30% + Agility + a little hidden Luck. While hidden, foes can’t hit you (area slams still do). Your next attack always hits for +10% damage, or your next Steal gets +15% chance, then you’re revealed. Casting a spell, tripping or throwing something also reveals you.`:'']);
+      k==='meditate'?`<b>Uses your turn.</b> Recover 5% of your max Stamina and 5% of your max MP. It stacks with your normal regeneration and any ring.`:k==='taunt'?`<b>Stamina 4.</b> Pick one foe: for 2 rounds it can only attack you (bosses shrug it off 30% of the time). A taunted foe shows 🎯 on your card.`:k==='trip'?`<b>Chance</b> = 44% + Agility × 6 + Wisdom × 2 + a bit of hidden Luck (−30% against bosses).`:k==='find'?`<b>Chance</b> = 50% + Wisdom × 2 (max 65%) = <b>${clamp(50+h.s.wis*2,50,65)}%</b>. Takes your turn; you pick a hidden creature.`:k==='hide'?`<b>Free action</b> (does not use your turn). <b>Chance</b> = 30% + 2.5% per Agility + 2% per Luck. While hidden, foes can’t hit you (area slams still do). Your next attack always hits for +10% damage, then you’re revealed. A Steal gets +15% chance and a successful Steal keeps you hidden; a failed one reveals you. Casting a spell, tripping or throwing something also reveals you.`:'']);
   }
   return '';
 }
@@ -2184,13 +2184,13 @@ async function useSkill(h,k){
     const ch=clamp(30+2.5*h.s.agi+luckOf(h)*2,5,95);
     if(Math.random()*100<ch){h.hidden=true;fx(h.el,'🫥');float(h.el,'Hidden!','heal');logLine(`${h.name} vanishes from view.`)}
     else{float(h.el,'Spotted','miss');logLine(`${h.name} is spotted.`)}
-    refresh();await sleep(650);return true;
+    refresh();await sleep(650);return false;   // free action: the turn goes on
   }
   if(k==='backstab'){
     if(!h.hidden){float(h.el,'Must be hidden','miss');logLine(`${h.name} must be hidden to backstab.`);await sleep(450);return false}
     const t=await pickTarget('foe');if(!t)return false;
     h.sta-=s.sta;refresh();
-    await heroAttack(h,t,{label:'Backstab',mult:1.5,critTotal:2,noHideBonus:true});return true;
+    await heroAttack(h,t,{label:'Backstab',mult:2.5,critTotal:3,noHideBonus:true});return true;
   }
   if(k==='find'){
     if(!B.foes.some(f=>f.hp>0&&f.burrowed)){float(h.el,'Nothing hidden','miss');logLine('No creature is hiding.');await sleep(500);return false}
@@ -2243,7 +2243,7 @@ async function useSpecial(h,k){
   if(k==='steal'){
     const t=await pickTarget('foe');if(!t)return false;
     if(STEAL_ONCE&&t.robbed){float(t.el,'Nothing left','miss');logLine(`${t.name} has nothing left to steal.`);await sleep(500);return false}
-    const shade=!!h.hidden;h.hidden=false;h.sta-=SPECIALS.steal.sta;refresh();logLine(shade?`${h.name} creeps up on ${t.name} from the shadows.`:`${h.name} tries to steal from ${t.name}.`);
+    const shade=!!h.hidden;h.sta-=SPECIALS.steal.sta;refresh();logLine(shade?`${h.name} creeps up on ${t.name} from the shadows.`:`${h.name} tries to steal from ${t.name}.`);
     await lunge(h.el,t.el,.7);
     if(Math.random()*100<(tier>=2?40:30)+(shade?15:0)){
       const topL=Math.max(...B.heroes.map(lvlOf)),[ga,gb]=goldRange(t.lvl||1),gold=topL-(t.lvl||1)>=ZERO_GOLD_GAP?0:Math.ceil(rnd(ga,gb)/2);   // half of what a kill would pay (round up); the kill payout itself is unchanged
@@ -2253,7 +2253,7 @@ async function useSpecial(h,k){
       const fam=Object.keys(FAMS)[rnd(0,Object.keys(FAMS).length-1)],ik=fam+'_'+grade;
       state.items[ik]=(state.items[ik]||0)+1;if(STEAL_ONCE)t.robbed=true;
       float(t.el,'Stolen!','crit');fx(t.el,'🤏');sfx('sp_steal');logLine(`${h.name} steals a ${ITEMS[ik].n}!`);save();
-    }else{float(t.el,'Failed','miss');logLine(`${h.name} comes up empty.`)}
+    }else{h.hidden=false;float(t.el,'Failed','miss');logLine(`${h.name} comes up empty.`)}
     refresh();await sleep(450);await back(h.el);return true;
   }
   if(k==='burst'){
@@ -2701,7 +2701,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.15';
+const VERSION='2.16';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
