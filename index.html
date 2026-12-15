@@ -371,6 +371,7 @@ const TONGUE_CHANCE=.6;   // King Frog: share of attacks that are tongue lashes
 const STATS=[['agi','Agility','Dodge · light weapons · Stamina · Trip & Hide'],['spd','Speed','Turn order · Dodge · Stamina'],['str','Brawn','HP · heavy weapons & armor · defense · HP regen'],['wil','Willpower','HP · MP & Stamina regen · magic defense'],['int','Intelligence','Max MP · Aptitude · spell power · Identify'],['wis','Wisdom','Aptitude · effect chance · skill requirements'],['luck','Luck','Crits · extra gold · lucky damage rolls · Hide, Steal & Trip odds']];
 
 const WEAPONS={
+  dirk:{n:'Dirk',t:'pierce',min:1,max:3,light:true,jab:true,cost:10,art:'dagger'},
   ratty_dirk:{n:'Rusty Short Sword',t:'blade',min:1,max:3,light:true,cost:10,art:'shortsword_rust'},
   rusty_sword:{n:'Rusty Sword',t:'blade',min:2,max:5,light:false,str:4,cost:10,art:'sword_rust',rig:'oneh'},
   ratty_bow:{n:'Weak Bow',t:'pierce',min:1,max:3,light:true,ranged:true,cost:10},
@@ -581,7 +582,7 @@ const CLASSES={
   brute:{n:'Brute',icon:'🪓',st:{str:5,agi:4,int:2,wis:1,spd:2,luck:3,wil:5},weapon:'rusty_sword',armor:'ratty_rags',spells:[],skills:['taunt'],special:'power'},
   lithe:{n:'Lithe',icon:'🏹',st:{str:3,agi:5,int:1,wis:2,spd:3,luck:4,wil:4},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
   caster:{n:'Spell Caster',icon:'🧙',st:{str:1,agi:2,int:5,wis:4,spd:3,luck:3,wil:4},weapon:'flicker_staff',armor:'ratty_rags',spells:[],pick:true,special:null},
-  slate:{n:'Thief',icon:'🗡️',st:{str:1,agi:5,int:2,wis:2,spd:3,luck:5,wil:4},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide','backstab'],special:'steal'}
+  slate:{n:'Thief',icon:'🗡️',st:{str:1,agi:5,int:2,wis:2,spd:3,luck:5,wil:4},weapon:'dirk',armor:'ratty_rags',spells:[],skills:['hide','backstab'],special:'steal'}
 };
 const KING={  // King Slime: hit its weakness and it shifts to the next colour
   green:{icon:'🟢',img:'slime_green',weak:['fire'],resist:['blade','pierce','blunt'],immune:[],next:'red'},
@@ -902,7 +903,7 @@ function portraitWeapon(h,ht){
   return `<img src="img/w/${wimg}.webp" alt="" style="position:absolute;width:${m.w*k}px;height:${m.h*k}px;left:calc(${L}% - ${m.gx*k}px);top:${T-m.gy*k}px;transform-origin:${m.gx*k}px ${m.gy*k}px;transform:rotate(${rot}deg);z-index:${big?0:2};pointer-events:none">`}
 const PORTPOS={back:{blade:[78,.15,194],bow:[76,.40,14],staff:[80,.44,8]},belt:{belt:[26,.50,190]}};
 const portrait=(h,ht)=>h.toon?`<span style="position:relative;display:inline-block;line-height:0;isolation:isolate">${portraitWeapon(h,ht)}<img src="img/${toonImg(h)}.webp" style="height:${ht}px;width:auto;position:relative;z-index:1" alt="${h.icon}" onerror="this.outerHTML='${h.icon}'"></span>`:heroImg(h,ht);
-const STARTW=['ratty_dirk','rusty_sword','rusty_hand_axe','rusty_mace','rusty_war_axe','rusty_war_hammer','ratty_bow','flicker_staff','static_staff','chill_staff','venom_staff'];
+const STARTW=['dirk','ratty_dirk','rusty_sword','rusty_hand_axe','rusty_mace','rusty_war_axe','rusty_war_hammer','ratty_bow','flicker_staff','static_staff','chill_staff','venom_staff'];
 function setDev(x,on){(x.heroes||[]).forEach(h=>{if(on){if(!x.dev)h._gp0=h.gold;h.gold=999999}else{h.gold=h._gp0||0;delete h._gp0}});x.dev=on}
 function slotInfo(n){try{const x=JSON.parse(localStorage.getItem(slotKey(n)));return x&&x.heroes?x:null}catch(e){return null}}
 function renderSlots(){
@@ -2193,6 +2194,8 @@ async function useSkill(h,k){
   const s=SKILLS[k];
   if(k==='hide'){
     if(h.hidden){float(h.el,'Already hidden','miss');return false}
+    if(h.hideTry===B.round){float(h.el,'Once per round','miss');logLine(`${h.name} already tried to hide this round.`);await sleep(450);return false}
+    h.hideTry=B.round;
     h.sta-=s.sta;refresh();logLine(`${h.name} tries to slip out of sight.`);
     const ch=clamp(30+2.5*h.s.agi+luckOf(h)*2,5,95);
     if(Math.random()*100<ch){h.hidden=true;fx(h.el,'🫥');float(h.el,'Hidden!','heal');logLine(`${h.name} vanishes from view.`)}
@@ -2714,7 +2717,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.17';
+const VERSION='2.18';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
