@@ -494,7 +494,7 @@ const STAT_HELP=`<p><b>Every stat is at least 2 and at most 10.</b> Your class s
 <p><b>Intelligence (INT)</b><br>Aptitude: adds to Aptitude (below).<br>Spell power: damage and healing = the spell's base + INT × the spell's tier multiplier. Cantrips such as Ember scale with INT as well.<br>Identify chance: 50% + INT × 8. Fear: 50% + 5% per INT or BRW, whichever is higher. Some armor adds dodge from INT.</p>
 <p><b>Wisdom (WIS)</b><br>Aptitude: adds to Aptitude (below).<br>Spell accuracy: spells hit 90% + WIS (spells ignore dodge).<br>Effects: Slow and Blind chance rise 6% per point of WIS.<br>Skills: every skill needs a little WIS (Trip, Cover and Hide need WIS 2).</p>
 <p><b>Aptitude (INT + WIS)</b><br>Max MP: 10, plus 3 per Aptitude point up to 5, plus 8 for every point above 5. Each level adds your full Aptitude in MP.<br>Spells: stronger spells need a minimum Aptitude.</p>
-<p><b>Luck (LCK)</b><br>Critical hit chance (+2% per point), bonus gold, a chance to re-roll weapon damage upward, and better odds with Hide, Steal and Trip. It is capped lower than the other stats: 3 at level 1, +1 every 5 levels, up to 8. Other stats cap at 5, +1 every 5 levels, up to 20.</p>
+<p><b>Luck (LCK)</b><br>Critical hit chance (+2% per point), bonus gold, a chance to re-roll weapon damage upward, and better odds with Hide, Steal and Trip. Like every other stat it caps at 5 on level 1, +1 every 5 levels, up to 20.</p>
 <p><b>Special actions</b><br><i>Power Attack</i>: a heavy blow, more damage but less accuracy (Brute; needs a heavy weapon).<br><i>Multistrike</i>: hit the same foe several times (Lithe; needs a light weapon or bow).<br><i>Steal</i>: try to snatch an item from a foe (Thief).<br><i>Burst</i>: cast a spell on everyone at once (Spell Caster).</p>
 <p><b>Attacks</b><br>Weapon hit chance = 88% + AGI or BRW − the target's dodge. Weapon damage = the weapon's roll + AGI or BRW + any training bonus.</p>`;
 const SN={agi:'AGI',spd:'SPD',str:'BRW',wil:'WIL',int:'INT',wis:'WIS'};
@@ -568,10 +568,10 @@ Object.entries(FAMS).forEach(([fk,f])=>(f.single?[['lo','',1,1]]:(f.tiers||TIERS
 }));
 Object.entries({lo:'Recovery Potion, Low',mid:'Recovery Potion, Medium',hi:'Recovery Potion, High'}).forEach(([t,n])=>{ITEMS['revive_'+t].n=n});
 const CLASSES={
-  brute:{n:'Brute',icon:'🪓',st:{agi:3,spd:2,str:5,wil:3,int:2,wis:3,luck:3},weapon:'rusty_sword',armor:'ratty_rags',spells:[],skills:['taunt'],special:'power'},
-  lithe:{n:'Lithe',icon:'🏹',st:{agi:5,spd:4,str:2,wil:2,int:3,wis:2,luck:3},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
-  caster:{n:'Spell Caster',icon:'🧙',st:{agi:2,spd:3,str:1,wil:3,int:5,wis:4,luck:3},weapon:'flicker_staff',armor:'ratty_rags',spells:[],pick:true,special:null},
-  slate:{n:'Thief',icon:'🗡️',st:{agi:5,spd:4,str:3,wil:2,int:2,wis:2,luck:3},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide','backstab'],special:'steal'}
+  brute:{n:'Brute',icon:'🪓',st:{str:5,agi:4,int:2,wis:1,spd:2,luck:3,wil:5},weapon:'rusty_sword',armor:'ratty_rags',spells:[],skills:['taunt'],special:'power'},
+  lithe:{n:'Lithe',icon:'🏹',st:{str:3,agi:5,int:1,wis:2,spd:3,luck:4,wil:4},weapon:'ratty_bow',armor:'ratty_rags',spells:[],special:'twin'},
+  caster:{n:'Spell Caster',icon:'🧙',st:{str:1,agi:2,int:5,wis:5,spd:3,luck:3,wil:4},weapon:'flicker_staff',armor:'ratty_rags',spells:[],pick:true,special:null},
+  slate:{n:'Thief',icon:'🗡️',st:{str:1,agi:5,int:2,wis:2,spd:3,luck:5,wil:4},weapon:'ratty_dirk',armor:'ratty_rags',spells:[],skills:['hide','backstab'],special:'steal'}
 };
 const KING={  // King Slime: hit its weakness and it shifts to the next colour
   green:{icon:'🟢',img:'slime_green',weak:['fire'],resist:['blade','pierce','blunt'],immune:[],next:'red'},
@@ -752,8 +752,8 @@ const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0))*(u.hasteOn?
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
 const statCost=(h,k)=>180*Math.pow(2,h.s[k]-1);   // (old gold price, no longer used)
 const luckOf=h=>{if(h.s&&h.s.luck==null)h.s.luck=3;return h.s?h.s.luck:3},
-  statCapAt=(k,L)=>k==='luck'?Math.min(8,3+Math.floor(L/5)):Math.min(20,5+Math.floor(L/5)),   // level-gated caps: Luck 3 / 4 / 5… (max 8), every other stat 5 / 6 / 7… (max 20), +1 every 5 levels
-  statCap=(h,k)=>statCapAt(k,lvlOf(h)),STAT_CAP1=5,statMin=k=>k==='luck'?1:2,STAT_POOL=21,STAT_BASE=()=>Object.fromEntries(STATS.map(([k])=>[k,statMin(k)])),STAT_START=1,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>Math.max(0,ptsEarned(lvlOf(h))-(h.spent||0));   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
+  statCapAt=(k,L)=>Math.min(20,5+Math.floor(L/5)),   // level-gated caps: Luck 3 / 4 / 5… (max 8), every other stat 5 / 6 / 7… (max 20), +1 every 5 levels
+  statCap=(h,k)=>statCapAt(k,lvlOf(h)),STAT_CAP1=5,statMin=k=>1,STAT_POOL=22,STAT_BASE=()=>Object.fromEntries(STATS.map(([k])=>[k,statMin(k)])),STAT_START=1,ptsEarned=L=>STAT_START+Math.floor(L/2)+Math.floor(L/5),statPts=h=>Math.max(0,ptsEarned(lvlOf(h))-(h.spent||0));   // 3 points to start, 1 every even level, +1 more at every 5th level (2,4,5,6,8,10,10,12,14,15,16…); any stat but Luck, up to 10   // 1→2 = 180, 2→3 = 360, 3→4 = 720 … (doubling)
 const critOf=(h,type)=>luckOf(h)*2+(type==='blade'||type==='blunt'?techSum(h,'sword','crit'):0);
 const critEffectChance=(h,type)=>clamp(15+critOf(h,type)+luckOf(h)*3+Math.round((wpn(h).sup||0)*20),0,90);
 const tierDesc=t=>[t.dmg&&`+${t.dmg} dmg`,t.hit&&`+${t.hit}% hit`,t.crit&&`+${t.crit}% crit`,t.splash&&`+${t.splash}% splash`,t.dr&&`+${t.dr} damage reduction`,t.dodge&&`+${t.dodge}% dodge`].filter(Boolean).join(' · ');
@@ -2701,7 +2701,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.13';
+const VERSION='2.14';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
