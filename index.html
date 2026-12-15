@@ -790,6 +790,7 @@ if(st.items)Object.keys(ITEMS).forEach(k=>{if(st.items[k]==null)st.items[k]=0});
 (st.heroes||[]).forEach(h=>{if(h.s&&h.s.luck==null)h.s.luck=3;h.ownC=h.ownC||[];h.ownN=h.ownN||[];if(h.armor==='studded')h.armor='leather';{const AM={greenwood_leather:'hide_leather',livingwood_leather:'wyrm_leather'};if(AM[h.armor])h.armor=AM[h.armor];if(h.ownA)h.ownA=h.ownA.map(a=>AM[a]||a).filter((a,i,r)=>r.indexOf(a)===i)}h.ownR=h.ownR||[];if(h.ownA){h.ownA=h.ownA.map(a=>a==='studded'?'leather':a).filter((a,i,r)=>r.indexOf(a)===i)}});
 if(!st.fv){st.fv=2;const bd=st.bossDown||{},nb={};let any=false;Object.keys(bd).forEach(k=>{if(bd[k]){nb[+k+1]=true;any=true}});if(any){nb[0]=true;st.bossDown=nb;st.floor=(st.floor||0)+1;st.maxFloor=(st.maxFloor||0)+1}}
 if(st.fv<3){const M=[0,1,4,6,8,12],nb={};Object.keys(st.bossDown||{}).forEach(k=>{if(st.bossDown[k]&&M[k]!=null)nb[M[k]]=true});st.bossDown=nb;st.floor=M[st.floor||0]!=null?M[st.floor||0]:0;st.maxFloor=M[st.maxFloor||0]!=null?M[st.maxFloor||0]:0;st.fights=0;st.fv=3}
+if(st.items)Object.keys(st.items).forEach(k=>{if(!ITEMS[k])delete st.items[k]});   // drop unknown items an old steal could have created
 (st.heroes||[]).forEach(h=>{if(h.skills&&h.skills.includes('identify')){h.skills=h.skills.filter(k=>k!=='identify');h.spells=h.spells||[];if(!h.spells.includes('identify'))h.spells.push('identify')}if(h.sta==null)h.sta=maxSta(h);h.sta=Math.min(h.sta,maxSta(h));if(h.mp>maxMp(h))h.mp=maxMp(h)});
 (st.heroes||[]).forEach(h=>{if(h.weapon==='breeze_staff')h.weapon='venom_staff';if(h.ownW)h.ownW=h.ownW.map(k=>k==='breeze_staff'?'venom_staff':k)});   // wind element retired: Breeze Staff became the Venom Staff
 (st.heroes||[]).forEach(h=>{if(h.spells)h.spells=h.spells.filter(k=>SPELLS[k]);if(h.spells&&h.spells.includes('heal')){h.spells=h.spells.filter(k=>k!=='heal');['mend2','mend3'].forEach(k=>{if(!h.spells.includes(k))h.spells.push(k)})}});   // old Heal becomes Heal III (Mend is now Heal I)
@@ -2266,7 +2267,7 @@ async function useSpecial(h,k){
       if(gold>0&&Math.random()<.7){h.gold=(h.gold||0)+gold;if(STEAL_ONCE)t.robbed=true;float(t.el,'Stolen!','crit');fx(t.el,'🤏');sfx('sp_steal');logLine(`${h.name} steals ${gold} gold from ${t.name}!`);save();refresh();await sleep(450);await back(h.el);return true}
       const r=Math.random();
       const grade=tier>=4&&r<.10?'hi':tier>=3&&r<(tier>=4?.30:.20)?'mid':'lo';
-      const fam=Object.keys(FAMS)[rnd(0,Object.keys(FAMS).length-1)],ik=fam+'_'+grade;
+      const fam=Object.keys(FAMS)[rnd(0,Object.keys(FAMS).length-1)];let ik=fam+'_'+grade;if(!ITEMS[ik])ik=fam+'_mid';if(!ITEMS[ik])ik=fam+'_lo';   // some families (Javelin, Antidote) have fewer grades
       state.items[ik]=(state.items[ik]||0)+1;if(STEAL_ONCE)t.robbed=true;
       float(t.el,'Stolen!','crit');fx(t.el,'🤏');sfx('sp_steal');logLine(`${h.name} steals a ${ITEMS[ik].n}!`);save();
     }else{h.hidden=false;float(t.el,'Failed','miss');logLine(`${h.name} comes up empty.`)}
@@ -2717,7 +2718,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.18';
+const VERSION='2.19';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
