@@ -471,22 +471,32 @@ const TIERCOST=[0,0,160,480,960],TIERN=['','','II','III','IV'];
 const DM=(k,t)=>['shock','icicle','firelance','envenom'].includes(k)?[1,1.5,2,2.5][t-1]:2**(t-1);   // attack spells: tiers II-IV deal x1.5 / x2 / x2.5 (base and Intelligence bonus); Drain doubles
 const GUARD_DR=[2,4,8,12];   // Shield (magic) and Barrier (physical) damage reduction by tier
 ['shock','icicle','firelance','envenom','drain','mend','shield','barrier','fear'].forEach(k=>{const s=SPELLS[k];s.tier=1;for(let t=2;t<=4;t++){const pk=t===2?k:k+(t-1),p=SPELLS[pk];
-  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),dm:DM(k,t),base:s.base?[Math.round(s.base[0]*DM(k,t)),Math.round(s.base[1]*DM(k,t))]:undefined,d:s.type==='shield'?`🔰 Ally takes ${GUARD_DR[t-1]} less magic damage for 2 rounds`:s.type==='barrier'?`🧱 Ally takes ${GUARD_DR[t-1]} less physical damage for 2 rounds`:s.d,minApt:s.minApt+2*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
-[[10,10,400],[14,25,800],[22,75,1500],[30,150,3500]].forEach(([mp,hp,cost],i)=>{const k=i?'revive'+(i+1):'revive';SPELLS[k]={n:'Revive'+(i?' '+TIERN[i+1]:''),mp,type:'revive',val:hp,tier:i+1,minApt:7,cost,prev:i?(i>1?'revive'+i:'revive'):undefined,d:`✨ Wake a fallen ally with ${hp} HP`}});
+  SPELLS[k+t]=Object.assign({},s,{n:s.n+' '+TIERN[t],tier:t,mp:Math.round(p.mp*1.7),dm:DM(k,t),base:s.base?[Math.round(s.base[0]*DM(k,t)),Math.round(s.base[1]*DM(k,t))]:undefined,d:s.type==='shield'?`🔰 Ally takes ${GUARD_DR[t-1]} less magic damage for 2 rounds`:s.type==='barrier'?`🧱 Ally takes ${GUARD_DR[t-1]} less physical damage for 2 rounds`:s.d,minApt:s.minApt+3*(t-1),cost:k==='drain'?s.cost*2**(t-1):TIERCOST[t],prev:pk})}});
+[[10,10,400],[14,25,800],[22,75,1500],[30,150,3500]].forEach(([mp,hp,cost],i)=>{const k=i?'revive'+(i+1):'revive';SPELLS[k]={n:'Revive'+(i?' '+TIERN[i+1]:''),mp,type:'revive',val:hp,tier:i+1,minApt:7+3*i,cost,prev:i?(i>1?'revive'+i:'revive'):undefined,d:`✨ Wake a fallen ally with ${hp} HP`}});
 SPELLS.mend.mp=7;SPELLS.mend2.mp=15;SPELLS.mend3.mp=30;SPELLS.mend4.mp=45;   // Heal I-IV
-delete SPELLS.fear3;delete SPELLS.fear4;delete SPELLS.drain4;   // Drain runs I-III at 720 / 1440 / 2880 (Training ladder steps 3-5)
+delete SPELLS.fear3;delete SPELLS.fear4;
+// Drain I-IV (720 / 1440 / 2880 / 5760): damage is 75% of the matching attack spell of the same tier (Shock), and it heals you for half of what it deals
+[1,2,3,4].forEach(t=>{const dk='drain'+(t>1?t:''),sk='shock'+(t>1?t:'');SPELLS[dk].base=SPELLS[sk].base.map(x=>Math.max(1,Math.round(x*.75)))});
 Object.assign(SPELLS.fear2,{cost:450,d:'😱 One foe: 50% + 5% per Intelligence or Brawn (higher). Dodge −25 and +25% damage taken for 2 rounds'});
 const spellTag=(s,h)=>{const b=h?spBonus(h,s)+techSum(h,'magic','dmg')+staffPow(h,s):0,r=s.base?(s.base[0]+b)+'-'+(s.base[1]+b):'';return s.type==='heal'?'💚 heals '+Math.round((HEAL_PCT[(s.tier||1)-1]+(h?healInt(h):0))*100)+'% max HP':s.type==='drain'?ICON[s.el]+' '+r+' · heals you for half':s.el==='poison'?ICON[s.el]+' '+r+' · poison 25%/round':s.type?s.d:ICON[s.el]+' '+r};
 const SKILLS={
-  trip:{n:'Trip',sta:2,cost:45,req:{str:4,wis:2},d:'Chance to make a foe lose its next turn (Agility, Wisdom)'},
-  cover:{n:'Cover',sta:0,cost:45,req:{str:3,wis:2},d:'Free action: until your next turn you take hits aimed at an ally; each hit you take for them costs 2 Stamina, and your hit chance and dodge drop 30% meanwhile'},
-  find:{n:'Find',sta:10,cost:60,req:{wis:2},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
-  hide:{n:'Hide',sta:2,cost:60,req:{agi:3,wis:2},d:'Chance to vanish (30% + 2.5% per AGI + 2% per Luck): foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance. A free action: it does not use your turn'},
-  meditate:{n:'Meditate',sta:0,cost:15,req:{},lbl:'Uses your turn',d:'Use your turn to recover 5% Stamina and 5% MP (adds to normal regeneration and rings)'},
-  taunt:{n:'Taunt',sta:4,cost:60,req:{str:3},d:'Pick one foe: for 2 rounds it can only attack you. Bosses shrug it off 30% of the time'},
-  backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4},d:'Only while hidden: strike one foe from the shadows. Always lands: 250% damage, or 300% on a critical hit'}
+  trip:{n:'Trip',sta:2,cost:45,req:{str:4,spd:3},tiered:1,d:'Chance to make a foe lose its next turn (Agility, Wisdom). A tripped foe also loses 10% dodge for 2 rounds'},
+  cover:{n:'Cover',sta:0,cost:45,req:{str:4,wil:3},tiered:1,d:'Free action: until your next turn you take hits aimed at an ally; each hit you take for them costs 2 Stamina, and your hit chance and dodge drop 30% meanwhile'},
+  find:{n:'Find',sta:10,cost:60,req:{int:4,wis:3},d:'Take your turn to flush out a hidden (burrowed) creature: 50% + 2% per Wisdom, up to 65%'},
+  hide:{n:'Hide',sta:2,cost:60,req:{spd:3,luck:3},d:'Chance to vanish (30% + 2.5% per AGI + 2% per Luck): foes can’t hit you, your next attack always lands for +10% damage, and your next Steal gets +15% chance. A free action: it does not use your turn'},
+  meditate:{n:'Meditate',sta:0,cost:15,req:{wil:4,wis:3},tiered:1,lbl:'Uses your turn',d:'Use your turn to recover 5% Stamina and 5% MP (adds to normal regeneration and rings)'},
+  taunt:{n:'Taunt',sta:4,cost:60,req:{str:4,wil:3},d:'Pick one foe: for 2 rounds it can only attack you. Bosses shrug it off 30% of the time'},
+  backstab:{n:'Backstab',sta:6,cost:90,req:{agi:4,spd:3},d:'Only while hidden: strike one foe from the shadows. Always lands: 250% damage, or 300% on a critical hit'}
 };
-const STAT_HELP=`<p><b>Every stat is at least 2 and at most 10.</b> Your class sets the starting values. Every 5 levels a hero earns 3 points to raise any stat except Luck. Luck is random and cannot be raised.</p>
+// Skill tiers (Trip, Cover, Meditate): upgrade costs for tiers II / III / IV; the skill must be owned
+const SKUP={trip:[150,450,1350],cover:[150,450,1350],meditate:[60,180,540]};
+const skT=(h,k)=>Math.min(4,Math.max(1,(h.skT&&h.skT[k])||1));
+const skN=(h,k)=>SKILLS[k].n+(skT(h,k)>1?' '+TIERN[skT(h,k)]:'');
+const COVER_T={mul:[.7,.75,.8,.85],dr:[1,1,.8,.75]};   // hit/dodge multiplier while covering; share of damage the cover-er takes
+const coverMul=u=>u.covering?COVER_T.mul[(u.isHero?skT(u,'cover'):1)-1]:1;
+const MED_PCT=[5,10,15,20],TRIP_DOD=[10,15,20,30],TRIP_RND=[2,2,3,3];
+const skDesc=(h,k)=>{const T=h?skT(h,k):1;return k==='trip'?`Chance to make a foe lose its next turn; on a success it also loses ${TRIP_DOD[T-1]} dodge for ${TRIP_RND[T-1]} rounds`:k==='cover'?`Free action: until your next turn you take hits aimed at an ally (each costs 2 Stamina). Your hit chance and dodge drop ${Math.round((1-COVER_T.mul[T-1])*100)}% meanwhile`+(COVER_T.dr[T-1]<1?`, and you take only ${Math.round(COVER_T.dr[T-1]*100)}% of the damage you cover`:''):k==='meditate'?`Use your turn to recover ${MED_PCT[T-1]}% Stamina and ${MED_PCT[T-1]}% MP (adds to normal regeneration and rings)`:SKILLS[k].d};
+const STAT_HELP=`<p><b>Every stat is at least 1.</b> Your class sets the starting values. You earn stat points as you level up, and every stat (Luck included) has a cap that rises as you do: 5 at level 1, +1 every 5 levels, up to 20.</p>
 <p><b>Agility (AGI)</b><br>Dodge: (AGI + SPD) × 3%.<br>Light weapons (daggers, dirks and the like) use AGI for hit chance and bonus damage instead of Brawn.<br>Stamina: +1 max Stamina per point.<br>Skills: raises the chance of <i>Trip</i> and <i>Hide</i>, and Hide needs AGI 3. Multistrike uses your weapon stat for its hit chance.</p>
 <p><b>Speed (SPD)</b><br>Turn order: the faster hero acts first.<br>Dodge: counts in the dodge formula above. Heavy armor lowers it.<br>Stamina: +15 max Stamina per point (it powers Power Attack, Multistrike, Trip and Hide), +1 per level, base 20, capped at 150. Stamina only recovers 10% after each fight, and fully after a boss.</p>
 <p><b>Brawn (BRW)</b><br>HP: +5 max HP per point, plus extra HP each level.<br>Heavy weapons (swords, axes, hammers, bows and the like) use BRW for hit chance and bonus damage.<br>Gear: many weapons and armors need a minimum BRW.<br>Defense: +1 for every 4 BRW. HP regen: +1 HP per turn for every 4 BRW.<br>Skills: Trip needs BRW 4, Cover needs BRW 3.</p>
@@ -732,7 +742,7 @@ const healAmt=(h,sp,t)=>Math.max(1,Math.round(maxHp(t||h)*(HEAL_PCT[(sp.tier||1)
 const guardBonus=h=>Math.round((wpn(h).sup||0)*4);   // Guardian staves strengthen Shield and Barrier
 const staffPow=(h,sp)=>{const w=wpn(h),i=h.s.int;return sp&&sp.base&&sp.type!=='heal'?Math.floor(i*(w.mi||0))+(w.t&&sp.el&&w.t===sp.el?Math.floor(i/2):0):0};   // staves add a share of Intelligence to damage spells; an elemental staff adds all of it to spells of its own element
 const spBonus=(h,sp)=>sp.cantrip?cantripFlat(h)+Math.floor(h.s.int*cantripInt(lvlOf(h))):Math.floor(h.s.int*spMul(sp));   // flat spell bonus: Intelligence x tier multiplier
-const COVER_MUL=.7,COVER_STA=2,spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98)*(h.covering?COVER_MUL:1);
+const COVER_STA=2,spellHit=h=>Math.random()*100<clamp(90+h.s.wis,50,98)*coverMul(h);
 const effChance=(h,b)=>clamp(b+h.s.wis*6+Math.round((wpn(h).sup||0)*25),10,90);
 const rollDmg=(lo,hi,lk)=>{let r=rnd(lo,hi);if(Math.random()<lk*.05)r=Math.max(r,rnd(lo,hi));return r};   // Luck: a chance to re-roll upward
 const regenTurn=h=>{const R=ringOf(h),rv=st=>R&&R.st===st?R.v:0,m=maxHp(h),hp=Math.max(Math.floor(h.s.str/4),rv('hp'));if(hp)h.hp=Math.min(m,h.hp+hp);const mp=Math.max(hasMp(h)&&h.s.wil>=3?Math.floor(h.s.wil/3):0,hasMp(h)?rv('mp'):0);if(mp)h.mp=Math.min(maxMp(h),h.mp+mp);if(hasSta(h))h.sta=Math.min(maxSta(h),(h.sta||0)+Math.max(1+Math.floor(h.s.wil/3),rv('sta')))};   // a ring and natural regeneration never stack: the higher one applies
@@ -746,7 +756,7 @@ const lvEdge=(h,f)=>clamp(lvlOf(h)-(f.lvl||1),0,5);   // each level a hero has o
 const lvDmg=h=>Math.floor((lvlOf(h)-1)/2);   // weapon strikes grow +1 per 2 levels
 const defOf=h=>arm(h).def+techSum(h,'defense','dr')+Math.floor(h.s.str/4);   // Brawn: natural physical defense
 const spdOf=h=>Math.max(0,h.s.spd-arm(h).pen+(arm(h).spb||0));
-const dodgeOf=u=>Math.max(0,(u.covering?COVER_MUL:1)*(u.isHero?Math.round(clamp(((u.s.agi+spdOf(u))*3+(arm(u).intd||0)*u.s.int+techSum(u,'defense','dodge'))*(arm(u).dm??1),0,75)):u.dodge)-(u.fear?u.fear.dod:0));
+const dodgeOf=u=>Math.max(0,coverMul(u)*(u.isHero?Math.round(clamp(((u.s.agi+spdOf(u))*3+(arm(u).intd||0)*u.s.int+techSum(u,'defense','dodge'))*(arm(u).dm??1),0,75)):u.dodge)-(u.fear?u.fear.dod:0)-(u.trip?u.trip.d:0));
 function applyFear(t,by,sp){if(sImm(t,'fear')){float(t.el,'Immune','miss');logLine(`${t.name} cannot be frightened.`);return}const T=(sp.tier||1)>=2;t.fear={by,left:T?2:1,dod:T?25:20,fresh:true};fx(t.el,'😱');float(t.el,'Terrified!','crit');refresh()}   // Fear: less dodge, +25% damage taken, until the end of the caster's next turn (two turns for tier II)
 const effSpd=u=>Math.max(0,(u.isHero?spdOf(u):u.spd)-(u.slow>0?2:0))*(u.hasteOn?2:1);
 const mhp=u=>u.isHero?maxHp(u):u.maxHp;
@@ -1001,7 +1011,8 @@ function renderShop(){
     }).join('');
   }else if(tab==='skills'){
     body=Object.keys(SKILLS).map(k=>{const s=SKILLS[k],own=h.skills.includes(k);
-      return rowI(s.n+` <span class="mut sm">${s.lbl||s.sta+' STA'}</span>`,s.d+(reqTxt(s.req)?` · needs ${reqTxt(s.req)}`:''),own?btn('Learned','x',{},true):!reqOk(h,s.req)?btn('Needs '+reqTxt(s.req),'x',{},true):btn(`${s.cost} GP`,'buy',{t:'skill',k},h.gold<s.cost))}).join('');
+      const T=own?skT(h,k):1,up=own&&s.tiered&&T<4,uc=up?SKUP[k][T-1]:0;
+      return rowI(skN(h,k)+` <span class="mut sm">${s.lbl||s.sta+' STA'}</span>`,skDesc(h,k)+(own?'':(reqTxt(s.req)?` · needs ${reqTxt(s.req)}`:'')),own?(up?btn(`Tier ${TIERN[T+1]} · ${uc} GP`,'buy',{t:'skillup',k},h.gold<uc):btn(s.tiered?'Max tier':'Learned','x',{},true)):!reqOk(h,s.req)?btn('Needs '+reqTxt(s.req),'x',{},true):btn(`${s.cost} GP`,'buy',{t:'skill',k},h.gold<s.cost))}).join('');
   }else if(tab==='magic'){
     const spl=Object.keys(SPELLS).filter(k=>!SPELLS[k].prev||h.spells.includes(SPELLS[k].prev));
     body=`<div class="mut sm" style="margin-bottom:6px">Your Aptitude: ${apt(h)}</div>`+spGroups(spl,k=>{const s=SPELLS[k],own=h.spells.includes(k),locked=apt(h)<s.minApt;
@@ -1119,7 +1130,7 @@ function renderSheet(){
       +`<div class="mt">Ring</div>`+((h.ownR||[]).length?h.ownR.map(k=>rowT('ring',k,RINGS[k].n,ringDesc(k),h.ring===k?btn('Equipped','sheetEquip',{t:'ring',k:null}):btn('Equip','sheetEquip',{t:'ring',k}))).join(''):'<div class="mut sm">None owned. Buy at the Item Shop.</div>')+'<div class="mut sm">Rings can’t be changed during a fight.</div>'
       +`<div class="mt">Party items</div><div class="sm">${Object.keys(ITEMS).filter(k=>state.items[k]>0).map(k=>`${iimg(ITEMS[k].fam,22)} ${ITEMS[k].n} ×${state.items[k]}`).join(' · ')||'<span class="mut">None</span>'}</div>`;
   }else if(tab==='skills'){
-    body=h.skills.length?h.skills.map(k=>rowT('skill',k,`${SKILLS[k].n} <span class="mut sm">${SKILLS[k].sta} STA</span>`,SKILLS[k].d,'')).join(''):'<div class="mut" style="padding:10px">No skills learned yet. Learn them in Train & Shop.</div>';
+    body=h.skills.length?h.skills.map(k=>rowT('skill',k,`${skN(h,k)} <span class="mut sm">${SKILLS[k].sta} STA</span>`,skDesc(h,k),'')).join(''):'<div class="mut" style="padding:10px">No skills learned yet. Learn them in Train & Shop.</div>';
   }else if(tab==='specials'){
     const ks=Object.keys(h.specials||{});
     body=ks.length?ks.map(k=>{const t=h.specials[k];return rowT('special',k,`${specName(k,t)} <span class="mut sm">Tier ${t} · ${specMpTxt(h,k)}</span>`,tierText(k,t),'')}).join(''):'<div class="mut" style="padding:10px">No special attacks learned yet. Learn them in Train & Shop.</div>';
@@ -1244,6 +1255,7 @@ const A={
     else if(t==='charm'){h.ownC=h.ownC||[];if(!h.ownC.includes(k)){if(!pay(CHARMS[k].cost))return;h.ownC.push(k)}h.charm=k}
     else if(t==='neck'){h.ownN=h.ownN||[];if(!h.ownN.includes(k)){if(!pay(NECKS[k].cost))return;h.ownN.push(k)}h.neck=k}
     else if(t==='ring'){h.ownR=h.ownR||[];if(!h.ownR.includes(k)){if(!pay(RINGS[k].cost))return;h.ownR.push(k)}h.ring=k}
+    else if(t==='skillup'){const T=skT(h,k);if(!SKILLS[k].tiered||T>=4||!pay(SKUP[k][T-1]))return;h.skT=h.skT||{};h.skT[k]=T+1}
     else if(t==='skill'){if(!reqOk(h,SKILLS[k].req)||!pay(SKILLS[k].cost))return;h.skills.push(k)}
     else if(t==='spell'){if(apt(h)<SPELLS[k].minApt||(SPELLS[k].prev&&!h.spells.includes(SPELLS[k].prev))||!pay(SPELLS[k].cost))return;h.spells.push(k)}
     else if(t==='tech'){const nx=TECHLINES[k].tiers[h.tech[k]];if(!nx||!pay(nx.cost))return;h.tech[k]++}
@@ -2039,6 +2051,7 @@ function die(u){if(!u.isHero)sfx('foedie');logLine(u.isHero?`${u.name} falls!`:`
 async function hurt(u,dmg,o={}){
   if(dmg<=0){float(u.el,'Immune','miss');logLine(`${u.name} is immune!`);await sleep(450);return}
   if(u.fear)dmg=Math.ceil(dmg*1.25);
+  if(u._dr){dmg=Math.max(1,Math.ceil(dmg*u._dr));u._dr=null}
   u.hp=Math.max(0,u.hp-dmg);
   if(u.isHero&&!o.quiet)sfx('hit_t'+u.toon);   // each hero has their own pain grunt
   u.el.classList.add('hit');if(u.isHero&&hasRig(u)&&u.hp>0)setPose(u,'hurt');
@@ -2087,7 +2100,7 @@ async function heroAttack(h,t,o={}){
   else{if(rig&&!w.jab){setPose(h,'wind');await sleep(220)}else if(w.jab){if(rig){setPose(h,'wind');await sleep(260)}else await sleep(120)};if(!o.stay)await lunge(h.el,t.el,.85);else await sleep(120);if(rig)setPose(h,'hit');if(w.t==='blade'||w.jab)sfx('swing')}
   const line=w.t==='blade'||(w.t==='blunt'&&!w.mi&&!w.sup)?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
   const sure=!!h.hidden;h.hidden=false;   // a successful Hide: this attack always lands and deals +10%
-  const chance=clamp(88-dodgeOf(t)+(w.light?h.s.agi:h.s.str)+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)+2*lvEdge(h,t)-(o.penalty||0),20,98)*(h.covering?COVER_MUL:1);
+  const chance=clamp(88-dodgeOf(t)+(w.light?h.s.agi:h.s.str)+(line?techSum(h,line,'hit'):0)+(h.blessBy?5:0)+2*lvEdge(h,t)-(o.penalty||0),20,98)*coverMul(h);
   if(!sure&&Math.random()*100>=chance){float(t.el,'Miss','miss');logLine('…and misses.')}
   else{
     if(sure)logLine(`${h.name} strikes from the shadows!`);
@@ -2202,7 +2215,7 @@ async function useSkill(h,k){
     refresh();await sleep(650);return true;
   }
   if(k==='meditate'){
-    const a=hasSta(h)?Math.max(1,Math.ceil(maxSta(h)*.05)):0,b=hasMp(h)?Math.max(1,Math.ceil(maxMp(h)*.05)):0;
+    const mp_=MED_PCT[skT(h,'meditate')-1]/100,a=hasSta(h)?Math.max(1,Math.ceil(maxSta(h)*mp_)):0,b=hasMp(h)?Math.max(1,Math.ceil(maxMp(h)*mp_)):0;
     h.sta=Math.min(maxSta(h),(h.sta||0)+a);h.mp=Math.min(maxMp(h),h.mp+b);fx(h.el,'🧘');float(h.el,`+${a} STA${b?' +'+b+' MP':''}`,'heal');logLine(`${h.name} meditates.`);refresh();await sleep(650);return true;
   }
   if(k==='taunt'){
@@ -2216,7 +2229,7 @@ async function useSkill(h,k){
     h.hidden=false;h.sta-=s.sta;refresh();logLine(`${h.name} tries to trip ${t.name}.`);
     await lunge(h.el,t.el,.85);
     const ch=clamp(44+h.s.agi*6+h.s.wis*2+luckOf(h)*2-(t.boss?30:0),10,95);
-    if(Math.random()*100<ch){t.stun=Math.max(t.stun,1);float(t.el,'Tripped!','crit');fx(t.el,'💫')}else float(t.el,'Missed','miss');
+    if(Math.random()*100<ch){const T=skT(h,'trip');t.stun=Math.max(t.stun,1);t.trip={d:TRIP_DOD[T-1],left:TRIP_RND[T-1]};float(t.el,'Tripped!','crit');fx(t.el,'💫')}else float(t.el,'Missed','miss');
     refresh();await sleep(350);await back(h.el);return true;
   }
   if(k==='cover'){
@@ -2423,7 +2436,7 @@ async function heroTurn0(h){
     if(c==='defend'){h.defending=true;logLine(`${h.name} braces for impact.`);float(h.el,'Guard','heal');const dh=Math.min(maxHp(h)-h.hp,Math.max(1,Math.ceil(maxHp(h)*.05)));if(dh>0){h.hp+=dh;fx(h.el,'💚');float(h.el,'+'+dh,'heal');refresh();logLine(`${h.name} catches their breath (+${dh} HP).`)}await sleep(450);return}
     if(c==='attack'){const t=await pickTarget('foe');if(!t)continue;await heroAttack(h,t);return}
     if(c==='skill'){
-      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${SKILLS[k].n}<small>${k==='cover'?'Free · 2 STA per hit taken':SKILLS[k].lbl||SKILLS[k].sta+' STA'}</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)||(k==='cover'&&(h.covering||h.sta<COVER_STA))})),{v:'back',label:'← Back'}]);
+      const k=await ask('Skills',[...h.skills.map(k=>({v:k,label:`${skN(h,k)}<small>${k==='cover'?'Free · 2 STA per hit taken':SKILLS[k].lbl||SKILLS[k].sta+' STA'}</small>`,disabled:h.sta<SKILLS[k].sta||(k==='backstab'&&!h.hidden)||(k==='cover'&&(h.covering||h.sta<COVER_STA))})),{v:'back',label:'← Back'}]);
       if(k==='back')continue;if(await useSkill(h,k))return;continue;
     }
     if(c==='special'){
@@ -2516,7 +2529,7 @@ async function voidTurn(f){
   if(f.sinceL>=3||(f.sinceL>=2&&Math.random()<.4)){f.sinceL=0;logLine(`${f.name} calls down lightning on the party!`);await voidSweep(f,.6,'⚡','roar');return}
   f.sinceL++;
   const alive=B.heroes.filter(h=>h.hp>0);let t=foeTargetNow(f);
-  const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);if(cov){const ot=t;cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov;B._cj=cov;refresh();await lunge(cov.el,ot.el,1)}
+  const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);if(cov){const ot=t;cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov;cov._dr=COVER_T.dr[skT(cov,'cover')-1];B._cj=cov;refresh();await lunge(cov.el,ot.el,1)}
   await foeAttack(f,t,false);
 }
 /* ---- Four-Headed Dragon sprite ---- */
@@ -2574,7 +2587,7 @@ async function foeTurn0(f){
   const alive=B.heroes.filter(h=>h.hp>0);
   let t=foeTargetNow(f);
   const cov=alive.find(x=>x.covering===t&&x!==t&&x.sta>=COVER_STA);
-  if(cov){const ot=t;cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov;B._cj=cov;refresh();await lunge(cov.el,ot.el,1)}
+  if(cov){const ot=t;cov.sta-=COVER_STA;logLine(`${cov.name} covers ${t.name}! (−${COVER_STA} STA)`);t=cov;cov._dr=COVER_T.dr[skT(cov,'cover')-1];B._cj=cov;refresh();await lunge(cov.el,ot.el,1)}
   if(f.tongue&&Math.random()<TONGUE_CHANCE){logLine(`${f.name} lashes out with its tongue at ${t.name}!`);await tongueLash(f,t);return}
   if(f.roar&&Math.random()<f.roar&&!t.fear){await foeRoar(f,t);return}
   if(!f.atks&&!f.castV)logLine(`${f.name} attacks ${t.name}.`);
@@ -2701,7 +2714,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.16';
+const VERSION='2.17';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg2_c'],3:['bg2_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg4_c'],11:['bg4_c'],12:['bg1_c'],13:['bg1_c'],14:['bg4_c'],15:['bg4_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
@@ -2755,7 +2768,7 @@ async function startBattle(boss){
     if(foes[0].head&&(B.round+1)%4===0&&foes.some(f=>f.hp>0))logLine('The heads rear back… a breath is coming!');
     if(boss&&!foes[0].noSlam&&(B.round+1)%3===0)logLine(`${foes[0].name} rumbles… a slam is coming!`);
     if(B.foes[0]&&B.foes[0].voidd&&(B.round+1)%4===0)logLine(`${B.foes[0].name} draws a deep breath… a roar is coming!`);
-    foes.forEach(f=>{if(f.taunt&&(--f.taunt.left<=0||f.taunt.by.hp<=0))f.taunt=null});
+    foes.forEach(f=>{if(f.taunt&&(--f.taunt.left<=0||f.taunt.by.hp<=0))f.taunt=null;if(f.trip&&--f.trip.left<=0)f.trip=null});
     foes.filter(f=>f.hp>0).forEach(f=>{f.tgt=pickFoeTarget(f)});   // every foe picks its target now and keeps it until it acts (or a taunt changes it)
     const order=[...heroes.filter(h=>h.hp>0),...foes.filter(f=>f.hp>0)]
       .map(u=>({u,k:effSpd(u)+(u.isHero?luckOf(u)*.01:0)+Math.random()*.5})).sort((a,b)=>b.k-a.k).map(x=>x.u);
@@ -2768,7 +2781,7 @@ async function startBattle(boss){
       B.passed.add(u);if(u.hp<=0)return false;B.acted.add(u);
       renderOrder(order,u);setActive(u);
       if(u.isHero)await heroTurn(u);else await foeTurn(u);
-      if(B._cj){const c=B._cj;B._cj=null;if(c.el)await back(c.el)}   // the cover-er steps back after the blow
+      if(B._cj){const c=B._cj;B._cj=null;c._dr=null;if(c.el)await back(c.el)}   // the cover-er steps back after the blow
       if(u.isHero&&u.blessCast!=null&&B.round>u.blessCast){heroes.forEach(x=>{if(x.blessBy===u.id)x.blessBy=null});u.blessCast=null;refresh()}
       [...heroes,...foes].forEach(x=>{if(x.fear&&x.fear.by===u){if(x.fear.fresh)x.fear.fresh=false;else if(--x.fear.left<=0){x.fear=null;refresh()}}});
       setActive(null);
