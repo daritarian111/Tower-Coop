@@ -2543,7 +2543,7 @@ async function voidTurn(f){
 const DRB=[[2.3,10.7,22,35,'dn'],[23,1,24.5,28,'dn dn3'],[39.6,14.7,17,31,'dn'],[52,17,22.6,27.6,'dn dn2']];
 // One full-body frame per combination of fallen heads ("i" alive / "d" fallen, in head order), 16 in all: img/dg_iiii.webp ... dg_dddd.webp.
 // Attack frames (img/dg_Aiii.webp: capital A marks the attacking head) are used once their names are listed in DGATK.
-const DGATK=new Set(['Aiii','Adii','Aidi','Aiid','Addi','Adid','Aidd','Addd']);
+const DGATK=new Set(['Aiii','Adii','Aidi','Aiid','Addi','Adid','Aidd','Addd','iAii','dAii','iAdi','iAid','dAdi','dAid','iAdd','dAdd']);
 const dragMask=()=>B.foes.slice(0,4).map(h=>h&&h.hp<=0?'d':'i').join('');
 const dragName=D=>{if(D.dead)return'dddd';let m=dragMask();const k=['fire','lightning','ice','poison'].indexOf(D.atk);if(k>=0){const a=m.slice(0,k)+'A'+m.slice(k+1);if(DGATK.has(a))return a}return m};
 const dragPreload=()=>{const L=[];for(let n=0;n<16;n++)L.push([0,1,2,3].map(b=>n>>b&1?'d':'i').join(''));DGATK.forEach(a=>L.push(a));
@@ -2724,7 +2724,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.26';
+const VERSION='2.27';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg7_c'],3:['bg7_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg9_c'],11:['bg9_c'],12:['bg6_c'],13:['bg6_c'],14:['bg8_c'],15:['bg8_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg5_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
