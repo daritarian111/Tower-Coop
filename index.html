@@ -2475,13 +2475,14 @@ async function heroTurn(h){
 const ABIL={1:{n:'Shockwave',d:'Every foe takes 80% of Chad’s Static damage.'},2:{n:'Triple Strike',d:'Three hits of Static damage on the foe with the most HP.'},3:{n:'Aegis',d:'Shield and Barrier on the whole party for 3 rounds (2 DR, +1 per 10 levels).'},4:{n:'Soul Burst',d:'Every foe takes 60% of Static damage; the party heals 35% of it.'}};
 const abThr=h=>Math.max(1,Math.ceil(maxHp(h)*.6));   // charge needed: 60% of max HP taken as damage
 const abReady=h=>!!ABIL[h.toon]&&h.hp>0&&(h.abChg||0)>=abThr(h);
-// "Static damage": the biggest plain hit the hero can make (weapon strike or cantrip). Power Attack, Backstab, Multistrike and tiered spells don't count.
-function staticDmg(h){
-  const w=wpn(h),stat=w.light?h.s.agi:h.s.str,line=w.t==='blade'||(w.t==='blunt'&&!w.mi&&!w.sup)?'sword':w.t==='pierce'?(w.ranged?'bow':'sword'):null;
-  let best=w.max+stat+lvDmg(h)+(line?techSum(h,line,'dmg'):0);
-  (h.spells||[]).forEach(k=>{const sp=SPELLS[k];if(sp&&sp.cantrip&&sp.base)best=Math.max(best,sp.base[1]+spBonus(h,sp)+techSum(h,'magic','dmg')+staffPow(h,sp))});
-  return Math.max(1,best);
+// Static damage (what hero abilities scale from): 120% of an average Brute swing at the same level, with the weapon, Brawn and Melee training a Brute would normally have.
+// Steps every 5 levels (1-4, 5-9, 10-14 …) and ignores the hero's own weapon, stats and training.
+function brAvg(L){
+  const k=Math.floor(L/5),Lb=Math.max(1,k*5),wav=L<5?8:L<15?11.5:L<25?16:21,   // Iron / Steel / Adamantine / Oricalcum two-hander average
+    str=Math.min(20,5+k),lv=Math.floor((Lb-1)/2),tr=[0,4,10,18,28][Math.min(4,k)];   // Brawn at its level cap; Melee training tiers 1-4 at levels 5/10/15/20
+  return wav+str+lv+tr;
 }
+function staticDmg(h){return Math.max(1,Math.round(1.2*brAvg(lvlOf(h))))}
 function abTap(h){
   if(!ABIL[h.toon])return;
   if(h.hp<=0)return;
@@ -2822,7 +2823,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.35';
+const VERSION='2.36';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg7_c'],3:['bg7_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg9_c'],11:['bg9_c'],12:['bg6_c'],13:['bg6_c'],14:['bg8_c'],15:['bg8_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg10_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
