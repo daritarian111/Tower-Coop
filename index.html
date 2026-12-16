@@ -198,10 +198,9 @@ button.ghost{background:none;border-color:transparent;color:var(--mut);font-size
 
 #abil{position:fixed;left:6px;top:34px;z-index:31;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 #abil .ab{pointer-events:auto;position:relative;width:44px;height:44px;min-height:0;padding:3px;border-radius:50%;border:0;background:conic-gradient(#ffcf5a calc(var(--p)*1%),#3b3350 0);box-shadow:0 1px 6px #000a;display:flex;align-items:center;justify-content:center;overflow:visible}
-#abil .ab img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#1a1426;display:block}
-#abil .ab img.em{position:absolute;right:-9px;top:-9px;width:24px;height:24px;border-radius:0;background:none;object-fit:contain;filter:grayscale(1) brightness(.55);pointer-events:none}
-#abil .ab.rdy img.em{filter:drop-shadow(0 0 5px #ffb347);animation:abspin 3s linear infinite}
-@keyframes abspin{to{transform:rotate(360deg)}}
+#abil .ab img.em{width:100%;height:100%;border-radius:50%;object-fit:contain;background:#1a1426;display:block;filter:grayscale(1) brightness(.5)}
+#abil .ab.rdy img.em{filter:none}
+#abil .ab img.av{position:absolute;left:-9px;top:-8px;width:21px;height:21px;border-radius:50%;object-fit:cover;object-position:50% 12%;border:2px solid #0f0d14;background:#1a1426;pointer-events:none}
 #abil .ab span{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);font-size:9px;font-weight:700;line-height:1;padding:1px 4px;border-radius:6px;background:#000c;color:#ffe9b0;white-space:nowrap}
 #abil .ab.ko{opacity:.35}
 #abil .ab.rdy{background:conic-gradient(#ffb347,#ff3b1a,#ffd36b,#ff3b1a,#ffb347);animation:abfire .8s ease-in-out infinite alternate}
@@ -2018,7 +2017,7 @@ function updateAbil(){try{const box=document.getElementById('abil');if(!box||!B)
   const mine=B.mpg?B.heroes.filter(h=>(B.own||[]).some(x=>x[0]===(MP&&MP.myId)&&x[1]===h.id)):B.heroes.filter(h=>!h.remote);
   document.getElementById('battle').classList.toggle('hasab',mine.length>0);
   box.innerHTML=mine.map(h=>{const t=abThr(h),p=Math.min(100,Math.round(100*(h.abChg||0)/t)),A=ABIL[h.toon]||{n:'Ability'};
-    return `<button class="ab ${abReady(h)?'rdy':''} ${h.hp<=0?'ko':''}" data-id="${h.id}" style="--p:${p}" title="${esc(A.n)} ${p}%"><img src="img/toon${h.toon}.webp" alt=""><img class="em" src="img/ui_special.webp" alt=""><span>${p>=100?'READY':p+'%'}</span></button>`}).join('')}catch(e){}}
+    return `<button class="ab ${abReady(h)?'rdy':''} ${h.hp<=0?'ko':''}" data-id="${h.id}" style="--p:${p}" title="${esc(A.n)} ${p}%"><img class="em" src="img/ui_special.webp" alt=""><img class="av" src="img/toon${h.toon}.webp" alt=""><span>${p>=100?'READY':p+'%'}</span></button>`}).join('')}catch(e){}}
 $('#abil').addEventListener('click',e=>{const b=e.target.closest('.ab');if(!b||!B)return;const h=B.heroes.find(x=>x.id===b.dataset.id);if(h)abTap(h)});
 $('#party').addEventListener('click',e=>{const c=e.target.closest('.pc');if(!c||!B||!B.pick)return;const h=B.heroes[[...c.parentNode.children].indexOf(c)];if(h)B.pick(h)});
 function refresh(){mpSnapSoon();B.heroes.concat(B.foes).forEach(updateUnit);updateParty();clearTimeout(refresh._t);refresh._t=setTimeout(spreadStatus,0)}
@@ -2792,7 +2791,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.33';
+const VERSION='2.34';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg7_c'],3:['bg7_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg9_c'],11:['bg9_c'],12:['bg6_c'],13:['bg6_c'],14:['bg8_c'],15:['bg8_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg10_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
