@@ -929,13 +929,43 @@ function renderSlots(){
     return `<div class="ri2" style="display:block;${on?'border-color:#ffb347':''}"><b>Game ${n}${on?' (playing)':''}</b>${body}
       <div class="row2">${on?(x?btn('Continue','hub',{},false,'primary'):btn('New Game','setup',{},false,'primary')):btn(x?'Play':'New Game','slotGo',{n},false,'primary')}${x?btn('Delete','slotDel',{n},false,'ghost'):''}</div>${x?`<label class="sm" style="display:block;margin-top:6px"><input type="checkbox" data-a="slotDev" data-n="${n}" ${x.dev?'checked':''}> DEV mode (infinite RP)</label>`:''}</div>`}).join('')+`<div class="row">${btn('← Back','slotBack')}</div>`;
 }
+/* ---------------- OFFLINE PLAY ---------------- */
+// "Play offline" saves every file the game needs (page, art, sound, font) on the device; the service worker (sw.js) then serves them with no connection.
+// Single player only: co-op still needs the internet. Saves already live on the device.
+const OFFK='toc_off';
+const offCan=()=>!!(window.caches&&navigator.serviceWorker&&location.protocol.startsWith('http'));
+const offLabel=()=>{if(OFFBUSY)return OFFTXT||'⬇ Saving…';const v=localStorage.getItem(OFFK);return v===VERSION?'✓ Offline ready':v?'⬇ Update offline copy':'⬇ Play offline'};
+const offNote=()=>{const v=localStorage.getItem(OFFK);return v===VERSION?'All art and sound saved on this device — single player works without a connection.':v?'A newer version is out: tap to refresh your offline copy.':'Save the game on this device (about 35 MB) to play single player with no connection.'};
+let OFFBUSY=false,OFFTXT='';
+async function offlineDL(){
+  if(OFFBUSY||!offCan())return;const ui=()=>{const b=$('#offbtn');if(b)b.textContent=offLabel();const m=$('#offmsg');if(m)m.textContent=OFFBUSY?'Keep this screen open until it finishes…':offNote()};
+  if(!navigator.onLine){const m=$('#offmsg');if(m)m.textContent='Connect to the internet first, then tap again.';return}
+  OFFBUSY=true;OFFTXT='⬇ 0%';ui();let fail=0;
+  try{
+    try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}   // ask the browser not to clear the saved files
+    await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    const c=await caches.open('toc-assets');
+    const list=await(await fetch('assets.json?'+Date.now(),{cache:'no-store'})).json();
+    const put=async(url,res,v)=>{const h=new Headers(res.headers);h.set('x-toc-v',v||'');await c.put(url,new Response(await res.blob(),{status:200,statusText:'OK',headers:h}))};
+    const q=list.slice(),total=q.length+1;let done=0;
+    const work=async()=>{while(q.length){const u=q.shift();let ok=false;
+      for(let t=0;t<3&&!ok;t++){try{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;
+        await(u==='index.html'?c.put(new URL('index.html',location.href).href,r):put(new URL(u,location.href).href,r,VERSION));ok=true}catch(e){await new Promise(r=>setTimeout(r,400))}}
+      if(!ok)fail++;done++;OFFTXT='⬇ '+Math.floor(100*done/total)+'%';const b=$('#offbtn');if(b)b.textContent=OFFTXT}};
+    await Promise.all(Array.from({length:6},work));
+    try{const l=document.querySelector('link[href*="fonts.googleapis"]');if(l){const r=await fetch(l.href);const css=await r.clone().text();await c.put(l.href,r);
+      for(const m of css.matchAll(/url\((https:[^)]+)\)/g)){const fr=await fetch(m[1]);if(fr.ok)await c.put(m[1],fr)}}}catch(e){}
+    if(!fail)localStorage.setItem(OFFK,VERSION);
+    OFFBUSY=false;ui();const m=$('#offmsg');if(m&&fail)m.textContent=fail+' file(s) did not save — tap to try again.';
+  }catch(e){OFFBUSY=false;ui();const m=$('#offmsg');if(m)m.textContent='Could not save the game for offline play ('+(e&&e.message||'error')+'). Tap to try again.'}
+}
 function openStart(){
   let loadRes;const loadAllP=new Promise(r=>loadRes=r);const kick=()=>{try{preloadAll(true).then(()=>{_syn.forEach(u=>{delete _pre[u+'#']});loadRes()},loadRes)}catch(e){loadRes()}};
   // music first: start the lobby song (it plays at once where the browser allows it, otherwise on the first tap) and let it buffer before the art download competes for the connection
   try{lobbyOn();const a=MUS.lob;if(a&&!MUS.muted&&a.readyState<3){let d=0;const f=()=>{if(!d++)kick()};a.addEventListener('canplay',f,{once:true});setTimeout(f,6000)}else kick()}catch(e){kick()}
   const n=[1,2,3].filter(k=>slotInfo(k)).length;
   $('#start').innerHTML=`<div class="stitle"><div class="pix" style="font-size:30px">Tower of Champions</div><div class="sm" style="opacity:.85">v${VERSION}</div></div>
-   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}${btn('👥 Co-op','mp',{},false,'primary')}</div></div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span id="artpct"></span><div class="hint" id="hint"></div></div>`;
+   <div>${n>=3?'<div class="smsg sm">All three save slots are full. Delete one to start a new adventure.</div>':''}<div class="startbtns">${btn('Start New Adventure','startNew',{},n>=3,'primary')}${n?btn('Continue Adventure','slots'):''}${n?btn('Delete Saves','slots'):''}${btn('👥 Co-op','mp',{},false,'primary')}${offCan()?`<button class="ghost" id="offbtn" data-a="offline">${offLabel()}</button>`:''}</div>${offCan()?'<div class="sm" id="offmsg" style="opacity:.7;margin-top:6px">'+offNote()+'</div>':''}</div><div class="artbar" id="artbar"><div class="bb2"><i></i></div><span id="artpct"></span><div class="hint" id="hint"></div></div>`;
   show('start');bootBar();startHints();
   const rdy=()=>{LOADED=true;clearInterval(_hintT);const st=$('#start'),ab=$('#artbar');if(ab){ab.style.opacity=0;ab.style.display='none'}if(st)st.classList.add('rdy')};
   if(LOADED)rdy();else{loadAllP.then(rdy);setTimeout(rdy,600000)}   // the buttons wait for everything to download (safety net: 10 minutes)
@@ -1767,6 +1797,7 @@ function mpAnsSent(){if(!MP||MP.role!=='guest')return;const t0=Date.now(),M=MP;s
 function mpGBack(){mpRsBtn(false);mpImBack(false);if(!MP||MP.role!=='guest')return;try{musicStop('battle')}catch(e){}
   $('#menu').innerHTML='';B=null;MP.gb=null;if(MP.pendSess){const q=MP.pendSess;MP.pendSess=null;mpGSess(q)}show('hub');try{renderHub()}catch(e){}MP.hidden=false;MP.loading=false;MP.ui='lobby';mpRender();if(Date.now()-(MUS.lvAt||0)>3600)try{lobbyOn()}catch(e){}}
 Object.assign(A,{
+  offline:()=>offlineDL(),
   mp:()=>{if(MP&&MP.role){MP.hidden=false;MP.ui='lobby';mpRender();return}MP={role:null,ui:'menu',mode:'both',players:[],fromTitle:document.body.classList.contains('scr-start')};mpRender()},
   lobby:()=>{if(MP){MP.hidden=false;MP.ui='lobby';mpRender()}},
   mpMenu:()=>{MP.ui='menu';mpRender()},mpClose:()=>mpEnd(true),
@@ -2791,7 +2822,7 @@ function setMute(m){MUS.muted=m;try{localStorage.setItem('towerMute',m?'1':'0')}
 function setSfx(o){MUS.sfxOff=o;try{localStorage.setItem('towerSfxOff',o?'1':'0')}catch(e){}soundUi()}
 function soundUi(){const b=$('#mutebtn');if(b)b.innerHTML='<img src="img/'+(MUS.muted&&MUS.sfxOff?'ui_mute':'ui_sound')+'.webp" alt="Sound">';const m=$('#snd_m'),f=$('#snd_f');if(m)m.textContent='🎵 Background music: '+(MUS.muted?'Off':'On');if(f)f.textContent='🔔 Sound effects: '+(MUS.sfxOff?'Off':'On');const r=$('#snd_r');if(r)r.textContent='🔄 Rotate view (for locked phones): '+(ROT?'On':'Off')}
 const CASTBACK=[8,12];   // [shift right (rig px), extra clockwise degrees] for the weapon on the back during the cast pose
-const VERSION='2.34';
+const VERSION='2.35';
 const BGS={0:['bg2_c'],1:['bg2_c'],2:['bg7_c'],3:['bg7_c'],4:['bg3_c'],5:['bg3_c'],6:['bg4_c'],7:['bg4_c'],8:['bg5_c'],9:['bg5_c'],10:['bg9_c'],11:['bg9_c'],12:['bg6_c'],13:['bg6_c'],14:['bg8_c'],15:['bg8_c'],16:['bg5_c'],17:['bg5_c'],18:['bg5_c'],19:['bg10_c']};
 function applyBg(){const f=$('#field'),l=BGS[state.floor],b=$('#bgswap');if(!l){f.classList.remove('hasbg');f.style.backgroundImage='';b.style.display='none';return}const i=(state.bgv||0)%l.length;f.classList.add('hasbg');f.style.backgroundImage=`url(img/${l[i]}.jpg)`;f.style.setProperty('--bgimg',`url(img/${l[i]}.jpg)`);b.style.display=l.length>1?'flex':'none'}
 function buildField(heroes,foes,boss,F,stg){
